@@ -1,21 +1,13 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ThumbImage } from "@/components/ThumbImage";
 import { cn } from "@/lib/utils";
-import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { ZoomableImageGroup } from "@/components/ZoomableImageGroup";
 import { Setlist, type SetlistSlot } from "@/features/zutopia/lives/Setlist";
 import { SectionHeader } from "@/components/SectionHeader";
 import { TourSpanTicket } from "@/features/zutopia/lives/TourDateTicket";
-import {
-  CANCELED_TEXT_CLASS,
-  LIVE_SURFACE_CLASS,
-  LIVE_TAG_CLASS,
-  LIVE_TAG_TONE,
-} from "@/features/zutopia/lives/surface";
 import { formatDayShow } from "@/features/zutopia/lives/shows";
-import { groupTourDates } from "@/features/zutopia/lives/date-groups";
 import { setlistSongCount } from "@/features/zutopia/lives/medley";
 import {
   diffSetlistVersions,
@@ -27,138 +19,6 @@ import type {
   TourDateEntry,
   TourSetlistVersion,
 } from "@/features/zutopia/lives/types";
-
-const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-function parseIsoDate(iso: string): {
-  year: string;
-  month: string;
-  day: string;
-  md: string;
-  weekday: string;
-} {
-  const [year, month, day] = iso.split("T")[0].split("-");
-  // 시간대 영향 없이 요일만 구하려고 UTC로 만든다.
-  const weekday =
-    WEEKDAYS[new Date(Date.UTC(+year, +month - 1, +day)).getUTCDay()];
-  return { year, month, day, md: `${month}.${day}`, weekday };
-}
-
-function formatTourDateLabel(
-  start: { month: string; day: string; md: string },
-  end: { month: string; day: string; md: string } | null,
-): string {
-  if (!end) return start.md;
-  if (start.month === end.month) {
-    return `${start.md}–${end.day}`;
-  }
-  return `${start.md}–${end.md}`;
-}
-
-/**
- * "공연 일정" 구역 — 제목 줄(일정 수) + 공연일 목록(TourDateList). 투어 상세와,
- * 이틀 이상인 단독 공연 상세(DAY별로 나눈 일정, lives/live-days.ts)가 같이 쓴다.
- * 공연일이 아직 없으면 안내 문구만.
- */
-export function LiveSchedule({ dates }: { dates: TourDateEntry[] }) {
-  return (
-    <section className="w-full">
-      {/* 취소된 공연일은 세지 않는다(일정엔 취소선으로 남는다). */}
-      <SectionHeader
-        title="공연 일정"
-        meta={`${dates.filter((date) => !date.canceled).length}회`}
-      />
-
-      {dates.length > 0 ? (
-        <TourDateList dates={dates} />
-      ) : (
-        <p className={cn("pt-3 text-sm text-white/50", "tablet:text-base")}>
-          세부 공연 일정이 곧 업데이트됩니다.
-        </p>
-      )}
-    </section>
-  );
-}
-
-/**
- * 투어 상세의 공연 일정 — 공연일은 자기 상세 페이지가 없어서, 행을 누르면 그
- * 행 바로 아래에 그날의 세트리스트·포스터를 펼친다(아코디언, 한 번에 하나만).
- * 펼치지 않아도 행 안에 그날만의 선택곡이 보여서 날짜별 차이를 한눈에 비교할
- * 수 있다(공통 곡은 위 TourCommonSetlist에 한 번만). 펼친 내용은 들여쓰고 옅은
- * 면으로 감싸 일정 행과 다른 모양으로 둔다 — 같은 모양이면 일정 행과 세트리스트
- * 행이 이어져 구분이 안 된다.
- */
-export function TourDateList({ dates }: { dates: TourDateEntry[] }) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  // 해를 넘기는 투어일 때만 날짜 칸에 연도를 붙인다 — 대부분은 위 티켓의
-  // 투어 기간으로 연도가 이미 보인다.
-  const showYear =
-    new Set(dates.map((date) => date.startDate.slice(0, 4))).size > 1;
-
-  const toggle = (id: string) => {
-    const willOpen = openId !== id;
-    setOpenId(willOpen ? id : null);
-    if (!willOpen) return;
-    // 위쪽에 열려 있던 항목이 닫히면 방금 연 행이 화면 밖으로 밀려날 수 있어,
-    // 다 그린 뒤 그 행이 보이게 맞춘다.
-    requestAnimationFrame(() =>
-      itemRefs.current[id]?.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth",
-      }),
-    );
-  };
-
-  return (
-    // 공연일마다 카드를 두지 않고, 목록 전체를 어두운 면 하나로(배경 그림 위에서도
-    // 읽히게) — 공연일 사이는 얇은 구분선만.
-    <ul
-      className={cn(
-        "rounded-card mt-3 flex flex-col divide-y divide-white/10 overflow-hidden",
-        "tablet:mt-4",
-        LIVE_SURFACE_CLASS,
-      )}
-    >
-      {groupTourDates(dates).map((group) => {
-        // 하루 공연도 연달은 공연도 같은 모양 — 도시 머리 하나 + 날짜 줄(하루면 한 줄).
-        // 그림은 머리와 첫 날짜 줄 왼쪽에 걸쳐 놓여 묶음 전체가 한 덩어리로 읽힌다.
-        const hasThumbnail = group.some(
-          (date) => date.iconImageUrl ?? date.posterImageUrl,
-        );
-        return (
-          <li key={group[0].id} className="relative pb-2">
-            <TourDateGroupHeader dates={group} />
-            {group.map((date, index) => {
-              const isOpen = openId === date.id;
-              const panelId = `tour-date-${date.id}`;
-              return (
-                <div
-                  key={date.id}
-                  ref={(el) => {
-                    itemRefs.current[date.id] = el;
-                  }}
-                  className="scroll-mt-4"
-                >
-                  <TourDateRow
-                    date={date}
-                    showYear={showYear}
-                    isOpen={isOpen}
-                    panelId={panelId}
-                    onClick={() => toggle(date.id)}
-                    hasThumbnail={hasThumbnail}
-                    isFirst={index === 0}
-                  />
-                  {isOpen && <TourDatePanel id={panelId} date={date} />}
-                </div>
-              );
-            })}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /**
  * 투어 공통 세트리스트 — 투어 상세(TourOverview)에 펼친 채로 한 번만. 카드 밖 제목 줄
@@ -221,11 +81,14 @@ export function TourSetlistVersions({
   dates,
   selectedVersionId,
   onSelectVersion,
+  title,
 }: {
   versions: TourSetlistVersion[];
   dates: TourDateEntry[];
   selectedVersionId?: string | null;
   onSelectVersion?: (id: string) => void;
+  /** 제목 줄 문구(기본 "투어 세트리스트") */
+  title?: string;
 }) {
   const [ownSelectedId, setOwnSelectedId] = useState(versions[0]?.id ?? null);
   const selectedId =
@@ -239,6 +102,7 @@ export function TourSetlistVersions({
       <TourCommonSetlist
         entries={selected.entries}
         dates={dates}
+        title={title}
         ticket={<TourSpanTicket dates={dates} />}
       />
     );
@@ -295,6 +159,7 @@ export function TourSetlistVersions({
     <TourCommonSetlist
       entries={selected.entries}
       dates={versionDates}
+      title={title}
       toolbar={tabs}
       ticket={<TourSpanTicket dates={versionDates} />}
       changes={changes}
@@ -414,26 +279,6 @@ export function collectSelectedSlots(
 }
 
 /**
- * 공연일 행 바로 아래 펼침 — 공연 상세 페이지와 같은 노출 방식: 포스터는 크게,
- * 아이콘(포스터와 다를 때)·추가 이미지는 작은 이미지 목록, 그 아래 그날 전체
- * 세트리스트.
- */
-function TourDatePanel({ id, date }: { id: string; date: TourDateEntry }) {
-  return (
-    <div
-      id={id}
-      className={cn(
-        // 목록 전체 폭의 옅은 바탕(테두리·카드 없이) — 날짜 줄보다 넓게 펼쳐진다.
-        "mt-1 flex flex-col gap-3 bg-white/[0.05] px-3 pb-4",
-        "tablet:px-4",
-      )}
-    >
-      <TourDatePanelBody date={date} />
-    </div>
-  );
-}
-
-/**
  * 공연일 하나의 포스터·이미지·세트리스트 — 아코디언 펼침(TourDatePanel)과 투어 상세의
  * 그날 세트리스트(TourOverview 왼쪽 패널·모바일 시트)가 같이 쓴다. 감싸는 면 없이.
  * thumbnails면 포스터도 크게 두지 않고 다른 그림과 같은 작은 썸네일 줄 맨 앞에(눌러서
@@ -522,309 +367,6 @@ export function TourDatePanelBody({
           세트리스트가 곧 업데이트됩니다.
         </p>
       )}
-    </>
-  );
-}
-
-/**
- * 공연 일정의 날짜 줄 — 도시·공연장·그림은 위 머리(TourDateGroupHeader)에 한 번만
- * 두고, 여기엔 날짜(요일·연도·시각)·DAY·취소 태그와 그날의 선택곡만. 머리에 그림이
- * 있으면 머리의 도시 글자와 같은 줄에 맞춰 들인다. 오른쪽 끝은 그날 곡 수 + 꺾쇠
- * (누르면 그 아래 TourDatePanel에 세트리스트). 펼친 날은 날짜가 분홍색이다.
- */
-function TourDateRow({
-  date,
-  showYear,
-  isOpen,
-  panelId,
-  onClick,
-  hasThumbnail,
-  isFirst,
-}: {
-  date: TourDateEntry;
-  showYear: boolean;
-  isOpen: boolean;
-  panelId: string;
-  onClick: () => void;
-  /** 묶음 머리에 그림이 있으면 그 옆으로 들여 도시 글자와 맞춘다 */
-  hasThumbnail: boolean;
-  /** 묶음의 첫 날짜 — 둘째 날부터 위에 얇은 구분선 */
-  isFirst: boolean;
-}) {
-  // 그날에만 있는 곡(투어 공통 세트리스트에 없는 선택곡) — 펼치지 않아도 보인다.
-  const selectedSongs = date.setlist.filter((entry) => entry.isSelected);
-  const start = parseIsoDate(date.startDate);
-  const end =
-    date.endDate && date.endDate !== date.startDate
-      ? parseIsoDate(date.endDate)
-      : null;
-  const yearLabel = showYear
-    ? end && start.year !== end.year
-      ? `${start.year}–${end.year}`
-      : start.year
-    : null;
-  // 취소된 공연일 — 회색·빨간 취소선, 펼칠 세트리스트가 없어 누를 수 없다.
-  const canceled = !!date.canceled;
-  const rowClass = cn(
-    "group flex w-full items-center gap-3 px-2 py-1.5 text-left transition-colors",
-  );
-  const dayLabel = formatDayShow(date.dayNumber, date.showLabel);
-
-  const content = (
-    <>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <DateLine
-            label={formatTourDateLabel(start, end)}
-            weekday={end ? `${start.weekday}–${end.weekday}` : start.weekday}
-            year={yearLabel}
-            startTime={date.startTime}
-            openTime={date.openTime}
-            canceled={canceled}
-            isOpen={isOpen}
-          />
-          {/* 도시 아래 단계라 색 태그 대신 흐린 글자로 */}
-          {dayLabel && (
-            <span
-              className={cn(
-                "text-sm whitespace-nowrap",
-                canceled ? CANCELED_TEXT_CLASS : "text-white/45",
-              )}
-            >
-              {dayLabel}
-            </span>
-          )}
-          {canceled && (
-            <span className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.canceled)}>
-              공연 취소
-            </span>
-          )}
-        </span>
-
-        {selectedSongs.length > 0 && (
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-            <span className="text-ztmy-sky/80 whitespace-nowrap">선택곡</span>
-            {selectedSongs.map((entry, index) => (
-              <span
-                key={`${entry.songId}-${entry.dayNumber ?? "all"}-${entry.showNumber ?? "all"}`}
-                className="whitespace-nowrap text-white/65"
-              >
-                {entry.titleKo}
-                {/* 구분점은 앞 곡 끝에 붙여 줄바꿈돼도 새 줄 맨 앞에 오지 않게. */}
-                {index < selectedSongs.length - 1 && (
-                  <span className="ml-1.5 text-white/30">·</span>
-                )}
-              </span>
-            ))}
-          </span>
-        )}
-      </span>
-
-      {!canceled && (
-        <span className="flex shrink-0 items-center gap-1.5">
-          {/* 펼치면 무엇이 나오는지 — 그날 곡 수(세트리스트가 아직 없으면 꺾쇠만) */}
-          {date.setlist.length > 0 && (
-            <span
-              className={cn(
-                "text-sm whitespace-nowrap tabular-nums transition-colors",
-                isOpen
-                  ? "text-white/80"
-                  : "text-white/40 group-hover:text-white/80",
-              )}
-            >
-              {setlistSongCount(date.setlist)}곡
-            </span>
-          )}
-          <ChevronLeftIcon
-            className={cn(
-              "h-3.5 w-3.5 text-white/30 transition-[transform,color] group-hover:text-white/70",
-              isOpen ? "rotate-90" : "-rotate-90",
-            )}
-          />
-        </span>
-      )}
-    </>
-  );
-
-  return (
-    // 줄 전체를 도시 글자 칸에 맞춰 들인다 — 구분선·누르는 영역도 같은 폭(머리 그림
-    // w-12·w-16 + 간격 − 줄 안쪽 여백 px-2).
-    <div
-      className={cn(
-        "tablet:mr-2 mr-1",
-        hasThumbnail ? "tablet:ml-22 ml-16" : "tablet:ml-2 ml-1",
-        !isFirst && "border-t border-white/[0.07]",
-      )}
-    >
-      {canceled ? (
-        <div className={rowClass}>{content}</div>
-      ) : (
-        <button
-          type="button"
-          onClick={onClick}
-          aria-expanded={isOpen}
-          aria-controls={panelId}
-          className={cn(rowClass, "hover:bg-white/[0.04]")}
-        >
-          {content}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/**
- * 공연 일정의 도시 머리 — 같은 도시·공연장에서 연달아 열린 공연일 묶음(하루 공연은
- * 한 날짜짜리 묶음)마다 하나. 목록을 훑는 기준이라 도시만 크고 굵게, 그 옆에 원어
- * 이름·내한 태그, 아래 공연장, 왼쪽에 묶음의 첫 그림(아이콘, 없으면 포스터). 누르는
- * 줄이 아니라 그 아래 날짜 줄(TourDateRow)이 그날 세트리스트를 펼친다. 묶음 전체가
- * 취소면 회색·취소선. 그림은 묶음(li) 기준으로 띄워 첫 날짜 줄 옆까지 걸친다.
- */
-function TourDateGroupHeader({ dates }: { dates: TourDateEntry[] }) {
-  const first = dates[0];
-  const thumbnail =
-    dates
-      .map((date) => date.iconImageUrl ?? date.posterImageUrl)
-      .find(Boolean) ?? null;
-  const allCanceled = dates.every((date) => date.canceled);
-  return (
-    <div
-      className={cn(
-        "flex w-full px-3 pt-3 pb-1.5",
-        "tablet:px-4",
-        thumbnail && "tablet:pl-24 pl-18",
-      )}
-    >
-      {thumbnail && (
-        <span
-          className={cn(
-            "rounded-card absolute top-3 left-3 aspect-[3/4] w-12 overflow-hidden bg-white/5",
-            "tablet:left-4 tablet:w-16",
-          )}
-        >
-          <ThumbImage
-            src={thumbnail}
-            displayWidth={240}
-            className={cn(
-              "absolute inset-0 h-full w-full object-cover",
-              allCanceled && "opacity-40 grayscale",
-            )}
-          />
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          <span
-            className={cn(
-              "text-lg leading-tight font-bold transition-colors",
-              "tablet:text-xl",
-              allCanceled ? CANCELED_TEXT_CLASS : "text-white",
-            )}
-          >
-            {first.city}
-          </span>
-          {first.cityOriginal && (
-            <span
-              className={cn(
-                "text-sm",
-                allCanceled ? CANCELED_TEXT_CLASS : "text-white/55",
-              )}
-            >
-              {first.cityOriginal}
-            </span>
-          )}
-          {first.country === "한국" && (
-            <span
-              className={cn(
-                LIVE_TAG_CLASS,
-                LIVE_TAG_TONE.visit,
-                allCanceled && "opacity-50",
-              )}
-            >
-              내한
-            </span>
-          )}
-        </span>
-        <span
-          className={cn(
-            "truncate text-sm",
-            allCanceled ? CANCELED_TEXT_CLASS : "text-white/65",
-          )}
-        >
-          <VenueText venue={first.venue} />
-        </span>
-      </span>
-    </div>
-  );
-}
-
-/**
- * 날짜 줄의 날짜 — "03.29"(이틀이면 "03.29–30")를 도시보다 두 단계 작게, 옆에 요일,
- * 해를 넘기는 투어면 연도, 회차가 있으면 개장·시작 시각을 흐리게. 펼친 날은 날짜만
- * 분홍색이라 어느 날을 열었는지 보인다.
- */
-function DateLine({
-  label,
-  weekday,
-  year,
-  startTime,
-  openTime,
-  canceled = false,
-  isOpen = false,
-}: {
-  label: string;
-  weekday: string;
-  year: string | null;
-  /** 같은 날 여러 회차 공연의 시작·개장 시각 "HH:MM"(lives.metadata.shows). */
-  startTime?: string;
-  openTime?: string;
-  /** 취소된 공연일 — 회색·빨간 취소선으로. */
-  canceled?: boolean;
-  isOpen?: boolean;
-}) {
-  const muted = canceled ? CANCELED_TEXT_CLASS : "text-white/45";
-  return (
-    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span
-        className={cn(
-          "text-sm font-medium whitespace-nowrap tabular-nums transition-colors",
-          "tablet:text-base",
-          canceled
-            ? CANCELED_TEXT_CLASS
-            : isOpen
-              ? "text-ztmy-pink"
-              : "text-white/85",
-        )}
-      >
-        {label}
-      </span>
-      <span className={cn("text-sm tracking-wider", muted)}>{weekday}</span>
-      {year && (
-        <span className={cn("text-sm tabular-nums", muted)}>{year}</span>
-      )}
-      {(startTime || openTime) && (
-        <span className={cn("text-sm tabular-nums", muted)}>
-          {[openTime && `OPEN ${openTime}`, startTime && `START ${startTime}`]
-            .filter(Boolean)
-            .join(" / ")}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/**
- * 장소 이름 — 도시 이름과 같은 방식으로 한글명(괄호 안)을 먼저 크게, 원어를 뒤에
- * 작고 흐리게. live_venue는 "日本武道館 (일본무도관)"처럼 원어 뒤 괄호에 한글명이
- * 붙는다. 괄호가 없으면 그대로 한 덩어리.
- */
-function VenueText({ venue }: { venue: string }) {
-  const match = venue.match(/^(.*\S)\s*\(([^()]*)\)\s*$/);
-  if (!match) return <>{venue}</>;
-  return (
-    <>
-      {match[2]}
-      <span className="ml-1.5 text-[0.85em] opacity-60">{match[1]}</span>
     </>
   );
 }

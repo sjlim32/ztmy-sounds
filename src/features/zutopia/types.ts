@@ -12,7 +12,7 @@ export const ENTRY_TYPE_LABEL: Record<ZutopiaEntryType, string> = {
 };
 // 종류 색 — 투어 하늘, 페스티벌 보라, 콘서트 분홍. 마젠타는 내한 태그 색이라
 // 쓰지 않고, 내한 태그와 가장 자주 나란히 놓이는 투어에 마젠타와 가장 먼
-// 하늘색을 준다. 점(DOT)은 상세 티켓의 종류 표시(LiveTypeBadge)가, 꽉 찬
+// 하늘색을 준다. 점(DOT)은 상세 머리의 종류 표시(DetailHeader)가, 꽉 찬
 // 면(TAG)은 목록 카드의 포스터 위 태그가 쓴다 — 포스터 위에서는 점만으로는
 // 구분이 안 돼 면 전체를 종류 색으로 채운다(밝은 색 면엔 어두운 글자).
 export const ENTRY_TYPE_DOT: Record<ZutopiaEntryType, string> = {

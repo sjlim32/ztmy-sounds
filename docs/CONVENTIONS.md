@@ -215,7 +215,14 @@ src/
                              # song-db와 lives가 공유
       lives/                # 지난 공연 데이터(data.ts, Supabase 기반) + 공용
                              # 컴포넌트(SongLink.tsx, DefaultLiveContent.tsx,
-                             # 티켓 LiveTicket.tsx, 세트리스트 Setlist.tsx).
+                             # 상세 공용 머리 DetailHeader.tsx, 세트리스트 Setlist.tsx).
+                             # 투어·공연 상세는 같은 뼈대: 머리(DetailHeader — 3:4 포스터(공연은 한 단계
+                             # 크게) + 종류 점·이름과 내한 분홍 글자 + 한국어 제목 + 원제 · 아티스트, 오른쪽
+                             # 정보 카드 — 투어는 기간·공연 횟수, 공연은 날짜·장소(지도 링크)·지역·공식
+                             # 사이트, 맨 아래 음원/X 링크, 라벨은 한국어) → 본문 → 맨 아래 "공연 정보"
+                             # (DetailExtras — Variation·추가 이미지). 본문만 형태에 따라: 투어·이틀 이상
+                             # 단독 공연은 목록-상세 2단(TourOverview), 하루 공연·페스티벌은 "공연 세트리스트
+                             # · n곡" 제목 줄 + 세트리스트 카드(날짜·장소는 머리에 있어 다시 두지 않음).
                              # tour_id가 있거나 slug가 투어 slug와 같은 lives는
                              # 투어에 종속된다 — 자기 상세 페이지 없이 투어
                              # slug를 공유하고(같은 slug가 여러 행이라 상세
@@ -255,8 +262,7 @@ src/
                              # 빠짐, B에만 = 추가, 순서가 바뀐 곡 = 순서 변경(setlist-diff.ts matchSetlists —
                              # 판 도장과 같은 매칭, 기본 A·B는 고른 날과 바로 앞 공연일, 없으면 첫·마지막).
                              # Variation·추가 이미지는 맨 아래 "공연 정보"(둘 다 없으면 없음). 이틀 이상 단독
-                             # 공연 상세는 같은 제목 줄 구성(공통 세트리스트 "세트리스트 한 눈에 보기" 펼친 채 +
-                             # LiveSchedule — 행 아래 펼침, 아코디언, 한 번에 하나).
+                             # 공연 상세도 같은 2단(TourOverview — 공통 세트리스트 제목은 "공통 세트리스트").
                              # 펼침의 이미지는 공연 상세와 같은 방식 — 포스터는 크게, 아이콘(포스터와
                              # 다를 때)·추가 이미지는 작은 목록. 공연일마다 카드를 두지 않고 목록 전체를
                              # 어두운 면 하나로(공연일 사이는 구분선), 펼친 영역은
@@ -343,8 +349,8 @@ src/
                              # (collapseRepeatedDays).
                              # lives/tours.metadata.visited("first"/"second"…)가
                              # 있으면 내한 공연 — visit.ts가 파싱하고, 상세는
-                             # 티켓(LiveTicket) 맨 위 줄 공연 종류 바로 옆 VisitBadge(
-                             # 공연 종류 LiveTypeBadge — 점 + CONCERT 등 영문),
+                             # 머리(DetailHeader) 제목 위 줄에 공연 종류(점 + 한국어 이름) 옆 분홍 굵은 글자
+                             # "✈ n번째 내한",
                              # 목록 카드는 마젠타 테두리 + 그림 위 같은 태그로
                              # 강조한다(둘 다 LIVE_TAG 모양, 알약 없음). 내한 색은
                              # 홈의 내한 색과 같은 마젠타(노랑은 ENCORE 전용).
@@ -437,10 +443,10 @@ src/
                              # 제외)은 live-days.ts의 splitLiveDays로 투어 상세와
                              # 같은 모양 — 모든 날 부른 곡 = 공통 세트리스트
                              # (TourCommonSetlist, 번호는 첫날), 날마다 공연 일정 한
-                             # 줄(LiveSchedule, DAY 태그), 그날만 부른 곡은 선택곡.
+                             # 줄(TourDateNav, DAY 태그), 그날만 부른 곡은 선택곡.
                              # 온라인 공연(region·live_venue = "online")은 lives/region.ts의
                              # ONLINE_LABEL("온라인 라이브")로 — splitRegion·displayVenue가
-                             # 바꿔 주고, 티켓은 Region 칸·지도 링크를 뺀다. 공연 목록
+                             # 바꿔 주고, 상세 정보 카드는 지역 줄·지도 링크를 뺀다. 공연 목록
                              # 카드는 도시 글자 없이 그림 위 해(sun) 색 "온라인" 태그(entry.online) —
                              # 종류 태그(콘서트·페스티벌) 대신. 목록 필터 "온라인: 제외" 칩.
                              # 필터 카드는 거르기(형식·연도·온라인 — 결과 수가 바뀜,
@@ -448,13 +454,10 @@ src/
                              # inPersonUnits로 걸러 참전 기록·통계엔 현장 공연만 —
                              # 곡별 라이브 횟수·마지막 라이브는 온라인도 세고, 연혁은
                              # 온라인 공연을 그리되 공연 횟수엔 넣지 않는다.
-                             # 티켓 Official 줄 = lives.official_url(도메인 링크, 새 탭 —
-                             # tours엔 컬럼 없음).
-                             # 티켓 metadata: variation(Variation 줄), spotify·
-                             # youtube_music·apple_music(Listen 줄), twit(Post 줄, X
-                             # 아이콘 — 흰 면 + 검은 로고) — live-metadata.ts.
-                             # 티켓 장소(Venue) 칸은 날짜·지역 아래 전체 폭 한 줄
-                             # (줄바꿈 없음), lives.venue_url이 있으면 지도 링크.
+                             # 상세 머리 정보 카드(DetailHeader): "공식" 줄 = lives.official_url(도메인 링크,
+                             # 새 탭 — tours엔 컬럼 없음), "장소" 줄은 lives.venue_url이 있으면 지도 링크,
+                             # 맨 아래 metadata의 spotify·youtube_music·apple_music·twit 아이콘 버튼
+                             # (live-metadata.ts). metadata.variation은 맨 아래 "공연 정보"의 Variation 줄.
                              # 공연별 수동 콘텐츠가 필요하면 lives/<슬러그>/
                              # content.mdx를 만들어 [slug]/page.tsx의
                              # CONTENT_BY_KEY에 등록한다(선택 사항).

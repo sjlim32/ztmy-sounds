@@ -1,7 +1,7 @@
 /**
  * 공연·투어 상세의 카드 면 — 사이트 공용 카드 면 토큰(globals.css의 surface: 어두운 면
- * 검정 55% + 흐림 + 그림자). 티켓(LiveTicket), 세트리스트(Setlist), 투어 공연일 행
- * (TourDateList)이 같이 쓴다.
+ * 검정 55% + 흐림 + 그림자). 상세 머리 정보 카드(DetailHeader), 세트리스트(Setlist), 투어
+ * 공연일 목록(TourDateNav)이 같이 쓴다.
  */
 export const LIVE_SURFACE_CLASS = "surface";
 

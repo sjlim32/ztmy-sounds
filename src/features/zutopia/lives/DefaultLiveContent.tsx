@@ -1,36 +1,38 @@
-import { ThumbImage } from "@/components/ThumbImage";
-import { ARTIST } from "@/data/artist";
-import { ViewTransition } from "react";
-import { posterTransitionName } from "@/features/zutopia/lives/poster-transition";
 import { cn } from "@/lib/utils";
-import { displayVenue, isOnlineText } from "@/features/zutopia/lives/region";
-import { ZoomableImageGroup } from "@/components/ZoomableImageGroup";
-import { formatLiveDate } from "@/features/zutopia/lives/data";
-import { LiveTicket } from "@/features/zutopia/lives/LiveTicket";
-import { Setlist } from "@/features/zutopia/lives/Setlist";
-import { splitLiveDays } from "@/features/zutopia/lives/live-days";
+import { SectionHeader } from "@/components/SectionHeader";
+import { splitParenSuffix } from "@/lib/split-paren-suffix";
 import {
-  LiveSchedule,
-  TourCommonSetlist,
-} from "@/features/zutopia/lives/TourDateList";
+  displayVenue,
+  isOnlineText,
+  splitRegion,
+} from "@/features/zutopia/lives/region";
+import { Setlist } from "@/features/zutopia/lives/Setlist";
+import { setlistSongCount } from "@/features/zutopia/lives/medley";
+import { splitLiveDays } from "@/features/zutopia/lives/live-days";
+import { formatTourPeriod } from "@/features/zutopia/lives/tour-period";
+import { TourOverview } from "@/features/zutopia/lives/TourOverview";
+import {
+  DetailExtras,
+  DetailHeader,
+  DetailLink,
+  siteLabel,
+  type DetailFact,
+} from "@/features/zutopia/lives/DetailHeader";
 import type { LiveDetail } from "@/features/zutopia/lives/types";
 import { parseVisitOrdinal } from "@/features/zutopia/lives/visit";
-import { rocknrollOne } from "@/features/zutopia/lives/rocknroll-font";
 
 /**
- * CONTENT_BY_KEY에 이 공연 전용 콘텐츠가 없을 때 쓰는 기본 상세 뷰 —
- * 티켓/사진 같은 수동 콘텐츠는 없지만 최소한 공연 정보와 세트리스트는
- * 보여준다. 나중에 이 공연의 content.mdx를 만들면 CONTENT_BY_KEY에
- * 등록해 이 기본 뷰를 덮어쓰면 된다.
- *
- * 감싸는 ZutopiaScrollArea는 tablet 이상에서 max-w-4xl까지 넓어지는데
- * (credits 페이지와 동일한 폭 컨벤션은 max-w-2xl), 이 카드가 모바일 폭에
- * 고정돼 있으면 그 여유 공간을 전혀 못 써서 넓은 화면에서 휑해 보인다 —
- * 컨테이너 폭과 텍스트/여백을 tablet 기준으로 함께 키운다.
+ * CONTENT_BY_KEY에 이 공연 전용 콘텐츠가 없을 때 쓰는 기본 상세 뷰 — 투어 상세
+ * (DefaultTourContent)와 같은 뼈대: 공용 머리(DetailHeader — 포스터는 한 단계 크게, 정보
+ * 카드에 날짜·장소·지역·공식 사이트·음원/X 링크) 아래 본문, 맨 아래 "공연 정보"(DetailExtras —
+ * Variation·아이콘·추가 이미지). 본문은 공연 형태에 따라:
+ * - 이틀 이상 단독 공연(live-days.ts splitLiveDays): 투어와 같은 목록-상세 2단(TourOverview —
+ *   왼쪽 DAY별 일정, 오른쪽 공통 세트리스트 또는 그날 세트리스트).
+ * - 하루 공연·페스티벌: 구역 제목 줄("공연 세트리스트 · n곡") + 세트리스트 카드. 날짜·장소는
+ *   머리 정보 카드에 이미 있어 세트리스트 카드에 다시 두지 않는다.
+ * 나중에 이 공연의 content.mdx를 만들면 CONTENT_BY_KEY에 등록해 이 기본 뷰를 덮어쓰면 된다.
  */
 export function DefaultLiveContent({ live }: { live: LiveDetail }) {
-  const visitOrdinal = parseVisitOrdinal(live.metadata);
-  // 이틀 이상(출연일 없음)이면 DAY별로 나눈다 — 하루 공연이면 null.
   const days = splitLiveDays(live);
   // 대표 그림 — 포스터가 없으면 아이콘(목록 카드 그림)으로 대신한다.
   const heroImageUrl = live.poster_image_url ?? live.icon_image_url;
@@ -50,112 +52,101 @@ export function DefaultLiveContent({ live }: { live: LiveDetail }) {
     })),
   ];
 
+  // 정보 카드 — 날짜(출연일이 있으면 그날 하루), 장소(한국어 이름, 지도 링크), 지역, 공식 사이트.
+  const online = isOnlineText(live.live_venue);
+  const { main: venueMain, suffix: venueKo } = splitParenSuffix(
+    displayVenue(live.live_venue),
+  );
+  const venue = venueKo ?? venueMain;
+  const facts: DetailFact[] = [
+    {
+      label: "날짜",
+      value: live.live_date
+        ? formatTourPeriod(live.live_date, null)
+        : formatTourPeriod(live.start_date, live.end_date),
+    },
+    {
+      label: "장소",
+      value:
+        !online && live.venue_url ? (
+          <DetailLink href={live.venue_url}>{venue}</DetailLink>
+        ) : (
+          venue
+        ),
+    },
+    ...(live.region && !isOnlineText(live.region)
+      ? [{ label: "지역", value: splitRegion(live.region).city }]
+      : []),
+    ...(live.official_url
+      ? [
+          {
+            label: "공식",
+            value: (
+              <DetailLink href={live.official_url}>
+                {siteLabel(live.official_url)}
+              </DetailLink>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div
       className={cn(
-        "mx-auto flex w-full max-w-md flex-col items-center gap-6",
+        "mx-auto flex w-full max-w-md flex-col gap-6",
         "tablet:max-w-2xl tablet:gap-8",
-        // PC는 목록(최대 1440px)에서 들어왔을 때 폭이 확 줄어 보이지 않게 한 단계 넓힌다.
-        "pc:max-w-4xl",
+        // 여러 날 공연은 투어처럼 2단이라 투어 상세와 같은 폭, 하루 공연은 한 단계 좁게.
+        days ? "pc:max-w-6xl" : "pc:max-w-4xl",
       )}
     >
-      {heroImageUrl && (
-        // 목록 카드 그림과 같은 이름 — 목록에서 들어올 때 그 그림이 이 자리로 이어진다.
-        <ViewTransition
-          name={posterTransitionName(live.slug ?? "")}
-          share="morph"
-          default="none"
-        >
-          {/* 화면 폭별로 줄인 포스터(srcset) — 원본보다 큰 후보는 원본 크기로 온다. */}
-          <ThumbImage
-            src={heroImageUrl}
-            displayWidth={800}
-            sizes={"(max-width: 49.99rem) 100vw, 800px"}
-            loading="eager"
-            alt={live.title}
-            className={cn(
-              "rounded-card max-h-[60vh] max-w-full object-contain",
-              "tablet:max-h-[65vh]",
-            )}
-          />
-        </ViewTransition>
-      )}
-
-      {extraImages.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <ZoomableImageGroup
-            images={extraImages}
-            thumbnailWidth={96}
-            thumbnailHeight={96}
-          />
-        </div>
-      )}
-
-      <div className="flex flex-col items-center text-center">
-        {/* 누구의 공연인지 본문에도 적는다 — 구조화 데이터(MusicEvent performer)와 맞추고,
-        "즛토마요 + 공연명" 검색에 걸리게. */}
-        <p className="mb-1 text-sm text-white/55">{ARTIST.name.jp}</p>
-        <h1
-          className={cn(
-            rocknrollOne.className,
-            "text-xl text-white",
-            "tablet:text-3xl",
-          )}
-        >
-          {live.title_ko ?? live.title}
-        </h1>
-        <p
-          className={cn(
-            "mt-1 font-mono text-xs tracking-[0.15em] text-white/50 uppercase",
-            "tablet:text-base",
-          )}
-        >
-          {live.title}
-        </p>
-      </div>
-
-      <LiveTicket
-        type={live.type}
-        visitOrdinal={visitOrdinal}
-        cells={[
-          {
-            label: "Date",
-            value: live.live_date
-              ? formatLiveDate(live.live_date)
-              : live.end_date && live.end_date !== live.start_date
-                ? `${formatLiveDate(live.start_date)} ~ ${formatLiveDate(live.end_date)}`
-                : formatLiveDate(live.start_date),
-            mono: true,
-          },
-          // 온라인 공연은 Venue 칸에 "온라인 라이브"가 나와서 Region 칸은 뺀다.
-          ...(live.region && !isOnlineText(live.region)
-            ? [{ label: "Region", value: live.region }]
-            : []),
-          {
-            label: "Venue",
-            value: displayVenue(live.live_venue),
-            wide: true,
-            // 온라인 공연은 지도 링크가 없다.
-            href: isOnlineText(live.live_venue) ? null : live.venue_url,
-          },
-        ]}
+      <DetailHeader
+        type={live.type === "FESTIVAL" ? "festival" : "concert"}
+        visitOrdinal={parseVisitOrdinal(live.metadata)}
+        title={live.title_ko || live.title}
+        originalTitle={live.title}
+        poster={
+          heroImageUrl
+            ? { src: heroImageUrl, alt: live.title, slug: live.slug ?? "" }
+            : null
+        }
+        posterSize="lg"
+        facts={facts}
         metadata={live.metadata}
-        officialUrl={live.official_url}
       />
 
       {days ? (
-        // 이틀 이상 단독 공연 — 투어 상세와 같은 모양(공통 세트리스트 + DAY별 일정)
-        <>
-          <TourCommonSetlist
-            entries={days.common}
-            dates={days.dates}
-            title="세트리스트 한 눈에 보기"
-          />
-          <LiveSchedule dates={days.dates} />
-        </>
+        <TourOverview
+          tour={{
+            dates: days.dates,
+            setlists:
+              days.common.length > 0
+                ? [
+                    {
+                      id: `${live.id}:common`,
+                      label: null,
+                      startsOn: days.dates[0].startDate,
+                      endsOn: null,
+                      entries: days.common,
+                    },
+                  ]
+                : [],
+          }}
+          commonTitle="공통 세트리스트"
+        />
       ) : (
-        live.setlist.length > 0 && <Setlist entries={live.setlist} />
+        live.setlist.length > 0 && (
+          <section className="flex w-full flex-col gap-3">
+            <SectionHeader
+              title="공연 세트리스트"
+              meta={`${setlistSongCount(live.setlist)}곡`}
+            />
+            <Setlist entries={live.setlist} showHeading={false} dense />
+          </section>
+        )
       )}
+
+      <DetailExtras metadata={live.metadata} images={extraImages} />
     </div>
   );
 }

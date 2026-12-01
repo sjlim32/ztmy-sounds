@@ -702,7 +702,7 @@ export const getTourBySlug = cache(
         `id, start_date, end_date, live_date, setlist_version_id, country, region, live_venue, icon_image_url, poster_image_url, additional_image_urls, status, ${SETLIST_SELECT}`,
       )
       .or(tourDateFilter(tour))
-      // 취소된 공연일도 일정엔 회색·취소선으로 남긴다(누를 수 없음, TourDateList).
+      // 취소된 공연일도 일정엔 회색·취소선으로 남긴다(누를 수 없음, TourDateNav).
       .in("status", ["ACTIVE", "CANCELED"])
       .eq("setlists.songs.status", "ACTIVE")
       .order("start_date", { ascending: true });
@@ -775,7 +775,7 @@ export const getTourBySlug = cache(
     });
 
     // 투어 공통 세트리스트(공연일마다 바뀌는 선택곡 제외) — 판마다 하나씩 상세에서
-    // 보여주고, 공연일 행엔 그날의 선택곡만 미리 보여준다(TourDateList).
+    // 보여주고, 공연일 행엔 그날의 선택곡만 미리 보여준다(TourDateNav·TourCommonSetlist).
     const setlists: TourSetlistVersion[] =
       versions.length > 0
         ? versions.map((version) => ({

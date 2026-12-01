@@ -36,7 +36,15 @@ const TEXT_BUTTON_CLASS = cn(
  *   세트리스트, 공통이 없는 투어면 첫 공연일(tour-nav.ts defaultSelectedId). 판 탭은 여기서
  *   쥐어 날짜를 골랐다 돌아와도 그대로.
  */
-export function TourOverview({ tour }: { tour: TourDetail }) {
+export function TourOverview({
+  tour,
+  commonTitle,
+}: {
+  /** 투어 상세는 투어, 여러 날 단독 공연은 날마다 나눈 공연일·공통 세트리스트(live-days.ts) */
+  tour: Pick<TourDetail, "dates" | "setlists">;
+  /** 공통 세트리스트 제목(기본 "투어 세트리스트", 여러 날 단독 공연은 "공통 세트리스트") */
+  commonTitle?: string;
+}) {
   const { dates, setlists } = tour;
   const hasCommon = setlists.length > 0;
   const [hashId, select] = useHashSelection(dates);
@@ -112,6 +120,7 @@ export function TourOverview({ tour }: { tour: TourDetail }) {
       dates={dates}
       selectedVersionId={versionId}
       onSelectVersion={setVersionId}
+      title={commonTitle}
     />
   ) : null;
 
