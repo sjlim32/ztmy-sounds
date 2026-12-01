@@ -46,8 +46,10 @@ function splitIndexLabel(label: string): [string, string] {
  * 일차(dayNumber)가 지정된 곡은 "DAY 1"(분홍)·"DAY 2"(보라) 태그로 강조한다
  * (태그 모양은 surface.ts의 LIVE_TAG_CLASS — 가이드 중요도 배지와 같은 결).
  * 편곡 정보(arrange)·덧붙임 정보(info, "Short ver."·"Live debut")가 있으면 곡 제목
- * 아래에 흐린 글씨 한 줄로(여럿이면 " · "로 이어) 표시한다. 공연 속 코너
- * 이름(variation)도 같은 줄 맨 앞에 값 그대로 + " ver."(variationLabel). info가
+ * 아래에 흐린 글씨 한 줄로(여럿이면 " · "로 이어) 표시한다. 특별 편성(variation — short·
+ * acoustic·jazz·spices 등)은 테두리 태그(LIVE_TAG_TONE.variation — 값 + " ver.", variationLabel,
+ * 부가 정보라 색 없이) — 태블릿 이상은 제목 바로 뒤, 모바일은 곡 줄 맨 아래. 모바일은 제목·둘째
+ * 줄을 자르지 않고 줄바꿈한다. info가
  * "Live debut"면 그 줄 대신 제목 앞에 마젠타 "[첫 공개]", "cover"가 들어가면 하늘색
  * "[커버송]".
  */
@@ -164,39 +166,76 @@ export function SongLink({
           number
         )}
       </span>
-      {artwork !== undefined && <Artwork artwork={artwork} />}
-      <div className="flex min-w-0 flex-1 flex-col justify-center">
-        {/* 모바일은 폭이 좁아 한 줄로 자르면 제목이 거의 안 보여서 두 줄까지 보여준다. */}
-        <span
-          className={
-            wrapTitle
-              ? "break-keep"
-              : cn("line-clamp-2", "tablet:line-clamp-none tablet:truncate")
-          }
-        >
-          {isCover && (
-            <span className="text-ztmy-sky mr-1.5 text-sm font-bold whitespace-nowrap">
-              [커버송]
-            </span>
-          )}
-          {isLiveDebut && (
-            <span className="text-ztmy-magenta mr-1.5 text-sm font-bold whitespace-nowrap">
-              [첫 공개]
-            </span>
-          )}
-          {children}
+      {/* 340px 미만 화면은 제목 자리가 모자라 커버를 숨긴다(번호·제목·태그만). */}
+      {artwork !== undefined && (
+        <span className="max-narrow:hidden contents">
+          <Artwork artwork={artwork} />
         </span>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
+        {/* 제목 줄 — 태블릿 이상은 제목 바로 뒤에 특별 편성(short·acoustic·jazz…)을 테두리 태그로
+        (실제 제목과 구분, 부가 정보라 색 없이), 한 줄 — 제목이 길면 제목만 말줄임. 모바일은 제목을
+        자르지 않고 줄바꿈하고, 편성 태그는 곡 줄 맨 아래에. */}
+        <span
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1",
+            !wrapTitle && "tablet:flex-nowrap",
+          )}
+        >
+          <span
+            className={cn(
+              "min-w-0 break-keep",
+              !wrapTitle && "tablet:truncate",
+            )}
+          >
+            {isCover && (
+              <span className="text-ztmy-sky mr-1.5 text-sm font-bold whitespace-nowrap">
+                [커버송]
+              </span>
+            )}
+            {isLiveDebut && (
+              <span className="text-ztmy-magenta mr-1.5 text-sm font-bold whitespace-nowrap">
+                [첫 공개]
+              </span>
+            )}
+            {children}
+          </span>
+          {variation && (
+            <VariationTag
+              variation={variation}
+              className={cn("hidden", "tablet:inline-flex")}
+            />
+          )}
+        </span>
+        {/* 원제 · 영어, 덧붙임 줄 — 모바일은 줄바꿈, 태블릿 이상은 한 줄(넘치면 말줄임). */}
         {subtitle && (
-          <span className="truncate text-sm text-white/70">{subtitle}</span>
+          <span
+            className={cn(
+              "text-sm break-keep text-white/70",
+              "tablet:truncate",
+            )}
+          >
+            {subtitle}
+          </span>
         )}
-        {(variation || arrange || extraInfo) && (
-          <span className="truncate text-sm text-white/55">
-            {[variation && variationLabel(variation), arrange, extraInfo]
-              .filter(Boolean)
-              .join(" · ")}
+        {(arrange || extraInfo) && (
+          <span
+            className={cn(
+              "text-sm break-keep text-white/55",
+              "tablet:truncate",
+            )}
+          >
+            {[arrange, extraInfo].filter(Boolean).join(" · ")}
           </span>
         )}
         {change && <SetlistChangeLine change={change} />}
+        {/* 모바일은 특별 편성 태그를 맨 아래 줄에 — 제목 옆에 두면 제목 줄바꿈과 섞인다. */}
+        {variation && (
+          <VariationTag
+            variation={variation}
+            className={cn("mt-1 self-start", "tablet:hidden")}
+          />
+        )}
       </div>
       {unreleased && (
         <span className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.unreleased)}>
@@ -240,6 +279,29 @@ export function SongLink({
         <span aria-hidden className="h-7 w-7 shrink-0" />
       )}
     </div>
+  );
+}
+
+/** 특별 편성 테두리 태그("short ver.") — 태블릿 이상은 제목 옆, 모바일은 곡 줄 맨 아래. */
+function VariationTag({
+  variation,
+  className,
+}: {
+  variation: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        LIVE_TAG_CLASS,
+        LIVE_TAG_TONE.variation,
+        "max-w-full truncate",
+        className,
+      )}
+    >
+      <span className="sr-only">특별 편성 </span>
+      {variationLabel(variation)}
+    </span>
   );
 }
 

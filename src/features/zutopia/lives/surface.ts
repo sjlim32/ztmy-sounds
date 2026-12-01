@@ -22,6 +22,11 @@ export const LIVE_TAG_TONE = {
   /** 미공개곡 — DAY(분홍·보라)·선택곡(하늘)·ENCORE(노랑)와 겹치지 않게 흰 계열. */
   unreleased: "bg-white/15 text-white",
   /**
+   * 특별 편성(short·acoustic·jazz…) — 속이 빈 테두리 태그. 부가 정보라 색 없이 가볍게, 색이 찬
+   * 다른 태그(DAY·선택곡·ENCORE·미공개)와 모양으로 구분한다. 제목 바로 뒤에 붙는다(SongLink).
+   */
+  variation: "border border-white/35 font-semibold text-white/80",
+  /**
    * 내한 — 눈에 띄어야 해서 꽉 찬 면. 홈 화면의 내한(NEXT VISIT) 색과 같은
    * 마젠타(원정은 하늘색). 노랑은 ENCORE에만 쓴다.
    */

@@ -42,6 +42,8 @@
   - PC(1280px)
 */
 @theme {
+  /* 아주 좁은 화면(340px 미만, 작은 휴대폰) — max-narrow:로만 쓴다(세트리스트 커버 숨김 등). */
+  --breakpoint-narrow: 21.25rem; /* 340px */
   --breakpoint-tablet: 50rem; /* 800px */
   --breakpoint-pc: 67.5rem; /* 1080px */
   --breakpoint-wide: 90rem; /* 1440px */

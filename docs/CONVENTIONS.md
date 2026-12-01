@@ -220,7 +220,10 @@ src/
                              # 크게) + 종류 점·이름과 내한 분홍 글자 + 한국어 제목 + 원제 · 아티스트, 오른쪽
                              # 정보 카드 — 투어는 기간·공연 횟수, 공연은 날짜·장소(지도 링크)·지역·공식
                              # 사이트, 맨 아래 음원/X 링크, 라벨은 한국어) → 본문 → 맨 아래 "공연 정보"
-                             # (DetailExtras — Variation·추가 이미지). 본문만 형태에 따라: 투어·이틀 이상
+                             # (DetailExtras — Variation·추가 이미지). 세트리스트 곡마다의 특별 편성
+                             # (note.variation — short·acoustic·jazz…)은 속이 빈 테두리 태그 "○○ ver."(태블릿
+                             # 이상은 제목 바로 뒤, 모바일은 곡 줄 맨 아래 — LIVE_TAG_TONE.variation — 부가 정보라 색 없이, 색이 찬 태그와 모양으로 구분).
+                             # 세트리스트 제목·둘째 줄은 모바일에선 말줄임 없이 줄바꿈, 태블릿 이상은 한 줄(SongLink). 본문만 형태에 따라: 투어·이틀 이상
                              # 단독 공연은 목록-상세 2단(TourOverview), 하루 공연·페스티벌은 "공연 세트리스트
                              # · n곡" 제목 줄 + 세트리스트 카드(날짜·장소는 머리에 있어 다시 두지 않음).
                              # tour_id가 있거나 slug가 투어 slug와 같은 lives는
@@ -435,7 +438,7 @@ src/
                              # lives/data.ts normalizeSetlistRows가 가짜 곡(id
                              # "cover:제목")으로 바꾸고, 라이브 기록·통계·검색은 곡이
                              # 연결된 행만 센다(통계의 "가장 많이 부른 커버곡"만 따로).
-                             # variation(코너 이름)은 같은 줄 맨 앞에 값 그대로 + " ver.".
+                             # variation(코너 이름)은 테두리 태그 "값 ver."(태블릿 이상 제목 뒤, 모바일 곡 줄 맨 아래).
                              # 미공개곡(songs.metadata.unrelease)은 "미공개" 태그
                              # (LIVE_TAG_TONE.unreleased, 흰 계열 — DAY·선택곡·
                              # ENCORE 색과 겹치지 않게).
@@ -1008,7 +1011,8 @@ src/
     `ACTIVE_LIST_ITEM_CLASS`(줄 전체를 옅게 칠함)
   - 포커스 표시는 `FOCUS_RING`을 씁니다(위 상수들에는 이미 들어 있음).
 
-- 커스텀 브레이크포인트: `tablet`(50rem/800px) / `pc`(67.5rem/1080px) / `wide`(90rem/1440px).
+- 커스텀 브레이크포인트: `tablet`(50rem/800px) / `pc`(67.5rem/1080px) / `wide`(90rem/1440px), 그리고
+  아주 좁은 화면용 `narrow`(21.25rem/340px — `max-narrow:`로만, 예: 340px 미만에서 세트리스트 커버 숨김).
   전부 min-width 기준이며 `src/app/globals.css`의 `@theme`에서 정의합니다. 뷰포트
   **높이**가 낮은 경우를 위한 커스텀 variant `short`(max-height: 880px) / `low`(800px) /
   `xlow`(700px)도 있습니다(겹치면 뒤에 선언된 쪽이 이기도록 이 순서로 선언).
