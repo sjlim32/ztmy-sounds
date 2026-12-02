@@ -103,6 +103,20 @@ export function Countdown({
           <>
             <p className={EYEBROW_CLASS}>공연까지</p>
             <Clock remaining={remaining} />
+            {/* 남은 시간을 날 없이 시:분:초로 환산해 작게(1059:12:30). 하루
+            미만이면 위 03:12:30과 같아서 뺀다. 글자 세 줄이 왼쪽 원 높이 안에
+            들어가 카운트다운 높이는 그대로다. */}
+            {remaining.days > 0 && (
+              <p
+                className={cn(
+                  "font-mono text-xs text-white/45 tabular-nums",
+                  "tablet:text-center",
+                )}
+              >
+                {remaining.days * 24 + remaining.hours}:{pad(remaining.minutes)}
+                :{pad(remaining.seconds)}
+              </p>
+            )}
           </>
         )}
       </div>
