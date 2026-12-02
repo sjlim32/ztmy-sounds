@@ -100,13 +100,17 @@ function NextEventCardComponent({
   onToggle,
 }: NextEventCardProps) {
   const contentId = useId();
+  // 펼친 카드에서 티켓 바로 아래에 카운트다운이 붙는다(끝난 공연은 티켓이 없다).
+  const hasTicketAbove = !isDone && isOpen;
 
   return (
     <div
       data-role="next-event-card"
       className="tablet:max-w-80 pc:max-w-96 wide:max-w-104"
     >
-      <div className={cn("flex flex-col gap-2", !isOpen && "gap-0")}>
+      {/* 모바일은 토글 띠·티켓·카운트다운이 간격 없이 한 면으로 이어지고, 태블릿
+      이상은 라벨 아래 티켓+카운트다운 한 장(isOpen일 때만 라벨과 띄운다). */}
+      <div className={cn("flex flex-col", isOpen && "tablet:gap-2")}>
         <button
           type="button"
           onClick={onToggle}
@@ -134,32 +138,37 @@ function NextEventCardComponent({
         않습니다 — 지난 공연의 예매/오시는 길 정보는 더 이상 의미가 없어서.
         대신 아래 Countdown이 "다음 내한/원정을 기다려주세요" 종료 상태를 보여주고,
         토글 버튼 자체는 PC에서 계속 보여서 그 Countdown을 여닫을 수 있습니다. */}
-        {!isDone && (
-          <div
-            id={contentId}
-            inert={!isOpen}
-            className={cn(
-              "rounded-b-card grid bg-black/40 transition-[grid-template-rows] duration-300 ease-out",
-              isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-              "tablet:bg-transparent",
-            )}
-          >
-            {/* overflow-hidden이 있어야 0fr일 때 내용이 실제로 안 보입니다(높이만
+        <div className="flex flex-col">
+          {!isDone && (
+            <div
+              id={contentId}
+              inert={!isOpen}
+              className={cn(
+                "rounded-b-card grid bg-black/40 transition-[grid-template-rows] duration-300 ease-out",
+                isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+                "tablet:bg-transparent",
+              )}
+            >
+              {/* overflow-hidden이 있어야 0fr일 때 내용이 실제로 안 보입니다(높이만
             0이고 콘텐츠는 자기 높이대로 그려지는데, clip이 없으면 그대로
             새어나와 "닫혀도 열린 것처럼" 보입니다). MoonPhase의 밤안개는 이
             박스 밖(아래 Countdown)에 따로 그려서 이 클리핑에 걸리지 않게 합니다. */}
-            <div className="overflow-hidden">
-              <div className={cn("pt-1.5", "tablet:pt-0")}>
-                <BoardingTicket
-                  event={event}
-                  activePerformance={activePerformance}
-                  className={cn("mx-2 mb-2", "tablet:mx-0 tablet:mb-0")}
-                />
+              <div className="overflow-hidden">
+                <div className={cn("pt-1.5", "tablet:pt-0")}>
+                  <BoardingTicket
+                    event={event}
+                    activePerformance={activePerformance}
+                    // 태블릿 이상은 아래 카운트다운과 한 장 — 아래 테두리는 카운트다운 쪽 점선이 맡는다.
+                    className={cn(
+                      "mx-2 mb-2",
+                      "tablet:mx-0 tablet:mb-0 tablet:border-b-0",
+                    )}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        {/* Countdown(물풍선/달)은 접힘 애니메이션 박스 밖에서 단순 표시/숨김으로
+          )}
+          {/* Countdown(물풍선/달)은 접힘 애니메이션 박스 밖에서 단순 표시/숨김으로
         렌더링합니다. 위 overflow-hidden 안에 있으면 grid-rows 트랜지션 때문에
         MoonPhase의 밤안개(overflow-visible로 살짝 벗어나는 장식)가 잘리고,
         그렇다고 클리핑을 풀면 접힘 상태에서 콘텐츠가 새어나오는 문제와
@@ -169,14 +178,32 @@ function NextEventCardComponent({
         보여줍니다. isDone이어도 렌더링합니다 — Countdown이 내부적으로
         "다음 내한/원정을 기다려주세요" + 빈 풍선/달 같은 종료 상태를 직접
         그려주므로, 여기서 숨기면 그 표시가 아예 안 나옵니다. */}
-        <div className={cn("tablet:mt-0 mt-1.5", !isOpen && "tablet:hidden")}>
-          <Countdown
-            remaining={remaining}
-            isEventDay={isEventDay}
-            daysUntilEvent={daysUntilEvent}
-            isDone={isDone}
-            accent={event.accent}
-          />
+          <div
+            className={cn(
+              // 모바일: 위 토글 띠·티켓과 같은 면. 끝난 공연은 토글 띠가 숨으니 혼자 테두리를 둔다.
+              "bg-black/40",
+              isDone && "border border-white/10",
+              // 태블릿 이상: 티켓 아래에 붙은 같은 카드(티켓과 같은 면·테두리).
+              "tablet:shadow-card tablet:border tablet:border-white/10 tablet:bg-black/45 tablet:backdrop-blur-sm",
+              hasTicketAbove && "tablet:border-t-0",
+              !isOpen && "tablet:hidden",
+            )}
+          >
+            {/* 티켓과 카운트다운 사이 절취선 */}
+            {hasTicketAbove && (
+              <div
+                aria-hidden
+                className="tablet:mx-0 mx-2 border-t border-dashed border-white/15"
+              />
+            )}
+            <Countdown
+              remaining={remaining}
+              isEventDay={isEventDay}
+              daysUntilEvent={daysUntilEvent}
+              isDone={isDone}
+              accent={event.accent}
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -205,7 +232,9 @@ function BoardingTicket({
     : event.time;
   const venue = activePerformance ? activePerformance.venue : event.place;
   const venueDetail = activePerformance
-    ? `${activePerformance.pref} · 전국 23개 도시`
+    ? [activePerformance.pref, event.placeDesc && `전국 ${event.placeDesc}`]
+        .filter(Boolean)
+        .join(" · ")
     : event.placeDesc;
 
   return (

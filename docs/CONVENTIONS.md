@@ -131,6 +131,10 @@ src/
                              # 남은 시간은 "44일 03:12:30"(날을 시간으로 바꾸지
                              # 않음), 모두 끝나면 라벨은 doneLabel(LAST VISIT)로,
                              # 마지막 공연일로부터 지난 시간을 센다.
+                             # 티켓(BoardingTicket)과 카운트다운은 카드 한 장 —
+                             # 사이는 점선 절취선, 면·테두리는 NextEventCard가
+                             # 카운트다운을 감싸 맡는다(Countdown엔 면 없음).
+                             # 모바일은 토글 띠·티켓·카운트다운이 간격 없이 한 면.
                              # (ConcertQuickPanel, 패널은 오른쪽으로 열림 — 내한
                              # 카드를 펼쳐도 숨기지 않음). 버튼 두 줄 문구는
                              # lib/quick-panel-summary.ts가 고른다: 당일 일정 >
