@@ -18,10 +18,9 @@ import { InfoIcon } from "@/components/icons/InfoIcon";
 import { FlagIcon } from "@/components/icons/FlagIcon";
 import { CalendarIcon } from "@/components/icons/CalendarIcon";
 import {
-  useEventCountdown,
-  getEventTargetMs,
-  getActiveTourPerformance,
-  DONE_AFTER_HOURS,
+  getEventCountdown,
+  useNowEverySecond,
+  type EventCountdown,
 } from "@/features/home/lib/event-countdown";
 
 // 모바일 세로 목록과 태블릿 이상 오른쪽 메뉴가 같은 목록을 쓴다.
@@ -59,9 +58,7 @@ const NAV_LINKS = [
 // 태블릿 이상에서 처음 진입했을 때 내한/원정 중 어느 쪽을 펼쳐둘지 고르는
 // 기준 — 남은 시간이 더 짧은(더 임박한) 쪽. 이미 종료(isDone)된 쪽은 아무리
 // remaining이 작아도 후보에서 제외해 Infinity 취급합니다(둘 다 종료라면
-// 그때만 내한을 기본값으로). useEventCountdown의 remaining은 첫 tick이
-// 돌기 전(마운트 직후)엔 아직 null이라 이 판단에 쓸 수 없어서, 같은 공식을
-// getEventTargetMs로 동기 계산합니다.
+// 그때만 내한을 기본값으로).
 //
 // Date.now()에 의존하는 값이라 useState의 초기값으로 직접 쓰지 않습니다 —
 // 이 사이트는 output:export라 HTML이 빌드 시점에 고정되는데, 빌드 이후
@@ -72,18 +69,23 @@ const NAV_LINKS = [
 function getInitialTabletOpenAccent(): Event["accent"] {
   const now = Date.now();
   const urgency = (event: Event) => {
-    const targetMs = getEventTargetMs(event, now);
-    const diffMs = targetMs - now;
-    const isDone =
-      event.performances && event.performances.length > 0
-        ? !getActiveTourPerformance(event, now)
-        : -diffMs / 3_600_000 >= DONE_AFTER_HOURS;
-    return isDone ? Infinity : diffMs;
+    const countdown = getEventCountdown(event, now);
+    return countdown.isDone ? Infinity : countdown.targetMs - now;
   };
   return urgency(visitEvent) <= urgency(originEvent)
     ? visitEvent.accent
     : originEvent.accent;
 }
+
+// 첫 시각을 알기 전(빌드된 HTML·마운트 직후)의 카운트다운 — 자리만 잡는다.
+const NOT_READY: Omit<EventCountdown, "remaining" | "targetMs"> & {
+  remaining: null;
+} = {
+  remaining: null,
+  isEventDay: false,
+  daysUntilEvent: 0,
+  isDone: false,
+};
 
 export function HomeScreen({
   practiceSongs,
@@ -91,11 +93,14 @@ export function HomeScreen({
   practiceSongs: PracticeSong[];
 }) {
   // 모바일/데스크톱용으로 NextEventCard가 아래에서 여러 번 렌더링되는데(같은
-  // 이벤트가 모바일 영역과 태블릿 이상 영역에 동시에 마운트될 수 있음), 타이머가
-  // 이벤트마다 여러 개 따로 돌지 않도록 이벤트당 한 번만 계산해서 내려줍니다.
+  // 이벤트가 모바일 영역과 태블릿 이상 영역에 동시에 마운트될 수 있음), 1초
+  // 타이머 하나(useNowEverySecond)로 이벤트마다 한 번만 계산해서 내려줍니다.
   // NextEventCard가 각자 자기 이벤트의 Countdown도 안에서 함께 렌더링합니다.
-  const visit = useEventCountdown(visitEvent);
-  const origin = useEventCountdown(originEvent);
+  const nowMs = useNowEverySecond();
+  const visit =
+    nowMs === null ? NOT_READY : getEventCountdown(visitEvent, nowMs);
+  const origin =
+    nowMs === null ? NOT_READY : getEventCountdown(originEvent, nowMs);
   // 공연 안내 버튼이 모바일/태블릿 이상 두 자리에 마운트돼서 여기서 한 번만 구독.
   const scheduleStatus = useScheduleStatus();
 
@@ -108,8 +113,7 @@ export function HomeScreen({
   // 첫 카운트다운 계산 전에는 어느 공연을 보여줄지(종료 여부)가 아직 틀린
   // 상태라, 그대로 보여주면 NEXT VISIT가 떴다가 곧바로 NEXT STAGE로 바뀐다.
   // 자리는 그대로 차지한 채(invisible) 계산이 끝난 뒤에 보여준다.
-  const isCountdownReady =
-    visit.remaining !== null && origin.remaining !== null;
+  const isCountdownReady = nowMs !== null;
 
   // 모바일은 카드가 1개뿐이라 독립적으로 접고 펼 수 있습니다(기본은 접힘).
   const [isMobileOpen, setIsMobileOpen] = useState(false);

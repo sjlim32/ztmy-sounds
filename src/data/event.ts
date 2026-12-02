@@ -5,6 +5,8 @@ import {
 
 export interface Event {
   label: string;
+  /** 모든 공연이 끝난 뒤의 라벨(마지막 공연일로부터 지난 시간을 보여줄 때) */
+  doneLabel: string;
   accent: "home" | "away";
   tourName: string;
   tourImg: string;
@@ -22,6 +24,7 @@ export interface Event {
 
 export const visitEvent: Event = {
   label: "NEXT VISIT",
+  doneLabel: "LAST VISIT",
   accent: "home",
   tourName: "사운드 플래닛 페스티널 2026",
   tourImg: "",
@@ -61,6 +64,7 @@ export function formatEventDate(event: Event): string {
 
 export const originEvent: Event = {
   label: "NEXT STAGE",
+  doneLabel: "LAST STAGE",
   accent: "away",
   tourName: "아피쿠라 전기 「アピクラ電機」",
   tourImg: "/assets/info/apicula-denki_kv.webp",

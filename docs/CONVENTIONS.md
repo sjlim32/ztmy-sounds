@@ -125,6 +125,12 @@ src/
                              # 전체가 홈 번들에 실린다.
                              # PC: 왼쪽 위 로고(h1)+소개 문구(Header), 왼쪽 공연 카드
                              # (NextEventCard) + 원정 카드 아래 공연 안내 버튼
+                             # 카운트다운은 1초 타이머 하나(useNowEverySecond)로
+                             # 내한·원정을 같이 계산(getEventCountdown — 투어·다일
+                             # 공연 모두 공연마다 시작 3시간 뒤 다음 공연으로).
+                             # 남은 시간은 "44일 03:12:30"(날을 시간으로 바꾸지
+                             # 않음), 모두 끝나면 라벨은 doneLabel(LAST VISIT)로,
+                             # 마지막 공연일로부터 지난 시간을 센다.
                              # (ConcertQuickPanel, 패널은 오른쪽으로 열림 — 내한
                              # 카드를 펼쳐도 숨기지 않음). 버튼 두 줄 문구는
                              # lib/quick-panel-summary.ts가 고른다: 당일 일정 >

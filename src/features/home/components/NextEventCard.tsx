@@ -77,19 +77,16 @@ interface NextEventCardProps {
  *
  * remaining 등을 event가 아니라 미리 계산된 값으로 직접 받습니다 — 여러
  * 이벤트를 동시에, 때로는 같은 이벤트를 모바일/태블릿 두 곳에 동시에
- * 렌더링할 수 있는데, 각자 useEventCountdown을 부르면 그만큼 1초 타이머가
- * 따로 돌게 되므로, 부모(page.tsx)에서 이벤트당 한 번만 계산해 내려받습니다.
- * 카운트다운(Countdown)도 이 안에서 함께 접고 펼쳐지도록 렌더링해서,
- * 이벤트마다 자기 자신의 타이머를 갖도록 합니다.
+ * 렌더링할 수 있어서, 부모(HomeScreen)가 1초 타이머 하나로 이벤트당 한 번만
+ * 계산해 내려줍니다(lib/event-countdown.ts). 카운트다운(Countdown)도 이
+ * 안에서 함께 접고 펼쳐지도록 렌더링합니다.
  *
  * isOpen/onToggle도 내부 state가 아니라 부모에게서 받습니다 — 태블릿 이상에서
  * 내한/원정 카드가 동시에 보일 때 한쪽을 열면 다른 쪽이 닫히도록(상호 배타)
  * 부모가 "어느 accent가 열려 있는지" 하나만 기억해야 하기 때문입니다.
  *
- * memo로 감쌉니다 — 내한/원정 두 이벤트가 각자 독립된 1초 타이머를 돌리는데,
- * 한쪽 타이머가 틱해서 page.tsx가 리렌더돼도 다른 쪽 이벤트의 remaining은
- * (그 틱에서 안 바뀌었으니) 참조가 그대로라 얕은 비교로 걸러집니다 — 안
- * 그러면 매초 두 카드가 다 다시 그려짐. onToggle은 반드시 page.tsx에서
+ * memo로 감쌉니다 — 공연 안내 상태 갱신처럼 카운트다운과 무관한 이유로
+ * HomeScreen이 다시 그려질 때 걸러지도록. onToggle은 반드시 HomeScreen에서
  * useCallback으로 참조를 고정해서 내려줘야 이 memo가 실제로 효과가 있습니다.
  */
 function NextEventCardComponent({
@@ -123,7 +120,7 @@ function NextEventCardComponent({
           )}
         >
           <span className={accentDotStyles({ accent: event.accent })} />
-          {event.label}
+          {isDone ? event.doneLabel : event.label}
           <ChevronDownIcon
             className={cn(
               "h-2.5 w-2.5 transition-transform",

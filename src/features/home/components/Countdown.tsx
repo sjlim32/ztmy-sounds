@@ -17,10 +17,10 @@ interface CountdownProps {
 
 /**
  * remaining 등을 event가 아니라 미리 계산된 값으로 직접 받습니다 — 홈 화면에
- * 모바일/데스크톱용으로 이 컴포넌트가 동시에 두 번 마운트되는데, 각자
- * useEventCountdown을 부르면 1초 타이머가 두 개 따로 돌게 되므로, 부모
- * (page.tsx)에서 한 번만 계산해 내려받습니다. accent에 따라 남은 기간을
- * 물풍선(내한)/달의 위상(원정)으로 다르게 시각화합니다.
+ * 모바일/데스크톱용으로 이 컴포넌트가 동시에 두 번 마운트되어서, 부모
+ * (HomeScreen)가 1초 타이머 하나로 계산해 내려줍니다. accent에 따라 남은
+ * 기간을 물풍선(내한)/달의 위상(원정)으로 다르게 시각화합니다. 모든 공연이
+ * 끝나면 마지막 공연일로부터 지난 시간을 셉니다.
  */
 export function Countdown({
   remaining,
@@ -80,83 +80,73 @@ export function Countdown({
       )}
 
       <div className="tablet:space-y-1 drop-shadow-legible space-y-0.5">
-        {remaining.isPast ? (
-          !isDone ? (
-            <p className="tablet:text-sm text-xs font-medium text-white">
-              공연이 시작되었습니다 !!
+        {isDone ? (
+          // 모든 공연이 끝나면 마지막 공연일로부터 지난 시간을 센다.
+          <>
+            <p className={EYEBROW_CLASS}>
+              {accent === "home"
+                ? "마지막 내한으로부터"
+                : "마지막 원정으로부터"}
             </p>
-          ) : (
-            <>
-              <p className="tablet:text-sm text-xs font-medium text-white">
-                {accent === "home"
-                  ? "다음 내한을 기다려주세요 !"
-                  : "다음 원정을 기다려주세요 !"}
-              </p>
-              <p
-                className={cn(
-                  "mt-1 flex items-baseline gap-3 font-mono text-base font-bold text-white/60 tabular-nums",
-                  "tablet:text-xl",
-                )}
-              >
-                <span className="inline-flex items-baseline gap-0.5">
-                  <span>+</span>
-                  <span>{remaining.days}</span>
-                  <span className="text-xs font-normal">일</span>
-                </span>
-                <span className="inline-flex items-baseline gap-0.5">
-                  <span>{String(remaining.hours).padStart(2, "0")}</span>
-                  <span className="text-xs font-normal">시</span>
-                </span>
-                <span className="inline-flex items-baseline gap-0.5">
-                  <span>{String(remaining.minutes).padStart(2, "0")}</span>
-                  <span className="text-xs font-normal">분</span>
-                </span>
-                <span className="inline-flex items-baseline gap-0.5">
-                  <span>{String(remaining.seconds).padStart(2, "0")}</span>
-                  <span className="text-xs font-normal">초</span>
-                </span>
-              </p>
-            </>
-          )
+            <Clock remaining={remaining} muted />
+            <p className="tablet:text-sm text-xs text-white/70">
+              {accent === "home"
+                ? "다음 내한을 기다려주세요"
+                : "다음 원정을 기다려주세요"}
+            </p>
+          </>
+        ) : remaining.isPast ? (
+          <p className="tablet:text-sm text-xs font-medium text-white">
+            공연이 시작되었습니다!
+          </p>
         ) : (
           <>
-            <p className="tablet:text-xs font-mono text-[10px] tracking-[0.3em] text-white/55 uppercase">
-              공연까지
-            </p>
-            <p
-              className={cn(
-                "flex items-baseline gap-1.5 font-mono text-base font-bold text-white tabular-nums",
-                "tablet:gap-3 tablet:text-2xl",
-              )}
-            >
-              <span className="tablet:gap-1 inline-flex items-baseline gap-0.5">
-                <span>
-                  {String(remaining.days * 24 + remaining.hours).padStart(
-                    2,
-                    "0",
-                  )}
-                </span>
-                <span className="text-[10px] font-normal text-white/55">
-                  시
-                </span>
-              </span>
-              <span className="tablet:gap-1 inline-flex items-baseline gap-0.5">
-                <span>{String(remaining.minutes).padStart(2, "0")}</span>
-                <span className="text-[10px] font-normal text-white/55">
-                  분
-                </span>
-              </span>
-              <span className="tablet:gap-1 inline-flex items-baseline gap-0.5">
-                <span>{String(remaining.seconds).padStart(2, "0")}</span>
-                <span className="text-[10px] font-normal text-white/55">
-                  초
-                </span>
-              </span>
-            </p>
+            <p className={EYEBROW_CLASS}>공연까지</p>
+            <Clock remaining={remaining} />
           </>
         )}
       </div>
     </div>
+  );
+}
+
+const EYEBROW_CLASS =
+  "font-mono text-xs tracking-[0.3em] text-white/55 uppercase";
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * "44일 03:12:30" — 남은(또는 지난) 시간. 날은 따로, 시:분:초는 시계처럼
+ * 붙여 쓴다(예전엔 날을 시간으로 바꿔 "1065시"처럼 보여 읽기 어려웠다).
+ * 날이 0이면 "03:12:30"만.
+ */
+function Clock({
+  remaining,
+  muted = false,
+}: {
+  remaining: Remaining;
+  muted?: boolean;
+}) {
+  return (
+    <p
+      className={cn(
+        "flex items-baseline gap-2 font-mono text-base font-bold tabular-nums",
+        "tablet:gap-3 tablet:text-2xl",
+        muted ? "text-white/60" : "text-white",
+      )}
+    >
+      {remaining.days > 0 && (
+        <span className="tablet:gap-1 inline-flex items-baseline gap-0.5">
+          <span>{remaining.days}</span>
+          <span className="font-sans text-xs font-normal text-white/55">
+            일
+          </span>
+        </span>
+      )}
+      <span>
+        {pad(remaining.hours)}:{pad(remaining.minutes)}:{pad(remaining.seconds)}
+      </span>
+    </p>
   );
 }
 
