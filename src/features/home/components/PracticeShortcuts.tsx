@@ -4,6 +4,7 @@ import { memo, type ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useLastSongId } from "@/features/guide/lib/last-song";
+import { useMounted } from "@/lib/use-mounted";
 import { LIST_ITEM_CLASS, NAV_BUTTON_CLASS } from "@/components/button-styles";
 import { PlayIcon } from "@/components/icons/PlayIcon";
 import { ThumbImage } from "@/components/ThumbImage";
@@ -18,6 +19,9 @@ export interface PracticeSong {
 }
 
 const CHIP_CLASS = cn(NAV_BUTTON_CLASS, "h-8 shrink-0 px-3 text-sm");
+
+// 이어서 연습하기 칸 높이 — CoverRow(커버 40px + 위아래 여백 6px ×2)와 같은 52px.
+const CONTINUE_SLOT_CLASS = "h-13";
 
 /**
  * 홈에서 곡 목록을 거치지 않고 바로 연습을 시작하는 바로가기 — 마지막으로
@@ -40,6 +44,7 @@ function PracticeShortcutsComponent({
   className?: string;
 }) {
   const lastSongId = useLastSongId();
+  const isMounted = useMounted();
   const lastSong = songs.find((song) => song.id === lastSongId);
   // 이어서 연습하기와 필수 숙지 곡은 따로 묶는다 — 같은 곡이어도 필수 숙지
   // 목록에선 빼지 않는다.
@@ -58,13 +63,27 @@ function PracticeShortcutsComponent({
           className,
         )}
       >
-        {lastSong && (
-          <>
-            <GroupLabel>이어서 연습하기</GroupLabel>
-            <CoverRow song={lastSong} isContinue />
-            <div aria-hidden className="mx-2 my-1 h-px bg-white/10" />
-          </>
+        {/* 이어서 연습할 곡은 브라우저 저장값이라 빌드된 HTML엔 없다. 자리를
+        항상 잡아 두지 않으면 하이드레이션 뒤 이 줄이 끼어들며 카드가 커지고,
+        세로 가운데 정렬된 오른쪽 열 전체(메뉴 포함)가 위로 밀린다. 그래서
+        같은 높이의 칸을 늘 두고, 하이드레이션 전엔 비워 두고(invisible), 연 곡이
+        없으면 안내 문구를 넣는다. */}
+        <GroupLabel>이어서 연습하기</GroupLabel>
+        {!isMounted ? (
+          <div aria-hidden className={CONTINUE_SLOT_CLASS} />
+        ) : lastSong ? (
+          <CoverRow song={lastSong} isContinue />
+        ) : (
+          <p
+            className={cn(
+              CONTINUE_SLOT_CLASS,
+              "flex items-center px-2 text-sm leading-snug text-white/50",
+            )}
+          >
+            곡을 열면 여기서 바로 이어서 연습할 수 있어요
+          </p>
         )}
+        <div aria-hidden className="mx-2 my-1 h-px bg-white/10" />
         <GroupLabel>필수 숙지 곡</GroupLabel>
         <ul className="flex flex-col">
           {essentialSongs.map((song) => (

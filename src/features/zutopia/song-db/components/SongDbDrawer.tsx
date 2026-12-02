@@ -1,29 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMounted } from "@/lib/use-mounted";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { getFocusableIn, useDialogFocus } from "@/lib/use-dialog-focus";
 import { usePresence } from "@/lib/use-presence";
 import { DrawerCloseButton } from "@/features/zutopia/song-db/components/DrawerCloseButton";
 
-const noopSubscribe = () => () => {};
-
 // 여닫는 움직임(duration-300)과 같은 길이.
 const PANEL_TRANSITION_MS = 300;
-
-/**
- * 정적 export라 서버 렌더 시점엔 document가 없어 createPortal은
- * 하이드레이션 이후에만 호출해야 한다.
- * useSyncExternalStore로 마운트 여부를 알린다.
- */
-function useMounted() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
 
 /**
  * 곡/앨범 상세 정보를 우측에서 슬라이드로 여는 공용 드로어(모바일도 동일,
@@ -61,6 +47,7 @@ export function SongDbDrawer<T>({
   contentKey,
   ariaLabel = "상세 정보",
 }: SongDbDrawerProps<T>) {
+  // 정적 export라 서버 렌더 시점엔 document가 없어 createPortal은 하이드레이션 이후에만 호출한다.
   const mounted = useMounted();
   const isOpen = selected !== null;
   const dialogRef = useRef<HTMLDivElement>(null);
