@@ -97,10 +97,14 @@ function PracticeShortcutsComponent({
   }
 
   return (
-    // 화면 오른쪽 가장자리까지 스크롤되도록 바깥 여백만큼 넓힌다.
+    // 화면 오른쪽 가장자리까지 스크롤되도록 바깥 여백만큼 넓힌다. 스크롤바를
+    // 숨겨서 옆에 칩이 더 있다는 걸 오른쪽 끝 2rem 흐림(mask)으로 알린다 — 끝
+    // 여백도 2rem(pr-8)이라 끝까지 밀면 흐린 자리엔 빈 여백만 남아 마지막 칩은
+    // 또렷하다(스크롤 위치를 따로 추적하지 않아도 된다).
     <ul
       className={cn(
-        "-mr-4 flex min-w-0 scrollbar-none items-center gap-1.5 overflow-x-auto pr-4",
+        "-mr-4 flex min-w-0 scrollbar-none items-center gap-1.5 overflow-x-auto pr-8",
+        "[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]",
         className,
       )}
     >
@@ -122,7 +126,11 @@ function PracticeShortcutsComponent({
           <li aria-hidden className="mx-1 h-5 w-px shrink-0 bg-white/25" />
         </>
       )}
-      <li className="drop-shadow-legible mr-0.5 shrink-0 text-sm font-medium text-white/70">
+      {/* 묶음 이름이라 목록 항목으로 세지 않는다(화면 읽기에서 곡 수가 하나 늘지 않게). */}
+      <li
+        role="none"
+        className="drop-shadow-legible mr-0.5 shrink-0 text-sm font-medium text-white/70"
+      >
         필수 숙지
       </li>
       {essentialSongs.map((song) => (
