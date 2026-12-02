@@ -1,3 +1,5 @@
+import { koreaDate } from "@/lib/korea-date";
+
 export type TicketRoundState =
   "upcoming" | "applying" | "drawing" | "payment" | "ended";
 
@@ -143,10 +145,21 @@ export function getTicketRoundState(
 }
 
 /**
- * 마감일까지 남은 일수(D-Day)를 계산한다.
+ * 마감일까지 남은 일수(D-Day)를 한국 날짜 기준으로 센다 — 마감 당일은 0
+ * ("오늘 마감"). 남은 시간을 하루 단위로 올림하면 23:59 마감인 날 낮에도
+ * D-1이 되어 당일을 "오늘"로 보여줄 수 없다.
  */
 export function getDaysRemaining(targetIso: string, nowMs: number): number {
-  const targetMs = Date.parse(targetIso);
-  const diffMs = targetMs - nowMs;
-  return Math.max(0, Math.ceil(diffMs / 86_400_000));
+  const days =
+    (Date.parse(koreaDate(new Date(Date.parse(targetIso)))) -
+      Date.parse(koreaDate(new Date(nowMs)))) /
+    86_400_000;
+  return Math.max(0, days);
+}
+
+/** 티켓 접수가 하나라도 아직 끝나지 않았는지(입금 기간까지 포함). */
+export function isTicketScheduleOngoing(nowMs: number): boolean {
+  return TICKET_PRESALE_SCHEDULE.some(
+    (round) => getTicketRoundState(round, nowMs) !== "ended",
+  );
 }

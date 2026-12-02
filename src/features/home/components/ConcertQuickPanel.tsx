@@ -3,18 +3,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
-import {
-  SCHEDULE_DAYS,
-  SCHEDULE_KIND_LABEL,
-  SCHEDULE_SHOWS,
-  type ScheduleItem,
-} from "@/features/info/schedule";
+import { SCHEDULE_DAYS } from "@/features/info/schedule";
 import type { ScheduleStatus } from "@/features/info/lib/schedule-status";
+import { isTicketScheduleOngoing } from "@/features/info/data/ticket-schedule";
 import {
-  getApplyingRound,
-  isTicketScheduleOngoing,
-} from "@/features/info/components/TicketRoundList";
-import { INFORMATION } from "@/features/info/info";
+  getQuickPanelSummary,
+  isTimetableSoon,
+} from "@/features/home/lib/quick-panel-summary";
 import { FOCUS_RING } from "@/components/button-styles";
 import { CalendarIcon } from "@/components/icons/CalendarIcon";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
@@ -37,39 +32,16 @@ const SCHEDULE_END_MS =
 const BUILT_BEFORE_SCHEDULE_END =
   Number(process.env.NEXT_PUBLIC_BUILD_TIME) < SCHEDULE_END_MS;
 
-// 버튼 높이 — 지금 시각을 알기 전의 빈 자리도 같은 높이로 잡는다.
-const TRIGGER_HEIGHT = "min-h-11";
-
-// 다음 공연까지 이 날수 이내면 그 공연의 당일 시간표를 맨 위에 보여준다.
-const SHOW_TIMETABLE_WITHIN_DAYS = 3;
-
-// 집합 일정은 라벨이 구역 이름뿐이라("일반 Area …") 요약에선 종류를 앞에 붙인다.
-function summaryLabel(item: ScheduleItem): string {
-  return item.kind === "gather"
-    ? `${SCHEDULE_KIND_LABEL.gather} ${item.label}`
-    : item.label;
-}
-
-function getTodaySummary(status: Extract<ScheduleStatus, { phase: "today" }>): {
-  main: string;
-  sub?: string;
-} {
-  // 같은 시각에 겹친 일정(축제 종료·개연)은 뒤에 적힌 쪽을 대표로 보여준다.
-  const nowItem = status.items[status.states.lastIndexOf("now")];
-  const nextItem =
-    status.nextIndex === null ? undefined : status.items[status.nextIndex];
-  const next = nextItem && `다음 ${nextItem.start} ${summaryLabel(nextItem)}`;
-
-  if (!nowItem) return { main: next ?? "오늘 일정이 끝났습니다" };
-  return { main: `지금 ${summaryLabel(nowItem)}`, sub: next };
-}
+// 버튼 높이 — 두 줄(14px 글자, 줄 높이 20px ×2) + 위아래 여백 4px ×2 = 48px.
+// 지금 시각을 알기 전의 빈 자리도 같은 높이로 잡는다.
+const TRIGGER_HEIGHT = "min-h-12";
 
 /**
- * 홈의 공연 안내 — 원정 공연 카드 바로 아래에 붙는 버튼. 평소엔 "투어 일정 ·
- * 공연 링크"(D-day는 위 카운트다운이 이미 보여줘서 여기선 뺀다), 공연 당일엔
- * 지금/다음 일정을 강조해서 보여준다. 누르면 일정표와 링크 모음이 열린다 —
- * 모바일은 화면 아래에서 올라오는 시트, 태블릿 이상은 왼쪽 열 옆(오른쪽)에
- * 뜨는 패널. 공연이 끝나면 사라진다.
+ * 홈의 공연 안내 — 원정 공연 카드 아래에 붙는 버튼. 지금 가장 알아야 할 것
+ * 하나(당일 일정 / 티켓 마감 / 다음 공연)를 두 줄로 보여준다(문구는
+ * lib/quick-panel-summary.ts). 누르면 일정표와 링크 모음이 열린다 — 모바일은
+ * 화면 아래에서 올라오는 시트, 태블릿 이상은 왼쪽 열 옆(오른쪽)에 뜨는 패널.
+ * 공연이 끝나면 사라진다.
  *
  * status는 부모(HomeScreen)가 한 번만 구독해서 내려준다 — 모바일/태블릿
  * 이상 두 자리에 동시에 마운트되기 때문.
@@ -83,6 +55,7 @@ export function ConcertQuickPanel({
 }) {
   const [isOpen, setOpen] = useState(false);
   const panelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -92,8 +65,18 @@ export function ConcertQuickPanel({
       setOpen(false);
       triggerRef.current?.focus();
     };
+    // 태블릿 이상 패널은 배경 막(모바일 전용)이 없어서, 버튼·패널 바깥을
+    // 누르면 닫는다. 모바일 배경 막은 이 안(rootRef)에 있어 자체 onClick으로 닫힌다.
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+    };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [isOpen]);
 
   if (!status) {
@@ -104,31 +87,22 @@ export function ConcertQuickPanel({
   // 공연이 끝난 뒤엔 아무것도 그리지 않는다.
   if (status.phase === "ended") return null;
 
-  const today = status.phase === "today" ? getTodaySummary(status) : null;
-  const isToday = today !== null;
-  const nextShow = SCHEDULE_SHOWS[status.showIndex];
-  const daysUntil = status.phase === "before" ? status.daysUntil : 0;
-  const isTimetableSoon = daysUntil <= SHOW_TIMETABLE_WITHIN_DAYS;
-  const ticketOngoing = isTicketScheduleOngoing(status.nowMs);
-  const applyingRound = getApplyingRound(status.nowMs);
-  // 버튼 둘째 줄 — 당일이면 지금/다음 일정, 임박하면 D-day, 접수 중이면 그 회차.
-  const triggerSub = today
-    ? today.sub
-    : isTimetableSoon
-      ? `D-${daysUntil} · ${nextShow.datesLabel ?? nextShow.date} ${nextShow.venue ?? ""}`.trim()
-      : applyingRound
-        ? `${applyingRound.name} 접수 중`
-        : undefined;
+  const summary = getQuickPanelSummary(status);
+  const isToday = summary.tone === "today";
+  const isTicket = summary.tone === "ticket";
 
   return (
-    <div className={cn("relative", className)}>
+    <div ref={rootRef} className={cn("relative", className)}>
       {isOpen && (
         <ConcertQuickPanelDialog
           panelId={panelId}
           status={status}
-          isTimetableSoon={isTimetableSoon}
-          ticketOngoing={ticketOngoing}
-          onClose={() => setOpen(false)}
+          isTimetableSoon={isTimetableSoon(status)}
+          ticketOngoing={isTicketScheduleOngoing(status.nowMs)}
+          onClose={() => {
+            setOpen(false);
+            triggerRef.current?.focus();
+          }}
         />
       )}
 
@@ -140,27 +114,36 @@ export function ConcertQuickPanel({
         aria-haspopup="dialog"
         onClick={() => setOpen((open) => !open)}
         className={cn(
-          "rounded-control flex w-full items-center gap-3 border px-3 py-1.5 text-left backdrop-blur-sm transition-colors",
+          "rounded-control flex w-full items-center gap-3 border px-3 py-1 text-left backdrop-blur-sm transition-colors",
           TRIGGER_HEIGHT,
           FOCUS_RING,
           isToday
             ? "border-ztmy-magenta/60 bg-ztmy-magenta/20 hover:bg-ztmy-magenta/30"
-            : "border-white/10 bg-black/40 hover:border-white/30 hover:bg-black/55",
+            : isTicket
+              ? "border-ztmy-pink/45 hover:border-ztmy-pink/70 bg-black/40 hover:bg-black/55"
+              : "border-white/10 bg-black/40 hover:border-white/30 hover:bg-black/55",
         )}
       >
         {isToday ? (
-          <span className="bg-ztmy-magenta rounded-tag shrink-0 px-2 py-1 text-xs font-bold text-white">
+          <span className="bg-ztmy-magenta rounded-tag shrink-0 px-2 py-0.5 text-sm font-bold text-white">
             오늘 공연
           </span>
         ) : (
-          <CalendarIcon className="h-4 w-4 shrink-0 text-white/70" />
+          <CalendarIcon
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isTicket ? "text-ztmy-pink" : "text-white/70",
+            )}
+          />
         )}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold text-white">
-            {today ? today.main : `${INFORMATION.name} 간단 요약`}
+            {summary.main}
           </span>
-          {triggerSub && (
-            <span className="truncate text-xs text-white/70">{triggerSub}</span>
+          {summary.sub && (
+            <span className="truncate text-sm text-white/70">
+              {summary.sub}
+            </span>
           )}
         </span>
         <ChevronDownIcon

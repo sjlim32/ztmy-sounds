@@ -245,13 +245,12 @@ export function HomeScreen({
               />
             </div>
 
-            {/* 공연 안내는 원정 공연(투어) 일정이라 원정 카드가 펼쳐졌을 때 그 아래에 붙인다. */}
-            {tabletOpenAccent === originEvent.accent && (
-              <ConcertQuickPanel
-                status={scheduleStatus}
-                className={cn("tablet:max-w-80", "pc:max-w-96 wide:max-w-104")}
-              />
-            )}
+            {/* 공연 안내는 원정 공연(투어) 일정이라 원정 카드 아래에 붙인다. 내한
+            카드를 펼쳐도 숨기지 않는다 — 티켓 마감 같은 시한 정보가 같이 사라진다. */}
+            <ConcertQuickPanel
+              status={scheduleStatus}
+              className={cn("tablet:max-w-80", "pc:max-w-96 wide:max-w-104")}
+            />
           </div>
         </section>
 

@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { getQuickPanelSummary } from "@/features/home/lib/quick-panel-summary";
+import { getScheduleStatus } from "@/features/info/lib/schedule-status";
+import type { ScheduleShow } from "@/features/info/schedule";
+import type { TicketScheduleRound } from "@/features/info/data/ticket-schedule";
+
+const SHOWS: ScheduleShow[] = [
+  {
+    date: "2027-01-15",
+    time: "18:00",
+    venue: "히로시마 HBG 홀",
+    pref: "히로시마",
+    datesLabel: "1/15(금)",
+  },
+  {
+    date: "2027-01-18",
+    time: "18:30",
+    venue: "이치카와시 문화회관",
+    pref: "치바",
+    datesLabel: "1/18(월)",
+  },
+];
+
+function round(
+  id: string,
+  apply: [string, string],
+  payment: [string, string],
+): TicketScheduleRound {
+  return {
+    id,
+    name: id,
+    applyStart: `${apply[0]}+09:00`,
+    applyEnd: `${apply[1]}+09:00`,
+    applyLabel: "12/1(화) 20:00 ~ 12/6(일) 23:59",
+    paymentStart: `${payment[0]}+09:00`,
+    paymentEnd: `${payment[1]}+09:00`,
+    paymentLabel: "12/12(토) 18:00 ~ 12/15(화) 23:59",
+    limit: "",
+  };
+}
+
+const UPGRADE = round(
+  "업그레이드",
+  ["2026-12-01T20:00:00", "2026-12-06T23:59:59"],
+  ["2026-12-12T18:00:00", "2026-12-15T23:59:59"],
+);
+const GENERAL = round(
+  "일반 선행",
+  ["2026-11-17T20:00:00", "2026-11-29T23:59:59"],
+  ["2026-12-05T18:00:00", "2026-12-08T23:59:59"],
+);
+
+function summaryAt(iso: string, rounds: TicketScheduleRound[] = []) {
+  const status = getScheduleStatus(Date.parse(`${iso}+09:00`), SHOWS);
+  if (status.phase === "ended") throw new Error("ended");
+  return getQuickPanelSummary(status, { shows: SHOWS, rounds });
+}
+
+describe("getQuickPanelSummary", () => {
+  it("접수 마감을 D-day와 회차·마감 시각으로 보여준다", () => {
+    expect(summaryAt("2026-12-02T15:00:00", [UPGRADE])).toEqual({
+      tone: "ticket",
+      main: "티켓 접수 마감 D-4",
+      sub: "업그레이드 · 12/6(일) 23:59까지",
+    });
+  });
+
+  it("마감 당일은 '오늘 마감'", () => {
+    expect(summaryAt("2026-12-06T10:00:00", [UPGRADE]).main).toBe(
+      "티켓 접수 오늘 마감",
+    );
+  });
+
+  it("해야 할 일이 둘이면 마감이 이른 쪽을 대표로, 나머지는 '외 N건'", () => {
+    // 12/5: 업그레이드 접수 중(12/6 마감), 일반 선행 입금 중(12/8 마감)
+    const summary = summaryAt("2026-12-05T19:00:00", [GENERAL, UPGRADE]);
+    expect(summary.main).toBe("티켓 접수 마감 D-1 · 외 1건");
+    expect(summary.sub).toBe("업그레이드 · 12/6(일) 23:59까지");
+  });
+
+  it("입금 기간도 버튼에 보여준다", () => {
+    expect(summaryAt("2026-12-07T12:00:00", [GENERAL, UPGRADE])).toEqual({
+      tone: "ticket",
+      main: "입금 마감 D-1",
+      sub: "일반 선행 · 12/15(화) 23:59까지",
+    });
+  });
+
+  it("해야 할 일이 없으면 다음 당락 발표를 알린다", () => {
+    expect(summaryAt("2026-12-10T12:00:00", [UPGRADE])).toEqual({
+      tone: "default",
+      main: "당락 발표 D-2",
+      sub: "업그레이드 · 12/12(토) 18:00",
+    });
+  });
+
+  it("티켓 일이 모두 끝나면 다음 공연 날짜·도시와 공연장", () => {
+    expect(summaryAt("2026-12-20T12:00:00", [UPGRADE])).toEqual({
+      tone: "default",
+      main: "다음 공연 · 1/15(금) 히로시마",
+      sub: "히로시마 HBG 홀 · 18:00 개연",
+    });
+  });
+
+  it("공연이 3일 이내면 D-day를, 하루 전이면 '내일 공연'", () => {
+    expect(summaryAt("2027-01-12T12:00:00").main).toBe(
+      "다음 공연 D-3 · 1/15(금) 히로시마",
+    );
+    expect(summaryAt("2027-01-14T12:00:00").main).toBe(
+      "내일 공연 · 1/15(금) 히로시마",
+    );
+  });
+
+  it("당일 개장 전에는 다음 일정과 공연장", () => {
+    expect(summaryAt("2027-01-15T12:00:00")).toEqual({
+      tone: "today",
+      main: "다음 17:00 개장",
+      sub: "히로시마 HBG 홀",
+    });
+  });
+
+  it("당일 개장 후에는 지금 일정과 다음 일정", () => {
+    expect(summaryAt("2027-01-15T17:30:00")).toEqual({
+      tone: "today",
+      main: "지금 개장",
+      sub: "다음 18:00 개연 · 히로시마 HBG 홀",
+    });
+  });
+
+  it("개연 후에는 공연 시작과 그다음 공연", () => {
+    expect(summaryAt("2027-01-15T21:00:00")).toEqual({
+      tone: "today",
+      main: "공연 시작 · 18:00 개연",
+      sub: "다음 공연 1/18(월) 치바",
+    });
+    expect(summaryAt("2027-01-18T21:00:00").sub).toBe("투어 마지막 공연");
+  });
+
+  it("공연 당일은 티켓 일보다 앞선다", () => {
+    const lateRound = round(
+      "일반 판매",
+      ["2027-01-10T12:00:00", "2027-01-20T23:59:59"],
+      ["2027-01-25T12:00:00", "2027-01-28T23:59:59"],
+    );
+    expect(summaryAt("2027-01-15T12:00:00", [lateRound]).tone).toBe("today");
+  });
+});

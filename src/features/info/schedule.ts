@@ -22,6 +22,8 @@ export interface ScheduleShow {
   date: string;
   time: string;
   venue?: string;
+  /** 도시(현) 이름 — 투어 공연만 */
+  pref?: string;
   /** "1/15(금)" 같은 표시용 날짜 */
   datesLabel?: string;
 }

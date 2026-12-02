@@ -1,6 +1,14 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { cn } from "@/lib/utils";
 import {
   SCHEDULE_DAYS_LABEL,
@@ -22,9 +30,55 @@ import {
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
 import { CloseIcon } from "@/components/icons/CloseIcon";
 
+// 태블릿 이상 패널 — 버튼 아래끝에서 위로 자라므로, 화면 위쪽 가장자리에서
+// 이만큼(px)은 띄운다.
+const PANEL_TOP_GAP = 16;
+const PANEL_MAX_VIEWPORT_RATIO = 0.7;
+const TABLET_QUERY = "(min-width: 50rem)";
+// 패널 스크롤 영역의 위 여백(py-3) — 펼친 내용을 맨 위로 올릴 때 이만큼 띄운다.
+const PANEL_SCROLL_PADDING = 12;
+
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+}
+
+/**
+ * 태블릿 이상 패널은 버튼 아래끝에 맞춰 위로 자라서, 높이를 화면 비율로만
+ * 막으면 버튼이 화면 위쪽에 있을 때 패널 윗부분이 화면 밖으로 나가 그 안을
+ * 스크롤해도 볼 수 없다. 버튼 아래끝 ~ 화면 위 가장자리(PANEL_TOP_GAP)까지로
+ * 높이를 한 번 더 막는다. 모바일 시트는 클래스(max-h-[85dvh])를 그대로 쓴다.
+ */
+function useFitAboveAnchor(panelRef: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const anchor = panel?.parentElement;
+    if (!panel || !anchor) return;
+    const media = window.matchMedia(TABLET_QUERY);
+    const fit = () => {
+      if (!media.matches) {
+        panel.style.maxHeight = "";
+        return;
+      }
+      const room = anchor.getBoundingClientRect().bottom - PANEL_TOP_GAP;
+      panel.style.maxHeight = `${Math.min(window.innerHeight * PANEL_MAX_VIEWPORT_RATIO, room)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    media.addEventListener("change", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      media.removeEventListener("change", fit);
+    };
+  }, [panelRef]);
+}
+
 /**
  * 공연 안내 다이얼로그 본문 — 버튼을 눌러 열 때만 동적 로드되어
  * 홈(`/`) 초기 JS 번들에서 일정표·시간표·링크 컴포넌트를 덜어낸다.
+ * 열리면 닫기 버튼으로 포커스를 옮긴다(키보드·스크린리더 사용자가 창이 열린
+ * 것을 알 수 있게). 닫힐 때 버튼으로 돌려놓는 건 onClose를 넘기는 쪽 몫.
  */
 export function ConcertQuickPanelDialog({
   panelId,
@@ -39,6 +93,14 @@ export function ConcertQuickPanelDialog({
   ticketOngoing: boolean;
   onClose: () => void;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useFitAboveAnchor(panelRef);
+
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true });
+  }, []);
+
   return (
     <>
       <div
@@ -47,6 +109,7 @@ export function ConcertQuickPanelDialog({
         className={cn("fixed inset-0 z-40 bg-black/60", "tablet:hidden")}
       />
       <div
+        ref={panelRef}
         id={panelId}
         role="dialog"
         aria-label="공연 안내"
@@ -64,6 +127,7 @@ export function ConcertQuickPanelDialog({
             </span>
           </h2>
           <button
+            ref={closeRef}
             type="button"
             aria-label="닫기"
             onClick={onClose}
@@ -73,7 +137,11 @@ export function ConcertQuickPanelDialog({
           </button>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-3 py-3">
+        {/* overscroll-contain: 패널 끝까지 스크롤한 뒤에도 뒤 화면이 따라 움직이지 않게. */}
+        <div
+          data-panel-scroll
+          className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-3 py-3"
+        >
           <PanelBody
             status={status}
             isTimetableSoon={isTimetableSoon}
@@ -107,6 +175,25 @@ function PanelBody({
 }) {
   const tableId = useId();
   const [isTableOpen, setTableOpen] = useState(false);
+  const tableToggleRef = useRef<HTMLButtonElement>(null);
+
+  // 접힌 투어 일정표를 펼치면 표가 패널 아래쪽(화면 밖)에서 열려 눌러도
+  // 아무 일 없는 것처럼 보인다 — 펼침 버튼을 패널 스크롤 영역 맨 위로 올려
+  // 표가 바로 이어 보이게 한다. scrollIntoView는 body까지 스크롤할 수 있어서
+  // (body는 스크롤되면 안 된다 — docs/RULES.md) 스크롤 영역만 직접 움직인다.
+  useEffect(() => {
+    const toggle = tableToggleRef.current;
+    if (!isTableOpen || !toggle) return;
+    const container = toggle.closest<HTMLElement>("[data-panel-scroll]");
+    if (!container) return;
+    const offset =
+      toggle.getBoundingClientRect().top -
+      container.getBoundingClientRect().top;
+    container.scrollTo({
+      top: container.scrollTop + offset - PANEL_SCROLL_PADDING,
+      behavior: scrollBehavior(),
+    });
+  }, [isTableOpen]);
   const nextShow = SCHEDULE_SHOWS[status.showIndex];
   const venueToday = getVenueNow(status.nowMs).date;
   const table = (
@@ -144,6 +231,7 @@ function PanelBody({
       {ticketOngoing && !isTimetableSoon ? (
         <div className="flex flex-col gap-2">
           <button
+            ref={tableToggleRef}
             type="button"
             aria-expanded={isTableOpen}
             aria-controls={tableId}
