@@ -40,10 +40,7 @@ export default function ZutopiaQuizPage() {
       </section>
 
       <section aria-labelledby="quiz-mock" className="flex flex-col gap-3">
-        <SectionHeader
-          title={<h2 id="quiz-mock">모의고사</h2>}
-          meta="구글폼 · 새 창"
-        />
+        <SectionHeader title={<h2 id="quiz-mock">모의고사</h2>} />
         <MockExamLinks />
         {/* 출제자·공개 글은 출처 페이지의 모의고사 항목에 */}
         <Link
