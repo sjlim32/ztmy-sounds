@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
 import { groupTourDates } from "@/features/zutopia/lives/date-groups";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
 import { stripLabels } from "@/features/zutopia/lives/tour-nav";
 import { setlistSongCount } from "@/features/zutopia/lives/medley";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
@@ -23,7 +22,8 @@ import type { TourDateEntry } from "@/features/zutopia/lives/types";
  * 둔다(선택곡 미리보기·그림 없음).
  * - PC(`pc:`): 세로 목록 — "공통 셋리"는 날짜 줄과 같은 고르는 줄(목록 아이콘 + "모든 공연
  *   공통")로 선택지임을 드러내고, 아래 "공연별" 제목 + 도시 머리(같은 도시·공연장 연달은 공연일
- *   묶음, date-groups.ts) 아래 날짜 줄(날짜·요일·DAY/회차 · 오른쪽 곡 수 + 꺾쇠 ›, 취소는
+ *   묶음, date-groups.ts) 아래 날짜 줄(날짜·요일·DAY 색 태그(세트리스트와 같은 색)·회차 ·
+ *   오른쪽 정렬 곡 수 열 + 꺾쇠 ›, 취소는
  *   회색·취소선·누를 수 없음). 고른 줄은 분홍 바탕 + 분홍 날짜·꺾쇠.
  * - 그 미만: 가로로 넘기는 밑줄 탭 한 줄(tour-nav.ts stripLabels — 도시가 바뀔 때만 도시 이름,
  *   취소일 없음). 고른 탭이 보이게 가로로 맞춘다.
@@ -75,7 +75,8 @@ export function TourDateNav({
         aria-label="공연 일정"
         className={cn(
           LIVE_SURFACE_CLASS,
-          "pc:flex rounded-card hidden flex-col gap-0.5 overflow-y-auto p-1.5",
+          // overflow-x-hidden: 긴 회차 표기가 와도 가로 스크롤 대신 회차만 말줄임.
+          "pc:flex rounded-card hidden flex-col gap-0.5 overflow-x-hidden overflow-y-auto p-1.5",
           "max-h-[calc(100dvh-12rem)]",
         )}
       >
@@ -144,16 +145,17 @@ export function TourDateNav({
               const weekday = formatKoreanMonthDay(date.startDate, {
                 weekday: true,
               }).slice(md.length + 1);
-              const extra = formatDayShow(date.dayNumber, date.showLabel);
               const active = date.id === selectedId;
               const muted = date.canceled
                 ? CANCELED_TEXT_CLASS
                 : "text-white/45";
               const content = (
                 <>
+                  {/* 날짜·요일·DAY 태그·곡 수는 줄바꿈하지 않는다("4월 / 21일"로
+                  쪼개지지 않게) — 폭이 모자라면 회차(showLabel)만 말줄임으로 줄어든다. */}
                   <span
                     className={cn(
-                      "font-medium tabular-nums",
+                      "shrink-0 font-medium whitespace-nowrap tabular-nums",
                       date.canceled
                         ? CANCELED_TEXT_CLASS
                         : active
@@ -163,36 +165,59 @@ export function TourDateNav({
                   >
                     {md}
                   </span>
-                  <span className={muted}>{weekday}</span>
-                  {extra && (
-                    <span className={cn("truncate", muted)}>{extra}</span>
-                  )}
-                  {date.canceled ? (
+                  <span className={cn("shrink-0 whitespace-nowrap", muted)}>
+                    {weekday}
+                  </span>
+                  {/* DAY는 오른쪽 세트리스트의 DAY 태그(SongLink)와 같은 색 태그 — 흐린
+                  글자인 곡 수와 모양부터 달라 헷갈리지 않고, 세트리스트의 DAY와 바로
+                  이어진다. 취소된 날은 색을 빼 회색으로. */}
+                  {date.dayNumber ? (
                     <span
                       className={cn(
                         LIVE_TAG_CLASS,
-                        LIVE_TAG_TONE.canceled,
-                        "ml-auto",
+                        date.canceled
+                          ? "bg-white/10 text-white/40"
+                          : LIVE_TAG_TONE.day[
+                              (date.dayNumber - 1) % LIVE_TAG_TONE.day.length
+                            ],
                       )}
                     >
-                      취소
+                      DAY {date.dayNumber}
                     </span>
-                  ) : (
-                    // 그날 곡 수 + 꺾쇠 — 누르면 세트리스트가 열린다는 표시
-                    <span className="ml-auto flex shrink-0 items-center gap-1">
-                      {date.setlist.length > 0 && (
-                        <span
-                          className={cn(
-                            "tabular-nums",
-                            active ? "text-white/80" : "text-white/40",
-                          )}
-                        >
-                          {setlistSongCount(date.setlist)}곡
-                        </span>
-                      )}
-                      {chevron(active)}
+                  ) : null}
+                  {date.showLabel && (
+                    <span className={cn("min-w-0 truncate", muted)}>
+                      {date.showLabel}
                     </span>
                   )}
+                  {/* 오른쪽 열 — 곡 수(또는 취소 태그)를 고정폭 오른쪽 정렬로 두어 줄마다
+                  세로로 맞는 표의 한 열처럼 보이게 한다. 취소 줄은 꺾쇠 자리를,
+                  세트리스트 없는 날은 곡 수 칸을 비워 두어 오른쪽 끝이 다른 줄과 맞는다. */}
+                  <span className="ml-auto flex shrink-0 items-center gap-1">
+                    {date.canceled ? (
+                      <span
+                        className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.canceled)}
+                      >
+                        취소
+                      </span>
+                    ) : (
+                      // 세트리스트가 없는 날도 칸은 남겨(빈 칸) 오른쪽 끝이 다른 줄과 맞는다.
+                      <span
+                        className={cn(
+                          "min-w-10 text-right whitespace-nowrap tabular-nums",
+                          active ? "text-white/80" : "text-white/40",
+                        )}
+                      >
+                        {date.setlist.length > 0 &&
+                          `${setlistSongCount(date.setlist)}곡`}
+                      </span>
+                    )}
+                    {date.canceled ? (
+                      <span aria-hidden className="size-3.5 shrink-0" />
+                    ) : (
+                      chevron(active)
+                    )}
+                  </span>
                 </>
               );
               return date.canceled ? (

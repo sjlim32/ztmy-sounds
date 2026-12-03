@@ -130,7 +130,9 @@ export function TourOverview({
         className={cn(
           "flex w-full flex-col gap-6",
           "tablet:gap-8",
-          "pc:grid pc:grid-cols-[15rem_minmax(0,1fr)] pc:items-start pc:gap-8",
+          // 왼쪽 일정 목록 18rem — 날짜 줄(날짜·요일·DAY 태그·곡 수 열·꺾쇠)이 줄바꿈 없이
+          // 한 줄에 들어가는 폭(15rem이면 약 14px 넘쳐 가로 스크롤이 생겼다).
+          "pc:grid pc:grid-cols-[18rem_minmax(0,1fr)] pc:items-start pc:gap-8",
         )}
       >
         {/* 일정을 길게 내려도 목록이 화면에 남게(스크롤 상자는 ZutopiaScrollArea). */}
@@ -138,7 +140,7 @@ export function TourOverview({
           <SectionHeader
             title="공연 일정"
             meta={`${dates.filter((date) => !date.canceled).length}회`}
-            // PC 왼쪽 칸은 좁아(15rem) 비교 버튼을 목록 아래로, 그 미만은 제목 줄에.
+            // PC 왼쪽 칸은 좁아(18rem) 비교 버튼을 목록 아래로, 그 미만은 제목 줄에.
             action={
               compareButton && (
                 <span className="pc:hidden">{compareButton}</span>

@@ -267,9 +267,10 @@ src/
                              # 기간은 tour-period.ts — 해가 같으면 연도는 맨 앞에만 "2023년 4월 20일 ~ 5월 31일")
                              # — 아래 목록-상세 2단(TourOverview.tsx):
                              # 왼쪽 "공연 일정"(TourDateNav — 맨 위 "공통 셋리"(날짜 줄과 같은 고르는 줄: 목록
-                             # 아이콘 + "모든 공연 공통" + 꺾쇠) + "공연별" 도시 머리·날짜 줄(오른쪽 곡 수 + 꺾쇠 ›, 고른
+                             # 아이콘 + "모든 공연 공통" + 꺾쇠) + "공연별" 도시 머리·날짜 줄(날짜·요일 줄바꿈 없음, DAY는
+                             # 세트리스트와 같은 색 태그, 오른쪽 정렬 곡 수 열 + 꺾쇠 ›, 고른
                              # 줄은 분홍 바탕), 선택곡 미리보기·그림 없음. 오른쪽은 고를 때마다 살짝 올라오며 바뀌고
-                             # (animate-content-in), 위가 화면 밖이면 그 맨 위로 스크롤. PC는 15rem 세로 목록(sticky), 그 미만은 위에
+                             # (animate-content-in), 위가 화면 밖이면 그 맨 위로 스크롤. PC는 18rem 세로 목록(sticky — 날짜 줄이 한 줄에 들어가는 폭), 그 미만은 위에
                              # 가로로 넘기는 밑줄 탭 — tour-nav.ts stripLabels, 도시가 바뀔 때만 도시 이름 "오사카 4월 20일"),
                              # 오른쪽 고른 것 하나(투어 공통 세트리스트 또는 그날 세트리스트 — 제목 "공연
                              # 세트리스트" + 오른쪽 "← 공통 셋리", 카드 맨 위 보딩 티켓 띠 TourDateTicket(위 색 띠,
@@ -753,6 +754,8 @@ src/
     structured-data.ts       # JSON-LD. <script>에는 serializeJsonLd로 넣는다("<" 이스케이프)
     use-install-prompt.ts    # PWA beforeinstallprompt/appinstalled 공용 훅
                              # (아래 "PWA 설치 프롬프트" 참고)
+    use-mounted.ts           # 하이드레이션 이후인지 — 브라우저 저장값 자리를 그 전엔
+                             # invisible로 잡아 두는 데 씀
   fonts/                    # 로컬 폰트 원본 (LINE Seed KR, 851MkPOP) — 직접 로드하지 않음
     subset/                 # 실제로 로드되는 서브셋. dev·build 시작 때 자동 생성되며
                              # git에는 올리지 않음
