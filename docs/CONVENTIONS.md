@@ -756,6 +756,9 @@ src/
                              # (아래 "PWA 설치 프롬프트" 참고)
     use-mounted.ts           # 하이드레이션 이후인지 — 브라우저 저장값 자리를 그 전엔
                              # invisible로 잡아 두는 데 씀
+    use-scroll-edges.ts      # 스크롤바를 숨긴 가로 탭·칩 줄에서 양쪽에 가려진 내용이
+                             # 있는지 + edgeFadeMask(가려진 쪽 끝만 2rem 흐림 mask)
+                             # — 투어 상세 모바일 공연 일정 탭
   fonts/                    # 로컬 폰트 원본 (LINE Seed KR, 851MkPOP) — 직접 로드하지 않음
     subset/                 # 실제로 로드되는 서브셋. dev·build 시작 때 자동 생성되며
                              # git에는 올리지 않음

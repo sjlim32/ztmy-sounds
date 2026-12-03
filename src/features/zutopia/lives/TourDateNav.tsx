@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { edgeFadeMask, useScrollEdges } from "@/lib/use-scroll-edges";
 import { FOCUS_RING } from "@/components/button-styles";
 import { groupTourDates } from "@/features/zutopia/lives/date-groups";
 import { stripLabels } from "@/features/zutopia/lives/tour-nav";
@@ -26,7 +27,7 @@ import type { TourDateEntry } from "@/features/zutopia/lives/types";
  *   오른쪽 정렬 곡 수 열 + 꺾쇠 ›, 취소는
  *   회색·취소선·누를 수 없음). 고른 줄은 분홍 바탕 + 분홍 날짜·꺾쇠.
  * - 그 미만: 가로로 넘기는 밑줄 탭 한 줄(tour-nav.ts stripLabels — 도시가 바뀔 때만 도시 이름,
- *   취소일 없음). 고른 탭이 보이게 가로로 맞춘다.
+ *   취소일 없음). 고른 탭이 보이게 가로로 맞춘다. 가려진 쪽 끝은 흐리게(useScrollEdges).
  * selectedId = null이면 투어 세트리스트.
  */
 export function TourDateNav({
@@ -42,6 +43,9 @@ export function TourDateNav({
 }) {
   const labels = stripLabels(dates);
   const stripRef = useRef<HTMLDivElement>(null);
+  // 탭 줄은 스크롤바를 숨겨서, 가려진 쪽 끝을 흐리게 해 옆에 더 있음을 알린다.
+  // 고른 날짜로 스스로 넘어가 중간에서 열리기도 해서 양쪽을 다 본다.
+  const stripEdges = useScrollEdges(stripRef);
   useEffect(() => {
     const active = stripRef.current?.querySelector<HTMLElement>(
       '[aria-pressed="true"]',
@@ -246,6 +250,7 @@ export function TourDateNav({
         role="group"
         aria-label="공연 일정"
         className="pc:hidden flex scrollbar-none gap-5 overflow-x-auto border-b border-white/10"
+        style={{ maskImage: edgeFadeMask(stripEdges) }}
       >
         {[
           ...(hasCommon ? [{ id: null, label: "공통 셋리" }] : []),
