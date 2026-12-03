@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { cn } from "@/lib/utils";
-import { edgeFadeMask, useScrollEdges } from "@/lib/use-scroll-edges";
+import { useScrollEdges } from "@/lib/use-scroll-edges";
 import { FOCUS_RING } from "@/components/button-styles";
 import { groupTourDates } from "@/features/zutopia/lives/date-groups";
 import { stripLabels } from "@/features/zutopia/lives/tour-nav";
@@ -27,7 +27,8 @@ import type { TourDateEntry } from "@/features/zutopia/lives/types";
  *   오른쪽 정렬 곡 수 열 + 꺾쇠 ›, 취소는
  *   회색·취소선·누를 수 없음). 고른 줄은 분홍 바탕 + 분홍 날짜·꺾쇠.
  * - 그 미만: 가로로 넘기는 밑줄 탭 한 줄(tour-nav.ts stripLabels — 도시가 바뀔 때만 도시 이름,
- *   취소일 없음). 고른 탭이 보이게 가로로 맞춘다. 가려진 쪽 끝은 흐리게(useScrollEdges).
+ *   취소일 없음). 고른 탭이 보이게 가로로 맞춘다. 가려진 쪽 끝엔 배경색 그라데이션 + 꺾쇠
+ *   버튼(StripEdge — 누르면 그쪽으로 넘김).
  * selectedId = null이면 투어 세트리스트.
  */
 export function TourDateNav({
@@ -43,8 +44,8 @@ export function TourDateNav({
 }) {
   const labels = stripLabels(dates);
   const stripRef = useRef<HTMLDivElement>(null);
-  // 탭 줄은 스크롤바를 숨겨서, 가려진 쪽 끝을 흐리게 해 옆에 더 있음을 알린다.
-  // 고른 날짜로 스스로 넘어가 중간에서 열리기도 해서 양쪽을 다 본다.
+  // 탭 줄은 스크롤바를 숨겨서, 가려진 쪽 끝에 그라데이션 + 꺾쇠 버튼을 얹어 옆에
+  // 더 있음을 알린다. 고른 날짜로 스스로 넘어가 중간에서 열리기도 해서 양쪽을 다 본다.
   const stripEdges = useScrollEdges(stripRef);
   useEffect(() => {
     const active = stripRef.current?.querySelector<HTMLElement>(
@@ -245,37 +246,93 @@ export function TourDateNav({
       </nav>
 
       {/* 모바일·태블릿 — 가로로 넘기는 밑줄 탭 */}
-      <div
-        ref={stripRef}
-        role="group"
-        aria-label="공연 일정"
-        className="pc:hidden flex scrollbar-none gap-5 overflow-x-auto border-b border-white/10"
-        style={{ maskImage: edgeFadeMask(stripEdges) }}
-      >
-        {[
-          ...(hasCommon ? [{ id: null, label: "공통 셋리" }] : []),
-          ...[...labels].map(([id, label]) => ({ id, label })),
-        ].map((item) => {
-          const active = item.id === selectedId;
-          return (
-            <button
-              key={item.id ?? "common"}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onSelect(item.id)}
-              className={cn(
-                "-mb-px shrink-0 border-b-2 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
-                FOCUS_RING,
-                active
-                  ? "border-ztmy-pink text-white"
-                  : "border-transparent text-white/55 hover:text-white",
-              )}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+      <div className="pc:hidden relative">
+        <div
+          ref={stripRef}
+          role="group"
+          aria-label="공연 일정"
+          className="flex scrollbar-none gap-5 overflow-x-auto border-b border-white/10"
+        >
+          {[
+            ...(hasCommon ? [{ id: null, label: "공통 셋리" }] : []),
+            ...[...labels].map(([id, label]) => ({ id, label })),
+          ].map((item) => {
+            const active = item.id === selectedId;
+            return (
+              <button
+                key={item.id ?? "common"}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelect(item.id)}
+                className={cn(
+                  "-mb-px shrink-0 border-b-2 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
+                  FOCUS_RING,
+                  active
+                    ? "border-ztmy-pink text-white"
+                    : "border-transparent text-white/55 hover:text-white",
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        {stripEdges.left && <StripEdge side="left" stripRef={stripRef} />}
+        {stripEdges.right && <StripEdge side="right" stripRef={stripRef} />}
       </div>
     </>
+  );
+}
+
+/**
+ * 탭 줄의 가려진 쪽 끝 — 페이지 배경색으로 덮어 가는 그라데이션 위에 꺾쇠 버튼.
+ * 배경이 사진이라 내용을 투명하게 지우는(mask) 것만으로는 화면 끝이 원래 흐린
+ * 것처럼 보여서, 색으로 덮고 꺾쇠로 "옆에 더 있고 넘길 수 있다"를 알린다.
+ * 그라데이션은 누름을 통과시키고(pointer-events-none) 꺾쇠만 누를 수 있다. 꺾쇠는
+ * 손가락용 지름길이라 키보드·화면 읽기에선 뺀다(탭 자체를 Tab으로 돌면 고른 탭이
+ * 보이게 넘어간다).
+ */
+function StripEdge({
+  side,
+  stripRef,
+}: {
+  side: "left" | "right";
+  stripRef: RefObject<HTMLDivElement | null>;
+}) {
+  const scroll = () => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    strip.scrollBy({
+      left: (side === "left" ? -1 : 1) * strip.clientWidth * 0.8,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  };
+
+  return (
+    <div
+      className={cn(
+        // 아래 1px은 탭 줄 구분선 자리라 덮지 않는다.
+        "pointer-events-none absolute top-0 bottom-px flex w-14 items-center",
+        "from-background via-background/80 to-transparent",
+        side === "left"
+          ? "left-0 justify-start bg-linear-to-r"
+          : "right-0 justify-end bg-linear-to-l",
+      )}
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden
+        onClick={scroll}
+        className="rounded-control pointer-events-auto flex size-8 items-center justify-center text-white/80 transition-colors hover:text-white"
+      >
+        <ChevronLeftIcon
+          className={cn("size-4", side === "right" && "rotate-180")}
+        />
+      </button>
+    </div>
   );
 }
