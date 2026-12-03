@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { splitLiveDays, splitTourDateByDay } from "./live-days";
+import {
+  splitLiveDays,
+  splitTourDateByDay,
+  splitTourDateByShow,
+} from "./live-days";
 import type { LiveDetail, LiveSetlistEntry, TourDateEntry } from "./types";
 
 function entry(
@@ -271,6 +275,63 @@ describe("splitTourDateByDay — live_date", () => {
         dayNumber: undefined,
         songs: ["a", "c"],
       },
+    ]);
+  });
+});
+
+describe("splitTourDateByShow", () => {
+  const shows = {
+    shows: [
+      { show: 1, show_start: "15:30" },
+      { show: 2, show_start: "18:30" },
+    ],
+  };
+
+  test("회차가 없거나 1회뿐이거나 취소된 날은 그대로", () => {
+    const date = tourDate({ setlist: [entry("a", 1, null)] });
+    expect(splitTourDateByShow(date, null)).toEqual([date]);
+    expect(splitTourDateByShow(date, { shows: ["昼の部"] })).toEqual([date]);
+    const canceled = tourDate({ canceled: true });
+    expect(splitTourDateByShow(canceled, shows)).toEqual([canceled]);
+  });
+
+  test("하루 2회면 회차마다 한 행 — 시각을 붙이고 첫 회차 id는 그대로", () => {
+    const onlySecond = { ...entry("b", 2, null), showNumber: 2 };
+    const result = splitTourDateByShow(
+      tourDate({ setlist: [entry("a", 1, null), onlySecond] }),
+      shows,
+    );
+    expect(
+      result.map((d) => ({
+        id: d.id,
+        showLabel: d.showLabel,
+        startTime: d.startTime,
+        songs: d.setlist.map((e) => `${e.songId}:${e.showLabel ?? "-"}`),
+      })),
+    ).toEqual([
+      { id: "D", showLabel: "1회차", startTime: "15:30", songs: ["a:-"] },
+      {
+        id: "D:show2",
+        showLabel: "2회차",
+        startTime: "18:30",
+        songs: ["a:-", "b:2회차"],
+      },
+    ]);
+  });
+
+  test("metadata가 없어도 세트리스트의 show_number로 나뉜다", () => {
+    const result = splitTourDateByShow(
+      tourDate({
+        setlist: [
+          { ...entry("a", 1, null), showNumber: 1 },
+          { ...entry("b", 1, null), showNumber: 2 },
+        ],
+      }),
+      null,
+    );
+    expect(result.map((d) => d.setlist.map((e) => e.songId))).toEqual([
+      ["a"],
+      ["b"],
     ]);
   });
 });

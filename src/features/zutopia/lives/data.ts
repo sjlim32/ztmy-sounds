@@ -13,7 +13,10 @@ import {
 } from "@/features/zutopia/lives/region";
 import { computeLastModified } from "@/features/zutopia/lives/last-modified";
 import { tourDateFilter } from "@/features/zutopia/lives/tour-dates";
-import { splitTourDateByDay } from "@/features/zutopia/lives/live-days";
+import {
+  splitTourDateByDay,
+  splitTourDateByShow,
+} from "@/features/zutopia/lives/live-days";
 import { parseSetlistNote } from "@/features/zutopia/lives/setlist-note";
 import { parseMedleySongIds } from "@/features/zutopia/lives/medley";
 import {
@@ -699,7 +702,7 @@ export const getTourBySlug = cache(
     const { data: lives, error: livesError } = await supabase
       .from("lives")
       .select(
-        `id, start_date, end_date, live_date, setlist_version_id, country, region, live_venue, icon_image_url, poster_image_url, additional_image_urls, status, ${SETLIST_SELECT}`,
+        `id, start_date, end_date, live_date, setlist_version_id, country, region, live_venue, icon_image_url, poster_image_url, additional_image_urls, status, metadata, ${SETLIST_SELECT}`,
       )
       .or(tourDateFilter(tour))
       // 취소된 공연일도 일정엔 회색·취소선으로 남긴다(누를 수 없음, TourDateNav).
@@ -713,9 +716,19 @@ export const getTourBySlug = cache(
       );
     }
 
-    // 이틀 이상인 공연일은 날마다 한 행으로 나눈다(일정 행·펼침이 그날 것만, live-days.ts).
+    // 이틀 이상인 공연일은 날마다 한 행으로, 하루 여러 회차(metadata.shows)면 회차마다
+    // 한 행으로 나눈다(일정 행·펼침이 그 공연 것만, live-days.ts).
     const songs = await getSetlistSongs();
     const dates = lives.flatMap((live) => {
+      // 날마다 나눈 행을 다시 회차로 — 일차는 나눈 행의 DAY, live_date로 하루만 보이는
+      // 공연일은 그날이 몇째 날인지(live-history/units.ts와 같은 기준).
+      const liveDay = live.live_date
+        ? diffDays(live.start_date, live.live_date) + 1
+        : 1;
+      const byShow = (days: TourDateEntry[]) =>
+        days.flatMap((date) =>
+          splitTourDateByShow(date, live.metadata, date.dayNumber ?? liveDay),
+        );
       const { city, original } = splitRegion(live.region);
       const canceled = live.status === "CANCELED";
       const dayCount =
@@ -757,7 +770,7 @@ export const getTourBySlug = cache(
           live.live_date ?? live.start_date,
           live.setlist_version_id,
         );
-        return splitTourDateByDay(entryFor(version), live.live_date);
+        return byShow(splitTourDateByDay(entryFor(version), live.live_date));
       }
       // 여러 날 공연은 날마다 그날의 판 — 판 경계에 걸친 양일 공연(genso-dodan
       // 2023-04-20·21)도 날마다 다른 판의 세트리스트·탭에 들어간다.
@@ -768,9 +781,11 @@ export const getTourBySlug = cache(
         live.setlist_version_id,
       );
       if (new Set(dayVersions.map((version) => version?.id)).size === 1)
-        return splitTourDateByDay(entryFor(dayVersions[0]));
-      return dayVersions.map(
-        (version, i) => splitTourDateByDay(entryFor(version))[i],
+        return byShow(splitTourDateByDay(entryFor(dayVersions[0])));
+      return byShow(
+        dayVersions.map(
+          (version, i) => splitTourDateByDay(entryFor(version))[i],
+        ),
       );
     });
 

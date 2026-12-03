@@ -4,7 +4,8 @@ import type { TourDateEntry } from "@/features/zutopia/lives/types";
 /**
  * 투어 상세 왼쪽 "공연 일정" 고르는 목록(TourDateNav)의 순수 규칙.
  */
-type NavDate = Pick<TourDateEntry, "id" | "city" | "startDate" | "canceled">;
+type NavDate = Pick<TourDateEntry, "id" | "city" | "startDate" | "canceled"> &
+  Partial<Pick<TourDateEntry, "showLabel">>;
 
 /**
  * 처음 보일 것 — 해시로 고른 날짜가 있으면 그날, 없으면 투어 공통 세트리스트(null), 공통
@@ -22,14 +23,17 @@ export function defaultSelectedId(
 
 /**
  * 모바일 가로 탭의 공연일 이름 — 도시가 바뀔 때만 "오사카 4월 20일", 같은 도시가 이어지면
- * "4월 21일". 취소된 공연일은 고를 수 없어 뺀다.
+ * "4월 21일". 하루 여러 회차면 회차 이름을 붙인다("오사카 3월 18일 1회차", "3월 18일
+ * 2회차"). 취소된 공연일은 고를 수 없어 뺀다.
  */
 export function stripLabels(dates: readonly NavDate[]): Map<string, string> {
   const labels = new Map<string, string>();
   let lastCity: string | null = null;
   for (const date of dates) {
     if (date.canceled) continue;
-    const day = formatKoreanMonthDay(date.startDate);
+    const day = [formatKoreanMonthDay(date.startDate), date.showLabel]
+      .filter(Boolean)
+      .join(" ");
     labels.set(date.id, date.city === lastCity ? day : `${date.city} ${day}`);
     lastCity = date.city;
   }

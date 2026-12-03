@@ -1,6 +1,7 @@
 import { addDays, diffDays } from "@/lib/ymd";
 import { displayVenue, splitRegion } from "@/features/zutopia/lives/region";
 import { showsForDay } from "@/features/zutopia/lives/shows";
+import type { Json } from "@/lib/supabase/database.types";
 import type {
   LiveDetail,
   LiveSetlistEntry,
@@ -184,4 +185,40 @@ export function splitTourDateByDay(
       ),
     };
   });
+}
+
+/**
+ * 투어 공연일 한 행(그날 하루 — splitTourDateByDay 뒤)을 하루 회차(lives.metadata.shows ·
+ * 그날 세트리스트의 show_number 중 큰 쪽, shows.ts)로 나눈다 — 하루 2회 공연(plugless의
+ * 15:30·18:30)이면 회차마다 일정 한 줄. 회차가 빈 곡(show_number 없음)은 모든 회차에,
+ * 회차가 적힌 곡은 그 회차에만(이름도 붙여 세트리스트에 "1회차" 태그). 1회뿐이거나 취소된
+ * 날은 그대로. day = metadata.shows·세트리스트의 일차(그날이 공연의 몇째 날인지, 기본 1).
+ * 첫 회차 id는 나누기 전과 같다 — 라이브 기록(live-history/units.ts)과 같은 기준.
+ */
+export function splitTourDateByShow(
+  date: TourDateEntry,
+  metadata: Json | null | undefined,
+  day = date.dayNumber ?? 1,
+): TourDateEntry[] {
+  if (date.canceled) return [date];
+  const shows = showsForDay(
+    metadata,
+    day,
+    date.setlist.map((entry) => entry.showNumber),
+  );
+  if (shows.length === 0) return [date];
+  return shows.map((info) => ({
+    ...date,
+    id: info.show === 1 ? date.id : `${date.id}:show${info.show}`,
+    showLabel: info.label,
+    ...(info.open != null && { openTime: info.open }),
+    ...(info.start != null && { startTime: info.start }),
+    setlist: date.setlist
+      .filter(
+        (entry) => entry.showNumber == null || entry.showNumber === info.show,
+      )
+      .map((entry) =>
+        entry.showNumber == null ? entry : { ...entry, showLabel: info.label },
+      ),
+  }));
 }
