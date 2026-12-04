@@ -61,3 +61,31 @@ export function formatDaysAgo(date: string, today: string): string {
   const days = diffDays(date, today);
   return days <= 0 ? "오늘" : `${days}일 전`;
 }
+
+/** 마지막 라이브가 얼마나 지났는지 — 곡 목록 마지막 라이브 줄의 태그 색 단계. */
+export type LiveRecency = "recent" | "year" | "old";
+
+/** 이 일수 이내면 "recent"(요즘 부르는 곡) */
+export const RECENT_LIVE_DAYS = 90;
+
+export function liveRecency(date: string, today: string): LiveRecency {
+  const days = diffDays(date, today);
+  if (days <= RECENT_LIVE_DAYS) return "recent";
+  return days <= 365 ? "year" : "old";
+}
+
+/**
+ * 곡 목록 마지막 라이브 줄의 경과 표기 — 1년 안이면 "54일 전", 넘으면 달력으로 센
+ * "7년 7개월 전"(큰 일수 "2793일 전"은 읽기 어렵다). 오늘이면 "오늘".
+ */
+export function formatLiveAgo(date: string, today: string): string {
+  const days = diffDays(date, today);
+  if (days <= 0) return "오늘";
+  if (days < 365) return `${days}일 전`;
+  const [y1, m1, d1] = date.slice(0, 10).split("-").map(Number);
+  const [y2, m2, d2] = today.slice(0, 10).split("-").map(Number);
+  const months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return rest ? `${years}년 ${rest}개월 전` : `${years}년 전`;
+}

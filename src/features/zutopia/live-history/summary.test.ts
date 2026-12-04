@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
   formatDaysAgo,
+  formatLiveAgo,
+  liveRecency,
   toSongLiveSummaries,
 } from "@/features/zutopia/live-history/summary";
 import type {
@@ -89,5 +91,25 @@ describe("formatDaysAgo", () => {
   test("지난 일수, 오늘이면 '오늘'", () => {
     expect(formatDaysAgo("2026-03-14", "2026-11-05")).toBe("236일 전");
     expect(formatDaysAgo("2026-11-05", "2026-11-05")).toBe("오늘");
+  });
+});
+
+describe("formatLiveAgo", () => {
+  test("1년 안은 일수, 넘으면 달력으로 센 년·개월", () => {
+    expect(formatLiveAgo("2026-12-04", "2026-12-04")).toBe("오늘");
+    expect(formatLiveAgo("2026-10-11", "2026-12-04")).toBe("54일 전");
+    expect(formatLiveAgo("2019-04-12", "2026-12-04")).toBe("7년 7개월 전");
+    expect(formatLiveAgo("2024-12-04", "2026-12-04")).toBe("2년 전");
+    // 날이 덜 찼으면 그달은 세지 않는다
+    expect(formatLiveAgo("2024-12-05", "2026-12-04")).toBe("1년 11개월 전");
+  });
+});
+
+describe("liveRecency", () => {
+  test("90일 이내 · 1년 이내 · 그 이상", () => {
+    expect(liveRecency("2026-09-05", "2026-12-04")).toBe("recent");
+    expect(liveRecency("2026-09-04", "2026-12-04")).toBe("year");
+    expect(liveRecency("2025-12-04", "2026-12-04")).toBe("year");
+    expect(liveRecency("2025-12-03", "2026-12-04")).toBe("old");
   });
 });

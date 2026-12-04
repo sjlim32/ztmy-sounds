@@ -16,7 +16,9 @@ import {
   type SongGroup,
 } from "@/features/zutopia/song-db/song-album-grouping";
 import {
-  formatDaysAgo,
+  formatLiveAgo,
+  liveRecency,
+  type LiveRecency,
   type SongLiveSummary,
 } from "@/features/zutopia/live-history/summary";
 import { LiveLink } from "@/features/zutopia/live-history/components/LiveLink";
@@ -76,6 +78,16 @@ function formatDateShort(date: string): string {
 function formatDateFull(date: string): string {
   return date.replaceAll("-", ".");
 }
+
+/**
+ * 마지막 라이브 경과 태그 색 — 90일 이내(요즘 부르는 곡)는 꽉 찬 마젠타, 1년 이내는
+ * 옅은 분홍, 그 이상은 회색. 색은 태그에만 둔다(공연명·날짜는 굵기·밝기로).
+ */
+const RECENCY_TAG_CLASS: Record<LiveRecency, string> = {
+  recent: "bg-ztmy-magenta text-white",
+  year: "bg-ztmy-pink/20 text-ztmy-pink",
+  old: "bg-white/10 text-white/60",
+};
 
 /**
  * 묶음 띠 — 면 없이 아래 밑줄만(카드 최소화). 앨범 묶음은 커버 한 번(56px
@@ -520,6 +532,11 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                         song.metadata,
                       );
                       const liveSummary = liveSummaries[song.id];
+                      // 경과 단계는 오늘을 안 뒤에만(빌드된 HTML엔 오늘이 없다).
+                      const recency =
+                        liveSummary && today
+                          ? liveRecency(liveSummary.last.date, today)
+                          : null;
                       const titles = setlistTitles({
                         title: song.title,
                         titleKo: song.title_ko,
@@ -654,13 +671,16 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                             )}
                           </div>
 
-                          {/* 마지막 라이브 줄 — 공연명이 링크라 행의 button 밖에
-                          둔다(button 안 a 금지). 앞칸(커버·번호) 폭만큼 들여 제목과
-                          맞춘다. 자세한 기록(날짜·횟수·첫 라이브)은 곡 상세 패널에서. */}
+                          {/* 마지막 라이브 — 공연명이 링크라 행의 button 밖에 둔다(button
+                          안 a 금지). 앞칸(커버·번호) 폭만큼 들여 제목과 맞춘다. 두 줄:
+                          경과 태그 + 공연명(굵게) / 날짜 · 도시(흐리게). 글자는 모두 14px —
+                          위계는 곡 제목(16px) › 공연명(굵게·밝게) › 날짜(보통·흐리게).
+                          경과 단계 색은 태그에만, 1년 넘은 곡은 공연명도 흐리게.
+                          자세한 기록(횟수·첫 라이브)은 곡 상세 패널에서. */}
                           {showLastLive && (
-                            <p
+                            <div
                               className={cn(
-                                "-mt-1 flex min-w-0 items-center gap-2 pb-2 text-sm",
+                                "-mt-1 grid gap-0.5 pb-3 text-sm leading-snug",
                                 trackLabel
                                   ? "tablet:pl-11 pl-8"
                                   : "tablet:pl-14 pl-12",
@@ -668,25 +688,46 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                             >
                               {liveSummary ? (
                                 <>
-                                  <LiveLink
-                                    live={liveSummary.last}
-                                    className="min-w-0"
-                                  />
-                                  {today && (
-                                    <span className="shrink-0 text-white/50">
-                                      {formatDaysAgo(
-                                        liveSummary.last.date,
-                                        today,
+                                  <p className="flex min-w-0 items-start gap-2">
+                                    {recency && today && (
+                                      <span
+                                        className={cn(
+                                          "rounded-tag shrink-0 px-1.5 font-bold tabular-nums",
+                                          RECENCY_TAG_CLASS[recency],
+                                        )}
+                                      >
+                                        {formatLiveAgo(
+                                          liveSummary.last.date,
+                                          today,
+                                        )}
+                                      </span>
+                                    )}
+                                    <LiveLink
+                                      live={liveSummary.last}
+                                      wrap
+                                      className={cn(
+                                        "min-w-0 break-keep",
+                                        recency === "old"
+                                          ? "text-white/60"
+                                          : "font-bold text-white/90",
                                       )}
-                                    </span>
-                                  )}
+                                    />
+                                  </p>
+                                  <p className="text-white/55 tabular-nums">
+                                    {[
+                                      formatDateFull(liveSummary.last.date),
+                                      liveSummary.last.detail,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </p>
                                 </>
                               ) : (
-                                <span className="text-white/40">
+                                <p className="text-white/40">
                                   라이브 기록 없음
-                                </span>
+                                </p>
                               )}
-                            </p>
+                            </div>
                           )}
                         </div>
                       );
