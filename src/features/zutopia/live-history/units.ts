@@ -446,7 +446,6 @@ export function toClientUnit(
     encoreOrder,
     variations,
     covers,
-    commonOnly,
     ...rest
   } = unit;
   /* eslint-enable @typescript-eslint/no-unused-vars */
