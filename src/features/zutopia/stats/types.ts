@@ -77,11 +77,17 @@ export interface StatSummaryItem {
 
 /** 세트리스트가 아직 없는 공연 목록의 기록 id — stats.json에도 이 키로 싣는다. */
 export const MISSING_SETLIST_RECORD_ID = "data-missing-setlist";
+/** 투어 세트리스트는 있지만 그날 선택곡을 모르는 공연 목록의 기록 id */
+export const MISSING_SELECTED_RECORD_ID = "data-missing-selected";
 
-/** 통계 맨 위 요약 — 타일들과, 세트리스트가 아직 없는 공연 목록(옆 창으로 연다). */
+/**
+ * 통계 맨 위 요약 — 타일들과, 세트리스트가 아직 없는 공연(missing)·선택곡을 모르는
+ * 공연(selectedMissing, 투어 공통 곡만 있는 날) 목록(옆 창으로 연다).
+ */
 export interface StatSummary {
   items: StatSummaryItem[];
   missing: StatRecord;
+  selectedMissing: StatRecord;
 }
 
 /** 통계에 쓰는 곡 — 원곡·발매곡만(페이지에서 거른다). */

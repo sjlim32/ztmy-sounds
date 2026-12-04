@@ -19,7 +19,7 @@ import type {
   StatTour,
   StatTrend,
 } from "./types";
-import { MISSING_SETLIST_RECORD_ID } from "./types";
+import { MISSING_SELECTED_RECORD_ID, MISSING_SETLIST_RECORD_ID } from "./types";
 import { hasSetlist, knowsSong, wilsonLowerBound } from "./has-setlist";
 
 export { hasSetlist, wilsonLowerBound };
@@ -152,8 +152,10 @@ export function buildStatSections(input: {
 }
 
 /**
- * 통계 맨 위 요약 — 공연일 수, 세트리스트 확보율(곡 기록을 얼마나 믿을 수 있는지),
- * 라이브로 부른 곡 수, 해외 공연 수. 세트리스트가 없는 공연일은 최신 먼저 목록으로
+ * 통계 맨 위 요약 — 공연일 수, 세트리스트 확보율, 라이브로 부른 곡 수, 해외 공연 수.
+ * 투어 공통 곡만 있고 그날 선택곡을 모르는 날(commonOnly)은 세트리스트는 아는 날로
+ * 확보율에 넣고, "선택곡 제보 필요" 목록으로 따로 모은다(곡 기록에선 여전히 빠진다 —
+ * hasSetlist). 세트리스트가 아예 없는 날·선택곡을 모르는 날은 각각 최신 먼저 목록으로
  * (옆 창에서 보고 제보할 수 있게).
  */
 export function buildStatSummary(input: {
@@ -161,9 +163,16 @@ export function buildStatSummary(input: {
   songs: StatSong[];
 }): StatSummary {
   const all = [...input.units].sort(byDate);
-  const known = all.filter(hasSetlist);
-  const missing = all.filter((unit) => !hasSetlist(unit)).reverse();
-  const playedIds = new Set(known.flatMap((unit) => unit.songIds));
+  // 확보율은 세트리스트가 있는 날(선택곡을 모르는 날 포함), 부른 곡은 그날 세트리스트를
+  // 다 아는 날(hasSetlist)만.
+  const known = all.filter((unit) => unit.songIds.length > 0);
+  const missing = all.filter((unit) => unit.songIds.length === 0).reverse();
+  const selectedMissing = all
+    .filter((unit) => unit.songIds.length > 0 && unit.commonOnly)
+    .reverse();
+  const playedIds = new Set(
+    all.filter(hasSetlist).flatMap((unit) => unit.songIds),
+  );
   const playedSongs = input.songs.filter((song) => playedIds.has(song.id));
   const overseas = all.filter(
     (unit) => !isOnline(unit) && unit.country && unit.country !== "일본",
@@ -196,17 +205,28 @@ export function buildStatSummary(input: {
       title: "세트리스트를 아직 모르는 공연",
       description: "곡 기록에서 빠지는 공연일",
       detail:
-        "곡 기록에서 빠지는 공연일(최신 먼저) — 그날 세트리스트(선택곡 포함)를 알면 제보해 주세요",
-      columns: ["종류", "세트리스트"],
+        "곡 기록에서 빠지는 공연일(최신 먼저) — 그날 세트리스트를 알면 제보해 주세요",
+      columns: ["종류"],
       rows: missing.map((unit, index) => ({
-        ...unitRow(unit, [
-          ENTRY_TYPE_LABEL[entryTypeOf(unit)],
-          unit.commonOnly ? "투어 공통 곡만" : "없음",
-        ]),
+        ...unitRow(unit, [ENTRY_TYPE_LABEL[entryTypeOf(unit)]]),
         rank: index + 1,
       })),
       total: missing.length,
       leaderCount: missing.length ? 1 : 0,
+    },
+    selectedMissing: {
+      id: MISSING_SELECTED_RECORD_ID,
+      title: "선택곡 제보가 필요한 공연",
+      description: "투어 세트리스트는 있지만 그날 선택곡을 모르는 공연일",
+      detail:
+        "투어 세트리스트는 있지만 그날 선택곡을 몰라 곡 기록에서 빠지는 공연일(최신 먼저) — 그날 선택곡을 알면 제보해 주세요",
+      columns: ["종류"],
+      rows: selectedMissing.map((unit, index) => ({
+        ...unitRow(unit, [ENTRY_TYPE_LABEL[entryTypeOf(unit)]]),
+        rank: index + 1,
+      })),
+      total: selectedMissing.length,
+      leaderCount: selectedMissing.length ? 1 : 0,
     },
   };
 }
