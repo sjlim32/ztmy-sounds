@@ -236,9 +236,6 @@ src/
                              # 페이지, 그림 public/assets/zutopia/components/collabo.webp). 카드엔 제목 + 한 줄
                              # 정보(meta, 넘치면 말줄임)만 — 모바일 카드 폭(약
                              # 150px)에 들어가게 짧게 쓴다.
-                             # 통계·참전 기록 맨 위엔 늘 보이는 "데이터 추가 중!"
-                             # 안내(components/DataInProgressNotice) — 세트리스트를
-                             # 다 채우면 두 페이지에서 뺀다.
       guide-link.ts          # 응원 가이드(/guide/[songId]) 존재 여부 조회 —
                              # song-db와 lives가 공유
       lives/                # 지난 공연 데이터(data.ts, Supabase 기반) + 공용
@@ -688,11 +685,6 @@ src/
                              # (LiveListView — 초기화 뒤에 돌아서 덮어씀). 상세에서
                              # 새로고침해 목록이 전체 로드로 열려도, 첫 화면을
                              # 그린 뒤 저장값을 적용해 복원한다.
-      (안내 창)             # components/ZutopiaNotice — layout.tsx가 모든 즛토피아
-                             # 페이지에 둔다. 확인은 24시간, 다시 보지 않기는 계속 숨김 —
-                             # 둘 다 localStorage(키 ztmy-sounds:zutopia-notice에
-                             # { version, until }). 안내 내용을
-                             # 바꾸면 NOTICE_VERSION을 올려 다시 보이게 한다.
       nav.ts                # 헤더의 즛토피아 구역 이동(곡·앨범·공연·참전·연혁·통계) 항목.
                              # 헤더가 클라이언트라 registry.ts를 못 써서 따로
                              # 둔다 — 카테고리를 더하면 여기도 더한다. 곡·앨범

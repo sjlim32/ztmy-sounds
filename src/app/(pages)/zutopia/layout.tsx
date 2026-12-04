@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_NAME } from "@/lib/seo";
 import { ZutopiaScrollArea } from "@/features/zutopia/components/ZutopiaScrollArea";
-import { ZutopiaNotice } from "@/features/zutopia/components/ZutopiaNotice";
 
 export const metadata: Metadata = {
   // 문자열 title만 두면 그 아래 페이지에 루트의 "%s | 사이트명"이 이어지지 않아("공연"만
@@ -26,11 +25,5 @@ export default function ZutopiaLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <>
-      <ZutopiaScrollArea>{children}</ZutopiaScrollArea>
-      {/* 들어올 때 한 번 띄우는 안내(세트리스트 채우는 중) */}
-      <ZutopiaNotice />
-    </>
-  );
+  return <ZutopiaScrollArea>{children}</ZutopiaScrollArea>;
 }
