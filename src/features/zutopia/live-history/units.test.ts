@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   addDays,
   buildLiveUnits,
+  hasTrackGap,
   buildSongLiveStats,
   buildUpcomingUnits,
   inPersonUnits,
@@ -500,6 +501,7 @@ describe("1차 검토 반영", () => {
         setlists: [
           { ...row("c", { tour_id: "T" }), track_number: 1 },
           { ...row("s", { live_id: "A" }), track_number: 2 },
+          { ...row("d", { tour_id: "T" }), track_number: 3 },
         ],
         originalOf: {},
       },
@@ -508,7 +510,36 @@ describe("1차 검토 반영", () => {
     const byId = new Map(units.map((unit) => [unit.liveId, unit]));
     expect(byId.get("A")!.commonOnly).toBeUndefined();
     expect(byId.get("B")!.commonOnly).toBe(true);
-    expect(byId.get("B")!.songIds).toEqual(["c"]);
+    expect(byId.get("B")!.songIds).toEqual(["c", "d"]);
+  });
+
+  test("투어 공통 세트리스트 번호에 빈 번호가 없으면 그날 행이 없어도 아는 날", () => {
+    const units = buildLiveUnits(
+      {
+        lives: [
+          live({ id: "A", tour_id: "T", start_date: "2024-01-01" }),
+          live({ id: "B", tour_id: "T", start_date: "2024-01-02" }),
+        ],
+        tours,
+        setlists: [
+          { ...row("c", { tour_id: "T" }), track_number: 1 },
+          { ...row("d", { tour_id: "T" }), track_number: 2 },
+          {
+            ...row("e", { tour_id: "T" }),
+            track_number: 3,
+            is_encore: true,
+          },
+          // A는 2번 곡을 빼 빈 번호가 생긴다 — 그 자리를 모른다.
+          { ...row("d", { live_id: "A" }), track_number: 2, omitted: true },
+        ],
+        originalOf: {},
+      },
+      TODAY,
+    );
+    const byId = new Map(units.map((unit) => [unit.liveId, unit]));
+    expect(byId.get("A")!.commonOnly).toBe(true);
+    expect(byId.get("B")!.commonOnly).toBeUndefined();
+    expect(byId.get("B")!.songIds).toEqual(["c", "d", "e"]);
   });
 
   test("같은 곡이 투어 공통·공연일 양쪽에 있으면 공연일 번호, 커버곡도 자리를 차지", () => {
@@ -587,7 +618,8 @@ describe("투어 세트리스트 판", () => {
   ];
   const common: RawSetlistRow[] = [
     { ...row("a", { tour_id: "T" }), track_number: 1, version_id: "v1" },
-    { ...row("old", { tour_id: "T" }), track_number: 2, version_id: "v1" },
+    // v1은 2번이 선택곡 자리(빈 번호) — 그날 행이 없으면 모르는 날.
+    { ...row("old", { tour_id: "T" }), track_number: 3, version_id: "v1" },
     { ...row("a", { tour_id: "T" }), track_number: 1, version_id: "v2" },
     { ...row("new", { tour_id: "T" }), track_number: 2, version_id: "v2" },
   ];
@@ -622,10 +654,10 @@ describe("투어 세트리스트 판", () => {
   });
 
   test("선택곡이 공통 곡과 번호가 겹치면 그날 곡이 그 번호, 공통 곡은 뒤로", () => {
-    // v1 공통: a 1, old 2 — 그날 2번에 선택곡 x만 넣으면 old는 3번
+    // v1 공통: a 1, old 3 — 그날 3번에 선택곡 x만 넣으면 old는 4번
     const [unit] = units(
       [live({ id: "A", tour_id: "T", start_date: "2025-04-20" })],
-      [{ ...row("x", { live_id: "A" }), track_number: 2 }],
+      [{ ...row("x", { live_id: "A" }), track_number: 3 }],
     );
     expect(unit.mainOrder).toEqual(["a", "x", "old"]);
   });
@@ -645,7 +677,7 @@ describe("투어 세트리스트 판", () => {
   test("그날만 빠진 곡(omitted)은 판에서 빼고, 곡으로 세지 않는다", () => {
     const [unit] = units(
       [live({ id: "A", tour_id: "T", start_date: "2025-04-20" })],
-      [{ ...row("old", { live_id: "A" }), track_number: 2, omitted: true }],
+      [{ ...row("old", { live_id: "A" }), track_number: 3, omitted: true }],
     );
     expect(unit.songIds).toEqual(["a"]);
   });
@@ -657,5 +689,19 @@ describe("투어 세트리스트 판", () => {
     ]).sort((x, y) => x.date.localeCompare(y.date));
     expect(sorted[0].commonOnly).toBe(true);
     expect(sorted[1].commonOnly).toBeUndefined();
+  });
+});
+
+describe("hasTrackGap", () => {
+  test("1부터 빈 번호 없이 이어지면 false", () => {
+    expect(hasTrackGap([1, 2, 3])).toBe(false);
+    expect(hasTrackGap([2, 1, 2, 3])).toBe(false);
+  });
+
+  test("빈 번호·1번 없음·번호 없는 행·빈 목록은 true", () => {
+    expect(hasTrackGap([1, 3])).toBe(true);
+    expect(hasTrackGap([2, 3])).toBe(true);
+    expect(hasTrackGap([1, undefined])).toBe(true);
+    expect(hasTrackGap([])).toBe(true);
   });
 });

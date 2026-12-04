@@ -2,7 +2,8 @@ import type { LiveUnit } from "@/features/zutopia/live-history/types";
 
 /**
  * 세트리스트를 아는 공연일 — 투어 공통 곡만 있고 그날 행이 없는 날(commonOnly)은
- * 그날 선택곡을 몰라서 모르는 날로 친다("안 불렀다"로 세지 않게). 통계 계산
+ * 그날 선택곡을 몰라서 모르는 날로 친다("안 불렀다"로 세지 않게). 공통 세트리스트
+ * 번호가 빈 번호 없이 이어지면 선택곡 자리가 없어 commonOnly가 아니다(units.ts). 통계 계산
  * (compute.ts)과 내 기록(my-stats.ts)이 같이 쓴다.
  */
 export function hasSetlist(

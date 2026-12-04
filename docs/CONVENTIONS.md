@@ -354,7 +354,10 @@ src/
                              # 라이브 기록(live-history/units.ts)이 같이 쓴다. 공연일
                              # 세트리스트 = 그 판의 공통 행 + 그날 행(omitted는 그 곡을
                              # 빼는 표시라 곡으로 안 셈, 일차가 있으면 그날만), fixed 판은
-                             # 그날 행이 없어도 commonOnly가 아니다. 투어 상세의 투어
+                             # 그날 행이 없어도 commonOnly가 아니다 — 판이 fixed가 아니어도
+                             # 그날 번호(공통 곡·커버곡, omitted를 뺀 뒤)가 1부터 빈 번호
+                             # 없이 이어지면(앵콜도 이어 매김, hasTrackGap) 선택곡 자리가
+                             # 없어 아는 날. 투어 상세의 투어
                              # 공통 세트리스트는 판마다(TourDetail.setlists) — 둘 이상이면
                              # 제목 줄 아래에 판 고르기 밑줄 탭(TourSetlistVersions — 이름만, 고른 판의
                              # 기간·첫–마지막 도시·횟수는 탭 아래 한 줄). 이름은
@@ -559,7 +562,7 @@ src/
                              # (순수 함수·테스트)로 기록을 다 계산하고, 화면
                              # (StatsView)엔 글자로 정리된 순위 줄만 내린다.
                              # 공연일 1개 = 1회, 세트리스트를 모르는 공연일(없거나 투어
-                             # 공통 곡만 있는 날 — LiveUnit.commonOnly, has-setlist.ts
+                             # 공통 곡만 있고 번호에 빈 자리가 있는 날 — LiveUnit.commonOnly, has-setlist.ts
                              # hasSetlist)은 곡·공연 기록에서 빼고 횟수·장소·공백엔
                              # 넣는다 — 다만 투어 공통 곡만 있는 날도 그 공통 곡은
                              # 불렀으니 그 곡에 한해선 아는 날(knowsSong, 곡마다

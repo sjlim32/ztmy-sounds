@@ -23,6 +23,17 @@ import type {
 
 export { addDays };
 
+/**
+ * 세트리스트 번호에 빈 번호가 있는지 — 1부터 가장 큰 번호까지 모두 있어야 빈 번호가
+ * 없다(앵콜도 본편에 이어 번호를 매긴다). 번호가 없는 행이 있으면 알 수 없어 빈 번호로 친다.
+ */
+export function hasTrackGap(numbers: (number | undefined)[]): boolean {
+  if (numbers.some((n) => n === undefined)) return true;
+  const unique = new Set(numbers as number[]);
+  const max = Math.max(0, ...unique);
+  return max === 0 || unique.size !== max || !unique.has(1);
+}
+
 function daysInclusive(start: string, end: string): number {
   return diffDays(start, end) + 1;
 }
@@ -188,14 +199,19 @@ function buildAllUnits(input: {
       const { version, common } = scope;
       const rows = rowsFor(scope, day, show);
       // 투어 공통 세트리스트만 있고 그날 행(곡·커버곡)이 하나도 없는 공연일 — 그날의
-      // 선택곡을 모른다(통계는 세트리스트를 모르는 날로 친다). 고정 세트리스트 판(fixed)은
-      // 선택곡이 없어 그날 행이 없어도 안다.
+      // 선택곡을 모른다(통계는 세트리스트를 모르는 날로 친다). 단, 고정 세트리스트
+      // 판(fixed)이거나 그날 세트리스트(공통 곡·커버곡) 번호가 1부터 빈 번호 없이
+      // 이어지면 선택곡 자리가 없어 그날 행이 없어도 안다. "빠진 곡" 표시가 있는 날은
+      // 그 번호가 비어 모르는 날로 남는다.
       const commonOnly =
         common.length > 0 &&
         !version?.fixed &&
-        // "빠진 곡" 표시만 있는 날도 그날 선택곡은 모른다.
         !own.some(inUnit(day, show)) &&
-        !(liveCovers.get(live.id) ?? []).some(inUnit(day, show));
+        !(liveCovers.get(live.id) ?? []).some(inUnit(day, show)) &&
+        hasTrackGap([
+          ...rows.map((row) => row.track_number),
+          ...coverRowsFor(scope, day, show).map((row) => row.track_number),
+        ]);
       return {
         songIds: uniqueSongIds(rows, originalOf),
         ...setlistDetails(rows, originalOf, coverRowsFor(scope, day, show)),
