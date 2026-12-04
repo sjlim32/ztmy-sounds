@@ -15,7 +15,7 @@ import { LIVE_SURFACE_CLASS } from "@/features/zutopia/lives/surface";
 import { parseStreamingMetadata } from "@/features/zutopia/lives/live-metadata";
 import { TourPoster } from "@/features/zutopia/lives/TourPoster";
 import { formatVisitLabel } from "@/features/zutopia/lives/visit";
-import { rocknrollOne } from "@/features/zutopia/lives/rocknroll-font";
+import { TITLE_FONT_CLASS } from "@/features/zutopia/lives/title-font";
 import {
   ENTRY_TYPE_DOT,
   ENTRY_TYPE_LABEL,
@@ -83,7 +83,7 @@ export function DetailHeader({
           <h1
             title={title}
             className={cn(
-              rocknrollOne.className,
+              TITLE_FONT_CLASS,
               "line-clamp-2 text-lg leading-snug text-white",
               "pc:text-2xl",
             )}

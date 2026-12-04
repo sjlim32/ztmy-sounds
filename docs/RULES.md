@@ -128,12 +128,13 @@
   `layout.tsx`의 `localFont` `declarations`(기본 조각)와 `subset-fonts.mjs`가 만드는 나머지
   조각 CSS 양쪽에 Mac 값(ascent 105% / descent 27.4% / gap 0%)으로 고정해 두었으니 지우지
   마세요(한쪽만 바꾸면 같은 줄에서 두 조각 글자 높이가 어긋남). 폰트 파일을 바꾸면 이 값도 새 파일의 hhea로
-  다시 맞춥니다. (LINE Seed JP·IBM Plex Mono·RocknRoll One·851MkPOP은 두 OS가 같은 값을
+  다시 맞춥니다. (LINE Seed JP·IBM Plex Mono·851MkPOP은 두 OS가 같은 값을
   써서 해당 없음.)
 - LINE Seed JP(fontsource, 일본어 한자용)는 루트 레이아웃에서 import하지 않고
   `DeferredFonts`가 첫 화면 뒤에 동적 import합니다 — @font-face 248개(압축 약 70KB)가
-  모든 페이지의 화면 그리기를 막았기 때문입니다. RocknRoll One도 쓰는 곳
-  (`features/zutopia/lives/rocknroll-font.ts`)에서만 불러옵니다. 전역 폰트를 새로 넣을 땐
+  모든 페이지의 화면 그리기를 막았기 때문입니다. Quattrocento도 쓰는 곳
+  (`features/zutopia/lives/title-font.ts`)에서만 불러옵니다. 한글·일본어가 없는 글꼴이라
+  `className` 대신 `variable` + 사이트 기본 글꼴(`--font-sans`)을 이어 붙여 씁니다. 전역 폰트를 새로 넣을 땐
   그 CSS가 모든 페이지의 첫 CSS에 실린다는 점을 생각하세요.
 - R2 이미지(`assets.ztmy-sounds.fans`)는 Supabase에 든 주소 그대로 씁니다. 참전 기록 이미지
   만들기(html-to-image → canvas)는 다른 출처 이미지를 fetch로 읽으므로, **R2 버킷의 CORS
