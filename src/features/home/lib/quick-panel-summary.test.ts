@@ -3,6 +3,7 @@ import { getQuickPanelSummary } from "@/features/home/lib/quick-panel-summary";
 import { getScheduleStatus } from "@/features/info/lib/schedule-status";
 import type { ScheduleShow } from "@/features/info/schedule";
 import type { TicketScheduleRound } from "@/features/info/data/ticket-schedule";
+import type { GoodsSaleRound } from "@/features/info/data/goods";
 
 const SHOWS: ScheduleShow[] = [
   {
@@ -50,13 +51,61 @@ const GENERAL = round(
   ["2026-12-05T18:00:00", "2026-12-08T23:59:59"],
 );
 
-function summaryAt(iso: string, rounds: TicketScheduleRound[] = []) {
+const PREORDER: GoodsSaleRound = {
+  id: "preorder",
+  name: "프리오더 — 일반 예약 판매",
+  shortName: "프리오더 (일반)",
+  channel: "",
+  periodLabel: "12/7(월) 20:00 ~ 12/13(일) 23:59",
+  start: "2026-12-07T20:00:00+09:00",
+  end: "2026-12-13T23:59:59+09:00",
+  notes: [],
+  link: { name: "주문", href: "https://example.com" },
+};
+// 링크 없는 회차(회장 판매)는 요약에 잡지 않는다.
+const VENUE: GoodsSaleRound = {
+  id: "venue",
+  name: "회장 판매",
+  channel: "",
+  periodLabel: "투어 기간 중",
+  start: "2026-12-09T00:00:00+09:00",
+  end: "2026-12-10T23:59:59+09:00",
+  notes: [],
+};
+
+function summaryAt(
+  iso: string,
+  rounds: TicketScheduleRound[] = [],
+  goodsRounds: GoodsSaleRound[] = [],
+) {
   const status = getScheduleStatus(Date.parse(`${iso}+09:00`), SHOWS);
   if (status.phase === "ended") throw new Error("ended");
-  return getQuickPanelSummary(status, { shows: SHOWS, rounds });
+  return getQuickPanelSummary(status, { shows: SHOWS, rounds, goodsRounds });
 }
 
 describe("getQuickPanelSummary", () => {
+  it("굿즈 주문 마감도 해야 할 일로 보여준다", () => {
+    expect(summaryAt("2026-12-09T12:00:00", [], [PREORDER, VENUE])).toEqual({
+      tone: "ticket",
+      main: "굿즈 주문 마감 D-4",
+      sub: "프리오더 (일반) · 12/13(일) 23:59까지",
+    });
+  });
+
+  it("티켓 마감과 굿즈 마감 중 이른 쪽을 대표로", () => {
+    // 12/8: 일반 선행 입금(12/8 마감), 굿즈 프리오더(12/13 마감)
+    const summary = summaryAt("2026-12-08T12:00:00", [GENERAL], [PREORDER]);
+    expect(summary.main).toBe("입금 오늘 마감 · 외 1건");
+  });
+
+  it("굿즈 판매 시작 전에는 기다리는 일로 알린다", () => {
+    expect(summaryAt("2026-12-06T12:00:00", [], [PREORDER])).toEqual({
+      tone: "default",
+      main: "굿즈 판매 시작 D-1",
+      sub: "프리오더 (일반) · 12/7(월) 20:00",
+    });
+  });
+
   it("접수 마감을 D-day와 회차·마감 시각으로 보여준다", () => {
     expect(summaryAt("2026-12-02T15:00:00", [UPGRADE])).toEqual({
       tone: "ticket",

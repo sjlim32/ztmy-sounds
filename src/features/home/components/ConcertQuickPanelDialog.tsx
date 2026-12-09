@@ -22,6 +22,8 @@ import {
 import { ScheduleTimeline } from "@/features/info/components/ScheduleTimeline";
 import { TourScheduleTable } from "@/features/info/components/TourScheduleTable";
 import { TicketRoundList } from "@/features/info/components/TicketRoundList";
+import { GoodsRoundList } from "@/features/info/components/GoodsRoundList";
+import { isGoodsScheduleOngoing } from "@/features/info/data/goods";
 import { ConcertLinks } from "@/features/info/components/ConcertLinks";
 import {
   FOCUS_RING,
@@ -162,6 +164,7 @@ export function ConcertQuickPanelDialog({
  *   시간표를 맨 위에(당일이면 지금 진행 중인 일정 강조).
  * - 티켓 접수가 아직 진행 중(입금 기간까지): 티켓 접수 일정(진행 중 회차 강조),
  *   투어 일정표는 접어 둔다.
+ * - 굿즈 판매가 아직 끝나지 않았으면: 굿즈 판매 일정(티켓 다음, 투어 일정표 앞).
  * - 접수가 모두 끝나면: 투어 일정표를 항상 펼쳐 두고 다음 공연 줄을 강조.
  */
 function PanelBody({
@@ -225,6 +228,12 @@ function PanelBody({
       {ticketOngoing && !isTimetableSoon && (
         <PanelSection title="티켓 접수 일정">
           <TicketRoundList nowMs={status.nowMs} />
+        </PanelSection>
+      )}
+
+      {isGoodsScheduleOngoing(status.nowMs) && (
+        <PanelSection title="굿즈 판매 일정">
+          <GoodsRoundList nowMs={status.nowMs} />
         </PanelSection>
       )}
 
