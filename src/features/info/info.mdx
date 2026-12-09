@@ -13,6 +13,15 @@ import { INFORMATION, INFO_TAB_ANCHOR_ID } from "@/features/info/info";
 import { SiteLink } from "@/components/SiteLink";
 import { SectionHeader } from "@/components/SectionHeader";
 import { CaptionedFigure } from "@/features/info/components/CaptionedFigure";
+import { GoodsSchedule } from "@/features/info/components/GoodsSchedule";
+import { GoodsLineup } from "@/features/info/components/GoodsLineup";
+import { ImageGallery } from "@/features/info/components/ImageGallery";
+import {
+  GOODS_LOOKBOOK,
+  GOODS_NEWS_URL,
+  GOODS_NOTES,
+  GOODS_PREORDER_URL,
+} from "@/features/info/data/goods";
 
 export const sections = groupImagesBySection(
   INFORMATION.img.sub,
@@ -198,6 +207,56 @@ export const sections = groupImagesBySection(
           </div>
         </DetailField>
       </DetailList>
+    </TabSection>
+
+    <TabSection id="goods">
+      <ImageLabel id="goods" label="굿즈" />
+
+      <div className="drop-shadow-legible-sm flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm text-white/80">
+          「アピクラ電機」 LÚ.NIM.LÀL 투어 굿즈 — 프리오더 일반 판매는 12/13(일) 23:59까지
+        </span>
+        <div className="flex shrink-0 items-center gap-3">
+          <SiteLink href={GOODS_NEWS_URL} className="text-sm text-white/55 hover:text-ztmy-pink">
+            출처: 공식 공지
+          </SiteLink>
+          <SiteLink
+            href={GOODS_PREORDER_URL}
+            className="rounded-control border border-white/20 bg-white/10 px-3 py-1 text-sm font-semibold text-white hover:bg-white/20"
+          >
+            ZUTOMAYO MART 열기
+          </SiteLink>
+        </div>
+      </div>
+
+      <GoodsSchedule />
+
+      <DetailList title="구매 유의사항">
+        <DetailField label="안내">
+          <div className="flex flex-col gap-1 text-sm text-white/90">
+            {GOODS_NOTES.map((note) => (
+              <span key={note}>• {note}</span>
+            ))}
+          </div>
+        </DetailField>
+      </DetailList>
+
+      <div className="mt-5">
+        <GoodsLineup />
+      </div>
+
+      <section className="mt-5 flex flex-col gap-3">
+        <SectionHeader title={<h3>룩북</h3>} meta={`${GOODS_LOOKBOOK.length}장`} />
+        <ImageGallery
+          images={GOODS_LOOKBOOK}
+          mobile="swipe"
+          swipeHeightClassName="h-56"
+          className="tablet:grid-cols-2 pc:grid-cols-3"
+        />
+        <span className="text-center text-sm text-white/55">
+          상품 이미지는 실제와 조금 다를 수 있습니다.
+        </span>
+      </section>
     </TabSection>
 
     <TabSection id="prologue">

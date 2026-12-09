@@ -19,6 +19,8 @@ export type InfoEvent = {
     ticket?: Url[];
     /** 끝난 선행의 당락 확인 페이지(상세 정보 "당락 확인" 줄) */
     result?: Url[];
+    /** 굿즈 주문 페이지(상세 정보 "굿즈 구매" 줄) */
+    goods?: Url[];
     official?: SocialUrl[];
     sub?: Url[];
   };

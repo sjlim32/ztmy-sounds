@@ -1,4 +1,5 @@
 import { InfoEvent } from "@/features/info/lib/types";
+import { GOODS_PREORDER_URL } from "@/features/info/data/goods";
 
 // app/(pages)/info/page.tsx의 <main> id이자 ScrollToTopButton의
 // containerId — InfoTabs가 탭 전환 시 이 컨테이너를 맨 위로 스크롤하는데,
@@ -9,8 +10,8 @@ export const INFO_SCROLL_CONTAINER_ID = "info-scroll-container";
 // 탭을 바꾸면 이 지점이 화면 맨 위에 오도록 스크롤한다(InfoTabs).
 export const INFO_TAB_ANCHOR_ID = "info-tab-content";
 
-/** 정보 페이지 탭 4종(탭 바는 헤더에 있다). */
-export type InfoTabId = "schedule" | "map" | "ticket" | "prologue";
+/** 정보 페이지 탭 5종(탭 바는 헤더에 있다). */
+export type InfoTabId = "schedule" | "map" | "ticket" | "goods" | "prologue";
 
 /** 주소에 해시가 없을 때 열리는 탭. */
 export const DEFAULT_INFO_TAB: InfoTabId = "schedule";
@@ -19,6 +20,7 @@ export const INFO_TABS: { id: InfoTabId; label: string }[] = [
   { id: "schedule", label: "투어 일정" },
   { id: "map", label: "공연 지도" },
   { id: "ticket", label: "티켓 정보" },
+  { id: "goods", label: "굿즈" },
   { id: "prologue", label: "투어 소개" },
 ];
 
@@ -29,6 +31,7 @@ export const INFO_TAB_SECTIONS: Record<InfoTabId, string[]> = {
   schedule: ["schedule"],
   map: ["map"],
   ticket: ["ticket"],
+  goods: ["goods"],
   prologue: ["prologue"],
 };
 
@@ -46,6 +49,7 @@ export const INFORMATION: InfoEvent = {
     { id: "schedule", label: "투어 일정" },
     { id: "map", label: "공연 지도" },
     { id: "ticket", label: "티켓 정보" },
+    { id: "goods", label: "굿즈" },
     { id: "prologue", label: "투어 소개" },
   ],
   url: {
@@ -77,6 +81,12 @@ export const INFORMATION: InfoEvent = {
       {
         name: "2차 선행 (해외)",
         href: "https://zutomayo.net/apicula-denki_apply_pre_en_2nd/",
+      },
+    ],
+    goods: [
+      {
+        name: "프리오더 (ZUTOMAYO MART)",
+        href: GOODS_PREORDER_URL,
       },
     ],
     official: [

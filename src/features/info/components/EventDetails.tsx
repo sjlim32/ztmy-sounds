@@ -43,6 +43,10 @@ export function EventDetails({ event }: { event: InfoEvent }) {
       text: true,
       content: <Links items={event.url.result} className={TEXT_LINK_CLASS} />,
     },
+    event.url.goods && {
+      label: "굿즈 구매",
+      content: <Links items={event.url.goods} className={BUTTON_CLASS} />,
+    },
     event.url.sub && {
       label: "이동 방법",
       content: <Links items={event.url.sub} className={BUTTON_CLASS} />,
