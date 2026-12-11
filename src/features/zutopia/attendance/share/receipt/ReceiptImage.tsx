@@ -24,6 +24,8 @@ const BODY_PX = 24;
 const LOGO_SRC = "/assets/logo/zutomayo-logo-jp-purple.svg";
 const ZIGZAG_HEIGHT = 12;
 const ZIGZAG_TEETH = 30;
+/** ⑥ 도장 지름(테두리 포함 140) + 간격 */
+const STAMP_SPACE = 152;
 
 const row: CSSProperties = {
   display: "flex",
@@ -101,8 +103,8 @@ function Stamp({ paid, total }: { paid: number; total: number }) {
     <div
       style={{
         position: "absolute",
-        right: 8,
-        bottom: -28,
+        right: 0,
+        top: "50%",
         width: 132,
         height: 132,
         borderRadius: "50%",
@@ -112,7 +114,7 @@ function Stamp({ paid, total }: { paid: number; total: number }) {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        transform: "rotate(-12deg)",
+        transform: "translateY(-50%) rotate(-12deg)",
         opacity: 0.9,
         lineHeight: 1.2,
       }}
@@ -273,7 +275,8 @@ export const ReceiptImage = forwardRef<
 
         <Divider />
         {/* ⑤ 성불 정산 + ⑥ 도장 */}
-        <div style={{ position: "relative" }}>
+        {/* 오른쪽 STAMP_SPACE는 도장 자리 — 숫자가 도장 밑에 깔리지 않게 세 줄 모두 비운다 */}
+        <div style={{ position: "relative", paddingRight: STAMP_SPACE }}>
           <Line label={labels.paid} value={`${receipt.paid} ${labels.songs}`} />
           <div style={{ color: GRAY }}>
             <Line
@@ -285,7 +288,7 @@ export const ReceiptImage = forwardRef<
             <span>
               <Txt>{labels.total}</Txt>
             </span>
-            <span style={{ color: PURPLE, paddingRight: 150 }}>PRICELESS</span>
+            <span style={{ color: PURPLE }}>PRICELESS</span>
           </div>
           <Stamp paid={receipt.paid} total={songTotal} />
         </div>

@@ -283,7 +283,8 @@ export function AttendanceView({
           <BarButton
             tone="link"
             active={panel === "image"}
-            disabled={!ready || summary.heard.length === 0}
+            // 영수증은 들은 곡이 0곡이어도 만든다 — 형식은 창 안에서 고른다(canMakeImage).
+            disabled={!ready || summary.attendedCount === 0}
             onClick={() => togglePanel("image")}
           >
             저장

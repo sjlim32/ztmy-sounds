@@ -20,7 +20,7 @@ import { pickShareLayout, SHARE_PIXEL_RATIO, SHARE_SIZE } from "./layout";
 import { buildFontEmbedCss } from "./font-embed";
 import { saveActions } from "./save-actions";
 import { ShareImage } from "./ShareImage";
-import { imageFileName, type ImageFormat } from "./image-format";
+import { canMakeImage, imageFileName, type ImageFormat } from "./image-format";
 import { useImageFormat } from "./useImageFormat";
 import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
 import { ReceiptImage, RECEIPT_WIDTH } from "./receipt/ReceiptImage";
@@ -124,6 +124,10 @@ export function ImageMaker({
   const layout = pickShareLayout(summary.heard.length);
   const [format, chooseFormat] = useImageFormat();
   const [lang, setLang] = useState<ReceiptLang>("en");
+  const makeable = canMakeImage(format, {
+    attendedCount: summary.attendedCount,
+    heardCount: summary.heard.length,
+  });
   const receipt = useMemo(
     () => buildReceipt({ units, attended, summary, firstUnitIds, lang }),
     [units, attended, summary, firstUnitIds, lang],
@@ -232,7 +236,7 @@ export function ImageMaker({
       <button
         type="button"
         onClick={make}
-        disabled={rendering || summary.heard.length === 0}
+        disabled={rendering || !makeable}
         className={cn(
           SOFT_PRIMARY_BUTTON_CLASS,
           "w-full px-4 py-3 text-base disabled:opacity-50",
@@ -240,6 +244,12 @@ export function ImageMaker({
       >
         {rendering ? "이미지 만드는 중…" : "이미지 만들기"}
       </button>
+      {!makeable && format === "square" && summary.attendedCount > 0 && (
+        <p className="text-sm text-white/60">
+          체크한 공연의 세트리스트가 아직 없어 정사각형은 만들 수 없어요.
+          영수증은 만들 수 있어요.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-white/70">
           {error}

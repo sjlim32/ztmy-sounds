@@ -942,6 +942,8 @@ src/
   ONE-MAN은 `type === "CONCERT"`, 나머지(FESTIVAL·EVENT)는 FES / EVENT. 지역 수는 region 원문
   (`LiveUnit.regionOriginal`, 괄호 없는 한글 값이면 `city`) 기준. SONGS HEARD는 누적 횟수,
   PAID는 서로 다른 곡 수(협업곡 제외). NO.는 공유 코드 해시 6자리.
+- 만들 수 있는 조건은 `canMakeImage`(`share/image-format.ts`): 정사각형은 들은 곡이 있어야 하고, 영수증은
+  체크한 공연만 있으면 된다(세트리스트가 아직 없는 공연 직후에도).
 - 지역 영어 표기는 `share/receipt/receipt-regions.ts` — 표에 없는 새 region 값은 원문 그대로
   나오니 공연을 추가하면 여기에도 더하세요. 항목 이름은 `receipt-labels.ts`.
 - 글꼴: PixelMplus12(`ReceiptPixel`)와 Galmuri11(`ReceiptHangul`, 한글 범위만)을 unicode-range
