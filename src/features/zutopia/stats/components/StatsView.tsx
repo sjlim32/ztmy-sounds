@@ -289,13 +289,24 @@ function SummaryRow({
   return (
     // 숫자마다 카드 대신 카드 한 장에 칸 — 칸 사이 가는 선(기록 격자와 같은 방법).
     <div className="surface overflow-hidden">
-      <ul className="tablet:grid-cols-4 -mr-px -mb-px grid grid-cols-2">
-        {summary.items.map((item) => (
+      {/* 칸이 홀수면 모바일(2칸)에서 첫 칸(현장 공연일)이 한 줄을 다 쓴다 — 빈 칸이 남지 않게. */}
+      <ul
+        className={cn(
+          "-mr-px -mb-px grid grid-cols-2",
+          summary.items.length === 5
+            ? "tablet:grid-cols-5"
+            : "tablet:grid-cols-4",
+        )}
+      >
+        {summary.items.map((item, index) => (
           <li
-            key={item.label}
+            key={item.id}
             className={cn(
               "flex flex-col gap-1 border-r border-b border-white/10 p-4",
               "tablet:p-5",
+              index === 0 &&
+                summary.items.length % 2 === 1 &&
+                "tablet:col-span-1 col-span-2",
             )}
           >
             <p className="text-sm text-white/60">{item.label}</p>
@@ -316,7 +327,23 @@ function SummaryRow({
             {item.note && (
               <p className="text-sm text-white/50 tabular-nums">{item.note}</p>
             )}
-            {item.ratio != null && gaps.length > 0 && (
+            {item.list && (
+              // 아직 미방문 도도부현 — 지명마다 각진 꼬리표로 따로 세워 한눈에 보이게.
+              <div className="mt-1 flex flex-col gap-1.5">
+                <p className="text-sm text-white/60">{item.list.label}:</p>
+                <ul className="flex flex-wrap gap-1">
+                  {item.list.items.map((name) => (
+                    <li
+                      key={name}
+                      className="rounded-tag border-ztmy-pink/50 bg-ztmy-pink/10 border px-1.5 py-0.5 text-sm leading-none font-semibold whitespace-nowrap text-white"
+                    >
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {item.gapLinks && gaps.length > 0 && (
               <div className="mt-auto flex flex-col items-start gap-0.5 pt-1">
                 {gaps.map(({ record, label }) => (
                   <button

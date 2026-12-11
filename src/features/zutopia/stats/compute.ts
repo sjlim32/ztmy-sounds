@@ -21,6 +21,7 @@ import type {
 } from "./types";
 import { MISSING_SELECTED_RECORD_ID, MISSING_SETLIST_RECORD_ID } from "./types";
 import { hasSetlist, knowsSong, wilsonLowerBound } from "./has-setlist";
+import { PREFECTURES } from "./prefectures";
 
 export { hasSetlist, wilsonLowerBound };
 
@@ -93,6 +94,7 @@ export function buildStatSections(input: {
     unknownUnits: all.filter((unit) => !hasSetlist(unit)),
     emptyTours,
     emptyTourCount: emptyTours.length,
+    lastDate,
   };
 
   const sections: {
@@ -111,7 +113,7 @@ export function buildStatSections(input: {
     {
       id: "setlists",
       title: "세트리스트",
-      records: setlistRecords(songStats, known, all),
+      records: setlistRecords(songStats, known, all, input.tours),
     },
     {
       id: "albums",
@@ -152,7 +154,8 @@ export function buildStatSections(input: {
 }
 
 /**
- * 통계 맨 위 요약 — 공연일 수, 세트리스트 확보율, 라이브로 부른 곡 수, 해외 공연 수.
+ * 통계 맨 위 요약 — 공연일 수, 세트리스트 확보율, 라이브로 부른 곡 수, 해외 공연 수,
+ * 공연한 일본 도도부현 수.
  * 투어 공통 곡만 있고 그날 선택곡을 모르는 날(commonOnly)은 세트리스트는 아는 날로
  * 확보율에 넣고, "선택곡 제보 필요" 목록으로 따로 모은다(곡 기록에선 여전히 빠진다 —
  * hasSetlist). 세트리스트가 아예 없는 날·선택곡을 모르는 날은 각각 최신 먼저 목록으로
@@ -180,24 +183,59 @@ export function buildStatSummary(input: {
   const years = all.length
     ? `${all[0].date.slice(0, 4)} – ${all.at(-1)!.date.slice(0, 4)}`
     : null;
+  // 일본 도도부현 — 공연일의 지역 원어(regionOriginal)가 현 이름인 곳(온라인 제외).
+  const prefectureNames = new Set(PREFECTURES.map((pref) => pref.ja));
+  const visited = new Set(
+    all.flatMap((unit) =>
+      !isOnline(unit) &&
+      unit.regionOriginal &&
+      prefectureNames.has(unit.regionOriginal)
+        ? [unit.regionOriginal]
+        : [],
+    ),
+  );
+  const notYet = PREFECTURES.filter((pref) => !visited.has(pref.ja));
   return {
     items: [
-      { label: "현장 공연일", value: times(all.length), note: years },
       {
+        id: "units",
+        label: "현장 공연일",
+        value: times(all.length),
+        note: years,
+      },
+      {
+        id: "setlists",
+        gapLinks: true,
         label: "세트리스트 확보",
         value: percent(known.length, all.length),
         note: `${known.length.toLocaleString("ko-KR")} / ${all.length.toLocaleString("ko-KR")}회`,
         ratio: all.length ? known.length / all.length : 0,
       },
       {
+        id: "songs",
         label: "라이브로 부른 곡",
         value: `${playedSongs.length}곡`,
         note: `발매곡 ${input.songs.length}곡 중 ${percent(playedSongs.length, input.songs.length)}`,
       },
       {
+        id: "overseas",
         label: "해외 공연일",
         value: times(overseas.length),
         note: `${new Set(overseas.map((unit) => unit.country)).size}개 나라`,
+      },
+      {
+        id: "prefectures",
+        label: "공연한 일본 도도부현",
+        value: `${visited.size}곳`,
+        note:
+          notYet.length === 0
+            ? `전체 ${PREFECTURES.length}곳 모두`
+            : `전체 ${PREFECTURES.length}곳 중`,
+        list:
+          notYet.length === 0
+            ? undefined
+            : { label: "아직 미방문", items: notYet.map((pref) => pref.ko) },
+        ratio: visited.size / PREFECTURES.length,
       },
     ],
     missing: {
@@ -323,6 +361,8 @@ interface Context {
   emptyTours: Span[];
   /** 공연일이 하나도 등록되지 않은 (지난) 투어 수 */
   emptyTourCount: number;
+  /** 데이터의 마지막 공연일("YYYY-MM-DD") — 지금 이어지는 공백을 잰다 */
+  lastDate: string;
 }
 
 const minDate = (a: string, b: string) => (a < b ? a : b);
@@ -592,6 +632,30 @@ function songRecords(
     if (longest) byDays.push(longest);
     if (most && most.skipped > 0) byShows.push(most);
   }
+  // 지금 이어지는 공백 — 마지막 라이브 뒤 이 곡을 불렀는지 아는 공연일 수. 그 뒤
+  // 모르는 공연일은 세지 않고 설명에 적는다.
+  const droughts = played.flatMap((stat) => {
+    const last = stat.played.at(-1)!;
+    const lastIndex = context.order.get(last.id)!;
+    const since = stat.known.filter(
+      (unit) => context.order.get(unit.id)! > lastIndex,
+    ).length;
+    if (since === 0) return [];
+    const unknown = context.unknownUnits.filter(
+      (unit) =>
+        !knowsSong(unit, stat.song.id) &&
+        context.order.get(unit.id)! > lastIndex,
+    ).length;
+    return [
+      {
+        stat,
+        last,
+        since,
+        unknown,
+        gap: diffDays(last.date, context.lastDate),
+      },
+    ];
+  });
   const comebackCells = (item: Comeback, first: StatCell) => [
     first,
     unitCell(item.from),
@@ -869,6 +933,33 @@ function songRecords(
       ),
     },
     {
+      id: "song-drought",
+      trendFor: songTrend,
+      title: "지금 가장 오래 안 부른 곡",
+      description: "마지막 라이브 뒤 지난 공연",
+      detail: `마지막 라이브 뒤 이 곡을 불렀는지 아는 공연일 수(한 번도 안 부른 곡은 빠짐)${emptyTourNote(context)}`,
+      columns: ["지난 공연", "지난 날", "마지막 라이브"],
+      rows: rank(
+        droughts,
+        (item) => item.since,
+        "desc",
+        (item) =>
+          songRow(
+            item.stat.song,
+            [times(item.since), days(item.gap), unitCell(item.last)],
+            [
+              `마지막 ${unitText(item.last)}`,
+              item.unknown > 0
+                ? `세트리스트를 모르는 공연 ${item.unknown}회는 빠짐`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ),
+        (a, b) => a.last.date.localeCompare(b.last.date),
+      ),
+    },
+    {
       id: "song-streak",
       trendFor: songTrend,
       title: "가장 오래 연속으로 불린 곡",
@@ -1024,6 +1115,7 @@ function setlistRecords(
   stats: SongStat[],
   known: LiveUnit[],
   all: LiveUnit[],
+  tours: StatTour[],
 ): RawRecord[] {
   const statById = new Map(stats.map((stat) => [stat.song.id, stat]));
   const ordered = known.filter((unit) => unit.mainOrder?.length);
@@ -1031,6 +1123,40 @@ function setlistRecords(
     const stat = statById.get(key);
     return stat ? yearlyTrend("해마다 라이브 횟수", known, stat.played) : null;
   };
+
+  // 투어 등장 — 투어(tourId)에 속한 세트리스트가 있는 공연일만 투어로 묶는다. 페스티벌·
+  // 단독 공연은 세트가 짧거나 한 번뿐이라 뺀다. "발매 후 투어" = 마지막 공연일이 발매일
+  // 이후인 투어(발매 전에 먼저 부른 투어도 넣는다).
+  const tourById = new Map(tours.map((tour) => [tour.id, tour]));
+  const unitsByTour = new Map<string, LiveUnit[]>();
+  for (const unit of all) {
+    if (!unit.tourId || !tourById.has(unit.tourId)) continue;
+    if (unit.songIds.length === 0) continue;
+    unitsByTour.set(unit.tourId, [
+      ...(unitsByTour.get(unit.tourId) ?? []),
+      unit,
+    ]);
+  }
+  const tourList = [...unitsByTour]
+    .map(([id, units]) => ({ tour: tourById.get(id)!, units }))
+    .sort((a, b) => a.units[0].date.localeCompare(b.units[0].date));
+  const tourCell = (tour: StatTour): StatCell => ({
+    date: formatDotDate(tour.startDate),
+    label: tour.titleKo,
+    href: `/zutopia/lives/${tour.slug}`,
+  });
+  const appearances = stats.flatMap((stat) => {
+    const id = stat.song.id;
+    const on = tourList.filter((item) =>
+      item.units.some((unit) => unit.songIds.includes(id)),
+    );
+    if (on.length === 0) return [];
+    const eligible = tourList.filter(
+      (item) =>
+        item.units.at(-1)!.date >= stat.song.releaseDate || on.includes(item),
+    ).length;
+    return [{ stat, on, eligible }];
+  });
 
   // 자리별 단골 — pool(대상 공연일)에서 pick이 고른 곡을 센다. "부른 날 중"은 pool
   // 중 그 곡을 부른 날에서의 비율. 커버곡 자리("cover:…")는 곡이 아니라 건너뛴다.
@@ -1292,6 +1418,59 @@ function setlistRecords(
         (a, b) => b.units.at(-1)!.date.localeCompare(a.units.at(-1)!.date),
       ),
     },
+    {
+      id: "setlist-tours",
+      trendFor: songTrend,
+      title: "가장 많은 투어에 오른 곡",
+      description: "투어 하나를 한 번으로",
+      detail:
+        "세트리스트가 있는 투어 중 그 곡을 한 번이라도 부른 투어 수(페스티벌·단독 공연 제외) — 비율은 발매 후 투어 중",
+      columns: ["투어", "발매 후 투어 중", "처음 오른 투어"],
+      rows: rank(
+        appearances,
+        (item) => item.on.length,
+        "desc",
+        (item) =>
+          songRow(
+            item.stat.song,
+            [
+              `${item.on.length}개`,
+              `${item.on.length}/${item.eligible}`,
+              tourCell(item.on[0].tour),
+            ],
+            `발매 후 투어 ${item.eligible}개 중 ${item.on.length}개`,
+          ),
+        (a, b) => b.on.length / b.eligible - a.on.length / a.eligible,
+      ),
+    },
+    {
+      id: "setlist-one-tour",
+      trendFor: songTrend,
+      title: "한 투어에서만 부른 곡",
+      description: "발매 후 투어 여러 번 중 한 번만",
+      detail:
+        "발매 후 투어가 2개 이상인데 그중 한 투어에서만 부른 곡(페스티벌·단독 공연 제외) — 발매 후 투어가 많은 순",
+      columns: ["오른 투어", "그 투어", "부른 횟수"],
+      rows: rank(
+        appearances.filter(
+          (item) => item.on.length === 1 && item.eligible >= 2,
+        ),
+        (item) => item.eligible,
+        "desc",
+        (item) => {
+          const [only] = item.on;
+          const count = only.units.filter((unit) =>
+            unit.songIds.includes(item.stat.song.id),
+          ).length;
+          return songRow(
+            item.stat.song,
+            [`1/${item.eligible}`, tourCell(only.tour), times(count)],
+            `발매 후 투어 ${item.eligible}개 중 ${only.tour.titleKo}에서만 · ${times(count)}`,
+          );
+        },
+        (a, b) => byRelease(a.stat, b.stat),
+      ),
+    },
   ];
 }
 
@@ -1389,19 +1568,6 @@ function albumRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
         (a, b) => b.total - a.total,
       ),
     },
-    {
-      id: "album-least-played",
-      title: "라이브에서 가장 적게 불린 앨범",
-      description: "수록곡 라이브 횟수 합계가 적은 순",
-      detail: "수록곡 라이브 횟수 합계가 적은 순",
-      columns: ["합계", "라이브된 수록곡"],
-      rows: rank(
-        items,
-        (item) => item.total,
-        "asc",
-        (item) => row(item, [times(item.total), coverage(item)], note(item)),
-      ),
-    },
   ];
 }
 
@@ -1493,8 +1659,6 @@ function liveRecords(
   input: {
     upcoming: LiveUnit[];
     tours: StatTour[];
-    songs: StatSong[];
-    unreleasedSongs?: StatSong[];
     canceledTourIds?: string[];
   },
   emptyTours: (Span & { tour: StatTour })[],
@@ -1575,14 +1739,8 @@ function liveRecords(
       reach = { ...reach, to: span.to, label: span.label, href: span.href };
   }
 
-  // 투어 비교 — 세트리스트가 있는 공연일만. 고정률 = 그 투어의 확인된 모든 공연일에
-  // 부른 곡 수 / 공연일 평균 곡 수, 다른 곡 = 투어에서 부른 곡 중 그 공통 곡이 아닌 곡,
-  // 신곡 비중 = 공연일 기준 발매 1년 안이거나 아직 발매 전인 곡(미공개곡 포함)의 비율.
-  const songById = new Map(input.songs.map((song) => [song.id, song]));
-  // 아직 음원이 없는 곡(미공개곡)은 늘 신곡으로 센다.
-  const unreleasedIds = new Set(
-    (input.unreleasedSongs ?? []).map((song) => song.id),
-  );
+  // 투어 비교 — 세트리스트가 있는 공연일만. 바뀐 곡 = 투어에서 부른 곡 중 확인된 모든
+  // 공연일에 부르지는 않은 곡.
   const tourComparisons = input.tours.flatMap((tour) => {
     const units = known.filter((unit) => unit.tourId === tour.id);
     if (units.length === 0) return [];
@@ -1591,33 +1749,7 @@ function liveRecords(
     const common = [...everySong].filter((id) =>
       sets.every((set) => set.has(id)),
     );
-    const average =
-      units.reduce((sum, unit) => sum + unit.songIds.length, 0) / units.length;
-    let plays = 0;
-    let fresh = 0;
-    for (const unit of units)
-      for (const id of unit.songIds) {
-        const song = songById.get(id);
-        if (unreleasedIds.has(id)) {
-          plays += 1;
-          fresh += 1;
-          continue;
-        }
-        if (!song) continue;
-        plays += 1;
-        if (diffDays(song.releaseDate, unit.date) < 365) fresh += 1;
-      }
-    return [
-      {
-        tour,
-        units,
-        common: common.length,
-        distinct: everySong.size,
-        fixed: average > 0 ? common.length / average : 0,
-        plays,
-        fresh,
-      },
-    ];
+    return [{ tour, units, common: common.length, distinct: everySong.size }];
   });
   type TourComparison = (typeof tourComparisons)[number];
   const tourRow = (item: TourComparison, cells: StatCell[], note: string) => ({
@@ -1629,7 +1761,7 @@ function liveRecords(
     cells,
     note,
   });
-  // 고정·다양함은 공연일이 2회 이상 확인된 투어만(하루면 모두 공통 곡이다).
+  // 바뀐 곡은 공연일이 2회 이상 확인된 투어만(하루면 모두 공통 곡이다).
   const comparable = tourComparisons.filter((item) => item.units.length >= 2);
 
   // 같은 페스티벌 출연 횟수
@@ -1764,30 +1896,6 @@ function liveRecords(
       ),
     },
     {
-      id: "live-tour-fixed",
-      title: "세트리스트가 가장 고정된 투어",
-      description: "확인된 공연일 모두에서 부른 곡 비율",
-      detail:
-        "세트리스트를 아는 투어 공연일 모두에서 부른 곡 수 ÷ 공연일 평균 곡 수(확인된 공연일 2회 이상)",
-      columns: ["고정률", "매번 부른 곡", "확인된 공연일"],
-      rows: rank(
-        comparable,
-        (item) => Math.round(item.fixed * 100),
-        "desc",
-        (item) =>
-          tourRow(
-            item,
-            [
-              percent(item.fixed, 1),
-              `${item.common}곡`,
-              times(item.units.length),
-            ],
-            `확인된 공연일 ${item.units.length}회 모두 부른 곡 ${item.common}곡`,
-          ),
-        (a, b) => b.units.length - a.units.length,
-      ),
-    },
-    {
       id: "live-tour-variety",
       title: "공연일마다 곡이 가장 많이 바뀐 투어",
       description: "공연일마다 바뀐 곡 수",
@@ -1809,30 +1917,6 @@ function liveRecords(
             `투어 전체 ${item.distinct}곡 중 공연일마다 바뀐 곡 ${item.distinct - item.common}곡`,
           ),
         (a, b) => b.units.length - a.units.length,
-      ),
-    },
-    {
-      id: "live-tour-new",
-      title: "신곡 비중이 가장 높은 투어",
-      description: "발매 1년 안·미공개 곡의 비율",
-      detail:
-        "세트리스트를 아는 공연일에 부른 곡 중 그날 기준 발매 1년 안이거나 아직 발매 전인 곡(미공개곡 포함)의 비율",
-      columns: ["신곡 비중", "신곡 횟수", "확인된 공연일"],
-      rows: rank(
-        tourComparisons.filter((item) => item.plays > 0),
-        (item) => Math.round((item.fresh / item.plays) * 100),
-        "desc",
-        (item) =>
-          tourRow(
-            item,
-            [
-              percent(item.fresh, item.plays),
-              times(item.fresh),
-              times(item.units.length),
-            ],
-            `부른 곡 ${times(item.plays)} 중 신곡 ${times(item.fresh)}`,
-          ),
-        (a, b) => b.fresh - a.fresh,
       ),
     },
     {

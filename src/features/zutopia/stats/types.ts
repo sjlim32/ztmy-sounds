@@ -67,10 +67,15 @@ export interface StatSection {
 
 /** 통계 맨 위 요약 줄의 타일 하나 */
 export interface StatSummaryItem {
+  id: "units" | "setlists" | "songs" | "overseas" | "prefectures";
+  /** 세트리스트를 모르는 공연·선택곡 제보 필요 목록 링크를 이 칸 아래에 둔다 */
+  gapLinks?: true;
   label: string;
   value: string;
   /** 값 아래 작은 줄 */
   note: string | null;
+  /** 칸 아래 이름 목록(아직 미방문 도도부현) — 이름마다 따로 강조해 보여 준다 */
+  list?: { label: string; items: string[] };
   /** 0~1 — 있으면 타일 아래 얇은 막대로(세트리스트 확보율) */
   ratio?: number;
 }

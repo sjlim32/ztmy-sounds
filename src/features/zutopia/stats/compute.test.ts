@@ -349,7 +349,9 @@ describe("buildStatSummary", () => {
       songs: [song("a", "2019-01-01"), song("b", "2019-01-01")],
     });
     expect(
-      summary.items.map((item) => [item.label, item.value, item.note]),
+      summary.items
+        .slice(0, 4)
+        .map((item) => [item.label, item.value, item.note]),
     ).toEqual([
       ["현장 공연일", "4회", "2020 – 2023"],
       ["세트리스트 확보", "50%", "2 / 4회"],
@@ -525,13 +527,16 @@ describe("투어 비교", () => {
     tours: [tour],
   });
 
-  test("고정률·바뀐 곡·신곡 비중", () => {
+  test("공연일마다 바뀐 곡", () => {
     const cells = (id: string) => record(sections, id).rows[0].cells;
-    // 공통 2곡 ÷ 평균 3곡
-    expect(cells("live-tour-fixed")).toEqual(["67%", "2곡", "2회"]);
     expect(cells("live-tour-variety")).toEqual(["2곡", "4곡", "2회"]);
-    // 6곡 중 발매 1년 안 곡(new) 2회
-    expect(cells("live-tour-new")).toEqual(["33%", "2회", "2회"]);
+  });
+
+  test("뺀 기록(고정된 투어·신곡 비중·적게 불린 앨범)은 없다", () => {
+    const ids = sections.flatMap((section) => section.records.map((r) => r.id));
+    expect(ids).not.toContain("live-tour-fixed");
+    expect(ids).not.toContain("live-tour-new");
+    expect(ids).not.toContain("album-least-played");
   });
 });
 
@@ -748,5 +753,166 @@ describe("2차 검토 반영", () => {
       tours: [],
     });
     expect(record(sections, "live-most-debuts").rows[0].cells[0]).toBe("1곡");
+  });
+});
+
+describe("지금 가장 오래 안 부른 곡", () => {
+  const sections = buildStatSections({
+    units: [
+      unit("d1", "2020-01-01", ["a", "b", "c"]),
+      unit("d2", "2021-01-01", ["b"]),
+      unit("d3", "2022-01-01", ["b"]),
+      unit("d4", "2023-01-01", ["c"]),
+    ],
+    upcoming: [],
+    songs: [
+      song("a", "2019-01-01"),
+      song("b", "2019-01-01"),
+      song("c", "2019-01-01"),
+      song("z", "2019-01-01"),
+    ],
+    albums: [],
+    tours: [],
+  });
+
+  test("마지막 라이브 뒤 지난 공연 수 순 — 안 부른 곡·마지막 공연에서 부른 곡은 빠짐", () => {
+    const rows = record(sections, "song-drought").rows;
+    expect(
+      rows.map((row) => [row.key, row.rank, row.cells[0], row.cells[1]]),
+    ).toEqual([
+      ["a", 1, "3회", "1,096일"],
+      ["b", 2, "1회", "365일"],
+    ]);
+    expect(rows[0].cells[2]).toEqual({
+      date: "2020.01.01",
+      label: "live-d1",
+      href: null,
+    });
+  });
+
+  test("마지막 라이브 뒤 세트리스트를 모르는 공연은 세지 않고 1위 설명에 적는다", () => {
+    const withUnknown = buildStatSections({
+      units: [
+        unit("e1", "2020-01-01", ["a"]),
+        unit("e2", "2021-01-01", []),
+        unit("e3", "2022-01-01", ["b"]),
+      ],
+      upcoming: [],
+      songs: [song("a", "2019-01-01"), song("b", "2019-01-01")],
+      albums: [],
+      tours: [],
+    });
+    const top = record(withUnknown, "song-drought").rows[0];
+    expect(top.key).toBe("a");
+    expect(top.cells[0]).toBe("1회");
+    expect(top.note).toContain("세트리스트를 모르는 공연 1회는 빠짐");
+  });
+});
+
+describe("투어 등장", () => {
+  const tour = (id: string, startDate: string) => ({
+    id,
+    slug: id.toLowerCase(),
+    title: id,
+    titleKo: `투어${id}`,
+    startDate,
+    endDate: startDate,
+    poster: null,
+  });
+  const sections = buildStatSections({
+    units: [
+      unit("t1", "2020-01-01", ["a", "b"], { tourId: "T1" }),
+      unit("t2", "2021-01-01", ["a"], { tourId: "T2" }),
+      unit("t3", "2022-01-01", ["a", "n"], { tourId: "T3" }),
+      // 페스티벌은 투어로 세지 않는다.
+      unit("f1", "2022-02-01", ["b", "n"], { type: "FESTIVAL" }),
+    ],
+    upcoming: [],
+    songs: [
+      song("a", "2019-01-01"),
+      song("b", "2019-01-01"),
+      song("n", "2021-12-01"),
+    ],
+    albums: [],
+    tours: [
+      tour("T1", "2020-01-01"),
+      tour("T2", "2021-01-01"),
+      tour("T3", "2022-01-01"),
+    ],
+  });
+
+  test("가장 많은 투어에 오른 곡 — 오른 투어 수, 발매 후 투어 중 비율", () => {
+    const rows = record(sections, "setlist-tours").rows;
+    expect(
+      rows.map((row) => [row.key, row.rank, row.cells[0], row.cells[1]]),
+    ).toEqual([
+      ["a", 1, "3개", "3/3"],
+      ["n", 2, "1개", "1/1"],
+      ["b", 2, "1개", "1/3"],
+    ]);
+    expect(rows[0].cells[2]).toEqual({
+      date: "2020.01.01",
+      label: "투어T1",
+      href: "/zutopia/lives/t1",
+    });
+  });
+
+  test("한 투어에서만 부른 곡 — 발매 후 투어가 2개 이상인 곡만(신곡 제외)", () => {
+    const rows = record(sections, "setlist-one-tour").rows;
+    expect(rows.map((row) => [row.key, row.cells[0]])).toEqual([["b", "1/3"]]);
+    expect(rows[0].cells[1]).toEqual({
+      date: "2020.01.01",
+      label: "투어T1",
+      href: "/zutopia/lives/t1",
+    });
+    expect(rows[0].cells[2]).toBe("1회");
+  });
+});
+
+describe("도도부현", () => {
+  const summary = buildStatSummary({
+    units: [
+      unit("p1", "2020-01-01", ["a"], {
+        country: "일본",
+        regionOriginal: "東京",
+      }),
+      unit("p2", "2020-02-01", ["a"], {
+        country: "일본",
+        regionOriginal: "東京",
+      }),
+      unit("p3", "2020-03-01", ["a"], {
+        country: "일본",
+        regionOriginal: "北海道",
+      }),
+      unit("p4", "2020-04-01", ["a"], { country: "한국", city: "서울" }),
+      unit("p5", "2020-05-01", [], {
+        country: "일본",
+        regionOriginal: "大阪",
+        venue: "online",
+      }),
+    ],
+    songs: [song("a", "2019-01-01")],
+  });
+
+  test("공연한 현 수와 아직 안 간 현(북쪽부터)", () => {
+    const item = summary.items.find((entry) => entry.id === "prefectures")!;
+    expect(item.label).toBe("공연한 일본 도도부현");
+    expect(item.value).toBe("2곳");
+    expect(item.ratio).toBeCloseTo(2 / 47);
+    expect(item.note).toBe("전체 47곳 중");
+    // 아직 안 간 곳은 지명 하나하나를 따로(화면에서 강조).
+    expect(item.list?.label).toBe("아직 미방문");
+    expect(item.list?.items).toHaveLength(45);
+    expect(item.list?.items.slice(0, 3)).toEqual([
+      "아오모리",
+      "이와테",
+      "미야기",
+    ]);
+  });
+
+  test("세트리스트 빈 공연 링크는 세트리스트 확보 칸에만", () => {
+    expect(
+      summary.items.filter((entry) => entry.gapLinks).map((entry) => entry.id),
+    ).toEqual(["setlists"]);
   });
 });
