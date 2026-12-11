@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { HomeIcon } from "@/components/icons/HomeIcon";
 import { NAV_BUTTON_CLASS } from "@/components/button-styles";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedHref } from "@/i18n/locales";
 
 interface HomeLinkProps {
   label?: string;
@@ -18,14 +22,17 @@ interface HomeLinkProps {
 const BASE_CLASS = NAV_BUTTON_CLASS;
 
 export function HomeLink({
-  label = "홈으로",
+  label,
   showLabel = true,
   className,
   iconClassName,
 }: HomeLinkProps) {
+  // 메인은 언어판이 있어서 지금 언어의 메인으로. 이름 기본값은 사전 "메인으로".
+  const { lang, t } = useI18n();
+  label ??= t.common.home;
   return (
     <Link
-      href="/"
+      href={localizedHref("/", lang)}
       aria-label={label}
       className={cn(
         BASE_CLASS,

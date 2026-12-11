@@ -995,14 +995,27 @@ src/
 - 한국어는 접두어 없는 지금 주소, 일본어·영어는 `/ja`·`/en`(`app/[lang]` — 값은 `ja`·`en`만, `dynamicParams = false`).
   두 루트 레이아웃(`(pages)/layout.tsx`, `[lang]/layout.tsx`)은 공통 셸 `app/site-shell.tsx`를 같이 쓰고 언어만 다르다
   (`<html lang>`, `I18nProvider`). 언어를 오가면 루트 레이아웃이 달라 전체 새로고침.
-- 일본어·영어판이 있는 페이지는 `src/i18n/locales.ts`의 `LOCALIZED_PATHS` 한 곳(지금은 `/zutopia/attendance`). 메뉴 링크는
-  `localizedHref`를 거쳐 그 언어판이 있는 곳만 그 언어로, 나머지는 한국어 페이지로 간다. 셸(머리·메뉴)의 경로 비교는
-  `useSitePath()`(접두어를 뗀 경로)로.
+- 일본어·영어판이 있는 페이지는 `src/i18n/locales.ts`의 `LOCALIZED_PATHS`(정확한 경로 — 메인 `/`)와 `LOCALIZED_PREFIXES`
+  (그 아래 전부 — `/zutopia`) 두 곳. 메뉴 링크는 `localizedHref`를 거쳐 그 언어판이 있는 곳만 그 언어로, 나머지(가이드·슬램·
+  공연 정보·출처)는 한국어 페이지로 간다. 셸(머리·메뉴·바닥글)의 경로 비교는 `useSitePath()`·`stripLangPrefix`(접두어를 뗀 경로)로
+  — 메인 여부도 `"/"`와 바로 비교하지 않는다(`/ja`도 메인).
+- **ZUTOPIA 아래 새 페이지는 언어판을 함께 만든다** — `/zutopia` 아래는 전부 언어판이 있다고 보고 링크를 `/ja/zutopia/…`로
+  보내서, 한국어 페이지만 만들면 일본어·영어 화면의 링크가 없는 주소가 된다. `app/[lang]/zutopia/…`에 같은 컴포넌트를
+  `lang`만 달리 둔다(JSON 경로도 `statsJsonPath(lang)`처럼 언어별).
 - 문구는 `src/i18n/dictionaries/{ko,ja,en}.ts` — 한국어가 기준 타입(`Dictionary`), 일본어·영어는 같은 키를 다 채워야 타입 검사가
-  통과한다(빈 값·한글은 `dictionaries.test.ts`가 잡음). 숫자·이름이 끼는 문구는 함수. 서버 컴포넌트는 `getDictionary(lang)`,
-  클라이언트는 `useI18n()`. 순수 모듈은 한국어 문구 대신 종류(예: `ImportSource`, `InAppBrowser`)를 돌려주고 화면이 사전으로 바꾼다.
+  통과한다(빈 값·한글은 `dictionaries.test.ts`가 잡음). 영역별 문구는 묶음 폴더 `dictionaries/<묶음>/{ko,ja,en}.ts`(`home`·
+  `zutopia`·`songDb`·`lives`·`stats`·`timeline`·`quiz`·`pages`)로 나눠 세 사전에 끼운다. 숫자·이름이 끼는 문구는 함수. 서버
+  컴포넌트는 `getDictionary(lang)`(페이지에서 `lang` prop으로 내려받음), 클라이언트는 `useI18n()`. 순수 모듈은 한국어 문구 대신
+  종류(예: `ImportSource`, `InAppBrowser`)를 돌려주거나, 계산 함수가 `lang = "ko"`(또는 사전 일부) 기본값 인자를 받아 한국어
+  결과가 그대로 유지되게 한다. 날짜 꼴은 `src/i18n/format.ts`(`formatLongDate`·`formatMonthDayWithWeekday`·`formatPeriod` 등).
 - 데이터 이름은 번역하지 않고 고른다: 곡 제목은 `setlistTitles(titles, lang)`(일본어 원제 / 영어 제목), 공연명 `unitTitle`(일본어
-  원래 이름, 영어 `title_en`), 지역 `unitPlace`(일본어·영어는 원문 `regionOriginal`), 요일은 사전.
+  원래 이름, 영어 `title_en`), 지역 `unitPlace`(일본어·영어는 원문 `regionOriginal`), 요일은 사전. DB에 원어가 없는 한글 값은
+  코드의 대응표로: 나라·괄호 없는 도시·공연장은 `features/zutopia/place-names.ts`, 편곡자·MV 감독·협업 문구는
+  `people-names.ts`(표에 없는 값은 원래 값 그대로 — 새 이름이 생기면 표에 더한다), 도도부현은 `stats/prefectures.ts`.
+  메인의 다음 일정·투어 공연표는 데이터 파일에 일본어·영어 값을 같이 둔다(`data/event.ts`의 `i18n`·`eventText`,
+  `data/tour-performances.ts`의 `venueOriginal`·`prefOriginal`(공식 투어 페이지 표기) — 날짜 문구는 날짜에서 만든다).
+- 긴 자유 글(세트리스트 버전 메모 중 한국어 문장 등)은 한국어 그대로 둔다. 메인 공연 안내의 티켓 접수·굿즈 판매 일정은
+  `/info`(한국어 페이지)의 한국어 안내라 일본어·영어 메인에선 빼고 공연 날짜·장소·시간표만 보여준다.
 - 팬 용어: 성불 → `成仏` / `Heard live`, 성불 대기 → `成仏待ち` / `Not yet heard`(영수증 라벨과 맞춤).
 - 자동 이동: 한국어 셸이 body 맨 앞에 넣는 인라인 스크립트(`lang-redirect-script.ts`, 그리기 전에 돌아 한국어가 번쩍이지 않음).
   번역된 페이지에서만, 언어 고르기로 기억한 값(localStorage `ztmy-sounds:lang`)이 우선이고 없으면 브라우저 언어 —
@@ -1011,10 +1024,13 @@ src/
 - 언어 고르기(`LangSwitcher`)는 그 페이지의 다른 언어판이 있을 때만 위쪽 메뉴에(PC는 이름, 모바일은 KO·JA·EN 코드).
 - 참전 기록 이미지·공유 문구·공유 링크의 주소는 이미지 언어가 아니라 **페이지 언어**(`attendancePageUrl`) — 한국어 페이지에서
   만든 EN 영수증은 한국어 주소. 영수증 기본 언어는 일본어·영어 페이지면 그 언어, 한국어 페이지면 EN(`defaultReceiptLang`).
-- 번역 범위(참전 기록 폴더 + 셸 파일)에 한글 문구가 남으면 `src/i18n/no-hangul-in-scope.test.ts`가 실패한다. 한글이 있어야 하는
-  파일(한국어 영수증 라벨 등)은 그 테스트의 예외 목록에 이유와 함께.
-- 새 페이지를 번역할 때: `app/[lang]/…`에 페이지(본문은 한국어 페이지와 같은 컴포넌트를 `lang`만 달리) → `LOCALIZED_PATHS`에 경로 →
-  문구를 사전으로 → 한글 검사 범위에 파일 추가. 일본어·영어판이 없는 페이지(검색 창 내용, 바닥글 등)는 아직 한국어(2단계).
+- 번역 범위(`features/home`·`features/zutopia`·`app/[lang]` 폴더 전체 + 셸·공용 컴포넌트 파일)에 한글 문구가 남으면
+  `src/i18n/no-hangul-in-scope.test.ts`가 실패한다(주석은 빼고 봄). 한글이 있어야 하는 파일(한국어 영수증 라벨, 한글 → 원어
+  대응표, 빌드 때만 나는 DB 오류 문구만 있는 `data.ts`)은 그 테스트의 예외 목록에 이유와 함께 — 화면용 글자가 남은 파일은 예외로
+  덮지 않고 사전으로 옮긴다.
+- 새 페이지를 번역할 때: `app/[lang]/…`에 페이지(본문은 한국어 페이지와 같은 컴포넌트를 `lang`만 달리) → `LOCALIZED_PATHS`·
+  `LOCALIZED_PREFIXES`에 경로 → 문구를 사전으로 → 한글 검사 범위에 파일 추가 → `sitemap.ts`의 언어판 묶음 확인. 아직 한국어뿐인
+  페이지: 응원 가이드·슬램 가이드·공연 정보·출처(곡 가사 페이지 포함).
 
 ### 활동 연혁: 위치 계산 · 확대 단계
 

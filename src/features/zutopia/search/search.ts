@@ -1,3 +1,4 @@
+import type { Lang } from "@/i18n/locales";
 import type {
   SearchAlbum,
   SearchLive,
@@ -191,4 +192,11 @@ export function findMatchRanges(
     else merged.push([...range]);
   }
   return merged;
+}
+
+/** 검색 결과의 공연 제목 — ko 한글 제목, ja 원제, en 영어 제목(없으면 원제). */
+export function searchLiveTitle(live: SearchLive, lang: Lang): string {
+  if (lang === "ja") return live.name;
+  if (lang === "en") return live.titleEn ?? live.name;
+  return live.label;
 }

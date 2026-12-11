@@ -54,14 +54,16 @@ describe("getEventCountdown", () => {
           time: "18:00",
           venue: "A",
           pref: "a",
-          datesLabel: "",
+          venueOriginal: "A",
+          prefOriginal: "広島",
         },
         {
           date: "2027-01-18",
           time: "18:30",
           venue: "B",
           pref: "b",
-          datesLabel: "",
+          venueOriginal: "B",
+          prefOriginal: "千葉",
         },
       ],
     };

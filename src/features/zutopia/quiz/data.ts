@@ -1,15 +1,19 @@
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
+
 /**
  * 퀴즈 페이지(/zutopia/quiz)의 고정 데이터 — 연습 난이도와 갤러리 모의고사 목록.
  * DB가 아니라 코드에 두는 건 자주 바뀌지 않는 짧은 목록이라서다.
  */
 
-/** 연습하기 난이도 — 쉬운 것부터 순서대로(1~4단계). */
-export const QUIZ_LEVELS = [
-  { id: "baby", label: "즛응애" },
-  { id: "newbie", label: "즛뉴비" },
-  { id: "youth", label: "즛청년" },
-  { id: "elder", label: "즛할배" },
-] as const;
+/** 연습하기 난이도 — 쉬운 것부터 순서대로(1~4단계). 이름은 사전 quiz.levels. */
+export const QUIZ_LEVEL_IDS = ["baby", "newbie", "youth", "elder"] as const;
+
+/** 난이도와 그 언어 이름. */
+export function quizLevels(lang: Lang) {
+  const names = getDictionary(lang).quiz.levels;
+  return QUIZ_LEVEL_IDS.map((id) => ({ id, label: names[id] }));
+}
 
 export interface MockExam {
   round: number;

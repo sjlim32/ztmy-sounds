@@ -1,3 +1,5 @@
+import { localizedHref, type Lang } from "@/i18n/locales";
+
 /**
  * 통계 페이지(/zutopia/stats)의 기록 — 빌드 때 서버(data.ts)가 compute.ts로
  * 다 계산해서, 화면(StatsView)에는 글자로 정리된 줄만 내려준다.
@@ -80,6 +82,16 @@ export interface StatSummaryItem {
   ratio?: number;
 }
 
+/** 전체 순위표 파일 — 페이지 언어판(/ja/zutopia/stats.json 등). */
+export function statsJsonPath(lang: Lang): string {
+  return localizedHref("/zutopia/stats.json", lang);
+}
+
+/** "내 기록"용 파일 — 페이지 언어판(/ja/zutopia/stats-me.json 등). */
+export function statsMeJsonPath(lang: Lang): string {
+  return localizedHref("/zutopia/stats-me.json", lang);
+}
+
 /** 세트리스트가 아직 없는 공연 목록의 기록 id — stats.json에도 이 키로 싣는다. */
 export const MISSING_SETLIST_RECORD_ID = "data-missing-setlist";
 /** 투어 세트리스트는 있지만 그날 선택곡을 모르는 공연 목록의 기록 id */
@@ -101,6 +113,8 @@ export interface StatSong {
   slug: string;
   title: string;
   titleKo: string;
+  /** 영어 제목 — 영어 페이지 이름, 일본어 페이지 아래 줄(없으면 원제) */
+  titleEn?: string;
   /** "YYYY-MM-DD" */
   releaseDate: string;
   cover: string | null;
@@ -111,6 +125,7 @@ export interface StatAlbum {
   slug: string;
   title: string;
   titleKo: string;
+  titleEn?: string;
   cover: string | null;
   /** 수록곡(원곡 id, StatSong에 있는 곡만, 중복 없음) */
   songIds: string[];
@@ -121,6 +136,7 @@ export interface StatTour {
   slug: string;
   title: string;
   titleKo: string;
+  titleEn?: string;
   startDate: string;
   endDate: string | null;
   poster: string | null;

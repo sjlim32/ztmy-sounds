@@ -4,9 +4,11 @@ import { useCallback, useState } from "react";
 import { ThumbImage } from "@/components/ThumbImage";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { ALBUM_TYPE_SHORT_LABEL } from "@/features/zutopia/song-db/labels";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { Dictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
+import { setlistTitles } from "@/features/zutopia/song-db/song-title";
 import { groupAlbums } from "@/features/zutopia/song-db/song-album-grouping";
-import { DIRECTION_OPTIONS } from "@/features/zutopia/song-db/sort";
 import { AlbumDetailPanel } from "@/features/zutopia/song-db/components/AlbumDetailPanel";
 import { SongDbDrawer } from "@/features/zutopia/song-db/components/SongDbDrawer";
 import {
@@ -31,23 +33,28 @@ type AlbumCoverVersion = "regular" | "first-press";
 const SHELF_TILT = ["-rotate-2", "rotate-1", "-rotate-1"];
 const SHELF_LEAN = ["translate-y-0", "-translate-y-1.5", "translate-y-1"];
 
-const COVER_VERSION_OPTIONS: { value: AlbumCoverVersion; label: string }[] = [
-  { value: "regular", label: "통상반" },
-  { value: "first-press", label: "초회반" },
-];
+const COVER_VERSIONS: AlbumCoverVersion[] = ["regular", "first-press"];
+const SORT_VALUES: AlbumGroupBy[] = ["type", "year"];
 
-const SORT_OPTIONS: { value: AlbumGroupBy; label: string }[] = [
-  { value: "type", label: "타입" },
-  { value: "year", label: "발매일" },
-];
-
-function getAlbumHoverParts(album: AlbumWithSongs): {
+/** 앨범 표지 툴팁 — 위 "정규 1집", 아래 제목(ko 한국어, ja 원제, en 영어). */
+function getAlbumHoverParts(
+  album: AlbumWithSongs,
+  lang: Lang,
+  t: Dictionary,
+): {
   prefix: string;
   title: string;
-  title_ko: string;
+  displayTitle: string;
 } {
-  const prefix = `${ALBUM_TYPE_SHORT_LABEL[album.album_type]} ${album.album_number}집`;
-  return { prefix, title: album.title, title_ko: album.title_ko };
+  const prefix = t.songDb.albumOrdinal(
+    t.zutopia.albumTypeShort[album.album_type],
+    album.album_number,
+  );
+  const displayTitle = setlistTitles(
+    { title: album.title, titleKo: album.title_ko, titleEn: album.title_en },
+    lang,
+  ).primary;
+  return { prefix, title: album.title, displayTitle };
 }
 
 function getAlbumCoverSrc(
@@ -61,6 +68,8 @@ function getAlbumCoverSrc(
 }
 
 export function AlbumListView({ albums }: AlbumListViewProps) {
+  const { lang, t } = useI18n();
+  const text = t.songDb;
   const [groupBy, setGroupBy] = useState<AlbumGroupBy>("type");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [coverVersion, setCoverVersion] =
@@ -103,10 +112,8 @@ export function AlbumListView({ albums }: AlbumListViewProps) {
     if (galleryIndex !== 0) setGalleryIndex(0);
   }
 
-  const groups = groupAlbums(albums, groupBy, sortDirection);
-  const directionLabel =
-    DIRECTION_OPTIONS.find((option) => option.value === sortDirection)?.label ??
-    "";
+  const groups = groupAlbums(albums, groupBy, sortDirection, lang);
+  const directionLabel = text.direction[sortDirection];
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,9 +122,12 @@ export function AlbumListView({ albums }: AlbumListViewProps) {
         controls={
           <>
             <ToolbarSelect
-              label="묶기"
+              label={text.albumList.groupBy}
               value={groupBy}
-              options={SORT_OPTIONS}
+              options={SORT_VALUES.map((value) => ({
+                value,
+                label: text.albumList.sort[value],
+              }))}
               onChange={setGroupBy}
             />
             <button
@@ -125,25 +135,28 @@ export function AlbumListView({ albums }: AlbumListViewProps) {
               onClick={() =>
                 setSortDirection(sortDirection === "asc" ? "desc" : "asc")
               }
-              aria-label={`순서: ${directionLabel} (누르면 바뀜)`}
+              aria-label={text.directionAria(directionLabel)}
               className={FILTER_CHIP_CLASS}
             >
               {sortDirection === "asc" ? "↑" : "↓"} {directionLabel}
             </button>
             <ToolbarSelect
-              label="커버"
+              label={text.albumList.cover}
               value={coverVersion}
-              options={COVER_VERSION_OPTIONS}
+              options={COVER_VERSIONS.map((value) => ({
+                value,
+                label: text.albumList.covers[value],
+              }))}
               onChange={setCoverVersion}
             />
           </>
         }
-        summary={`${albums.length}장`}
+        summary={text.albumCount(albums.length)}
       />
 
       {albums.length === 0 ? (
         <p className={cn("text-base text-white/50", "tablet:text-lg")}>
-          아직 등록된 앨범이 없습니다.
+          {text.albumList.empty}
         </p>
       ) : (
         // 정렬·커버를 바꾸면 key가 바뀌어 새 결과가 살짝 올라오며 나타난다.
@@ -174,7 +187,11 @@ export function AlbumListView({ albums }: AlbumListViewProps) {
               >
                 {group.albums.map((album, index) => {
                   const isSelected = selected?.slug === album.slug;
-                  const { prefix, title, title_ko } = getAlbumHoverParts(album);
+                  const { prefix, title, displayTitle } = getAlbumHoverParts(
+                    album,
+                    lang,
+                    t,
+                  );
                   const coverSrc = getAlbumCoverSrc(album, showBookCover);
                   return (
                     <button
@@ -253,7 +270,7 @@ export function AlbumListView({ albums }: AlbumListViewProps) {
                         )}
                       >
                         <span className="text-white/60">{prefix}</span>
-                        <span>{title_ko}</span>
+                        <span>{displayTitle}</span>
                       </span>
                     </button>
                   );
@@ -267,7 +284,7 @@ export function AlbumListView({ albums }: AlbumListViewProps) {
       <SongDbDrawer
         selected={selected}
         onClose={closeDrawer}
-        ariaLabel={selected ? `${selected.title} 상세 정보` : undefined}
+        ariaLabel={selected ? text.detailsOf(selected.title) : undefined}
         contentKey={(album) => album.slug}
         renderContent={(album) => (
           <AlbumDetailPanel

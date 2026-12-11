@@ -1,3 +1,5 @@
+import type { Lang } from "@/i18n/locales";
+import { displayCity } from "@/features/zutopia/lives/region";
 import { addDays } from "@/lib/ymd";
 import { countTourShows } from "@/features/zutopia/lives/tour-shows";
 
@@ -77,10 +79,12 @@ export function versionEndsOn(
 export function versionSpan(
   dates: readonly {
     city: string;
+    cityOriginal?: string | null;
     startDate: string;
     endDate: string | null;
     canceled?: boolean;
   }[],
+  lang: Lang = "ko",
 ): { start: string; end: string; cities: string[]; shows: number } | null {
   const held = dates
     .filter((date) => !date.canceled)
@@ -90,7 +94,11 @@ export function versionSpan(
   return {
     start: held[0].startDate,
     end: last.endDate ?? last.startDate,
-    cities: [...new Set(held.map((date) => date.city))],
+    cities: [
+      ...new Set(
+        held.map((date) => displayCity(date.city, date.cityOriginal, lang)),
+      ),
+    ],
     shows: countTourShows(held),
   };
 }

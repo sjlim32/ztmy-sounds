@@ -1,7 +1,10 @@
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import type { Lang } from "@/i18n/locales";
-import { getDictionary } from "@/i18n/dictionaries";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
+import {
+  formatDayShow,
+  localizeShowLabel,
+} from "@/features/zutopia/lives/shows";
+import { displayCity } from "@/features/zutopia/lives/region";
 
 /**
  * 공연일 이름 — 한국어는 한국어 제목(없으면 원래 이름), 일본어는 원래 이름, 영어는 영어
@@ -13,9 +16,14 @@ export function unitTitle(unit: LiveUnit, lang: Lang): string {
   return unit.titleKo ?? unit.title;
 }
 
-/** 공연 지역 — 한국어는 한글 도시명, 일본어·영어는 원문(大阪 등, 없으면 한글 도시명). */
+/**
+ * 공연 지역 — 한국어는 한글 도시명, 일본어·영어는 원문(大阪 등). 원문이 없는 한국·해외
+ * 도시(서울 등)는 지명 대응표(placeName), 표에도 없으면 한글 도시명. 온라인 공연은 그
+ * 언어의 "온라인 라이브"(displayCity).
+ */
 export function unitPlace(unit: LiveUnit, lang: Lang): string {
-  return lang === "ko" ? unit.city : (unit.regionOriginal ?? unit.city);
+  if (lang === "ko") return unit.city;
+  return displayCity(unit.city, unit.regionOriginal, lang);
 }
 
 /**
@@ -27,14 +35,7 @@ export function unitDetail(
   lang: Lang,
   separator = " ",
 ): string {
-  // lives/shows.ts가 이름 없는 회차에 붙인 한국어 "N회차"(한국어 사전과 같은 꼴)인지
-  const number = Number(unit.showLabel?.match(/^\d+/)?.[0]);
-  const generated =
-    number > 0 &&
-    unit.showLabel === getDictionary("ko").attendance.showNumber(number);
-  const showLabel = generated
-    ? getDictionary(lang).attendance.showNumber(number)
-    : unit.showLabel;
+  const showLabel = localizeShowLabel(unit.showLabel, lang);
   return [unitPlace(unit, lang), formatDayShow(unit.dayNumber, showLabel)]
     .filter(Boolean)
     .join(separator);

@@ -22,9 +22,45 @@ const SHELL_FILES = [
   "src/features/zutopia/components/ZutopiaHeaderNav.tsx",
   "src/features/zutopia/search/components/ZutopiaSearchButton.tsx",
   "src/lib/in-app-browser.ts",
+  // 2단계: 메인(/ja·/en)과 즛토피아 화면이 그리는 공용 컴포넌트
+  "src/components/Footer.tsx",
+  "src/components/OfficialLinks.tsx",
+  "src/components/InstallButton.tsx",
+  "src/components/ShareButton.tsx",
+  "src/components/ZoomableImage.tsx",
+  "src/components/ZoomableImageGroup.tsx",
+  "src/components/HomeLink.tsx",
+  "src/components/BackLink.tsx",
+];
+
+/** 2단계(메인 + 즛토피아 전체) — 폴더째 검사. 한글이 있어야 하는 파일은 EXCEPTIONS. */
+const TRANSLATED_DIRS = [
+  "src/features/home",
+  "src/features/zutopia",
+  "src/app/[lang]",
 ];
 
 const EXCEPTIONS: Record<string, string> = {
+  "src/features/zutopia/live-history/data.ts":
+    "빌드 때만 나는 오류 문구(화면에 안 나옴)",
+  "src/features/zutopia/search/data.ts":
+    "빌드 때만 나는 오류 문구(화면에 안 나옴)",
+  "src/features/zutopia/people-names.ts":
+    "데이터의 한글 사람 이름·협업 문구 → 원어 대응표의 키",
+  "src/features/zutopia/place-names.ts":
+    "데이터의 한글 나라·도시·공연장 이름 → 일본어·영어 대응표의 키(와 한글 찾는 정규식)",
+  "src/features/zutopia/song-db/data.ts":
+    "빌드 때만 나는 오류 문구(화면에 안 나옴)",
+  "src/features/zutopia/lives/data.ts":
+    "빌드 때만 나는 오류 문구(화면에 안 나옴)",
+  "src/features/zutopia/quiz/data.ts":
+    "모의고사 출제자 닉네임(사람 이름 — 번역하지 않음)",
+  "src/features/zutopia/stats/data.ts":
+    "빌드 때만 나는 오류 문구(화면에 안 나옴)",
+  "src/features/zutopia/stats/prefectures.ts":
+    "도도부현 이름의 언어별 대응표(한국어 칸)",
+  "src/features/zutopia/lives/json-ld.ts":
+    "데이터의 한글 나라 이름 → ISO 나라 코드 대응표의 키",
   "src/features/zutopia/attendance/share/receipt/receipt-labels.ts":
     "한국어 영수증 항목 이름(영수증 언어 토글의 한국어)",
   "src/features/zutopia/attendance/share/receipt/receipt-regions.ts":
@@ -66,7 +102,7 @@ describe("번역 범위에 한글 문구가 없다", () => {
   test("no-hangul-in-translated-scope", () => {
     const files = [
       ...SHELL_FILES,
-      ...sourceFiles("src/features/zutopia/attendance"),
+      ...TRANSLATED_DIRS.flatMap(sourceFiles),
     ].filter((path) => !(path in EXCEPTIONS));
     const found = files.flatMap((path) =>
       hangulLines(readFileSync(join(ROOT, path), "utf8")).map(

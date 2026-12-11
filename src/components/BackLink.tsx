@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { NAV_BUTTON_CLASS } from "@/components/button-styles";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface BackLinkProps {
   // 지정하면 그 경로로 고정 이동(Link) — 예: 가이드 상세의 뒤로가기는
@@ -32,12 +33,14 @@ const BASE_CLASS = cn("group", NAV_BUTTON_CLASS);
  */
 export function BackLink({
   href,
-  label = "뒤로가기",
+  label,
   showLabel = true,
   className,
   iconClassName,
   onClick,
 }: BackLinkProps) {
+  const { t } = useI18n();
+  label ??= t.common.backShort;
   const router = useRouter();
   const icon = (
     <ChevronLeftIcon

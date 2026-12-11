@@ -92,7 +92,7 @@ export function SiteHeader() {
       >
         <div className="flex shrink-0 items-center gap-4">
           <Link
-            href="/"
+            href={localizedHref("/", lang)}
             aria-label={t.common.home}
             className={cn("rounded-control shrink-0", FOCUS_RING)}
           >

@@ -135,6 +135,26 @@ describe("viewLabel", () => {
   });
 });
 
+describe("viewLabel 언어별", () => {
+  test("timeline-labels-by-lang", () => {
+    expect(
+      viewLabel("month", "2026-03-18", "2026-01-01", "2026-06-01", "ja"),
+    ).toBe("2026年3月");
+    expect(
+      viewLabel("month", "2026-03-18", "2026-01-01", "2026-06-01", "en"),
+    ).toBe("March 2026");
+    expect(
+      viewLabel("week", "2026-03-18", "2026-03-01", "2026-04-01", "en"),
+    ).toBe("Mar 16 – 22, 2026");
+    expect(
+      viewLabel("week", "2026-03-31", "2026-03-01", "2026-04-20", "en"),
+    ).toBe("Mar 30 – Apr 5, 2026");
+    expect(
+      viewLabel("week", "2025-12-31", "2025-12-01", "2026-01-20", "ja"),
+    ).toBe("2025年12月29日 – 2026年1月4日");
+  });
+});
+
 describe("clusterThumbs", () => {
   test("앨범이 있으면 앨범 커버 하나만", () => {
     const thumbs = clusterThumbs([

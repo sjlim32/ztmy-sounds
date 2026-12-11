@@ -8,11 +8,13 @@ import { useMounted } from "@/lib/use-mounted";
 import { LIST_ITEM_CLASS, NAV_BUTTON_CLASS } from "@/components/button-styles";
 import { PlayIcon } from "@/components/icons/PlayIcon";
 import { ThumbImage } from "@/components/ThumbImage";
+import { useI18n } from "@/i18n/I18nProvider";
 
 export interface PracticeSong {
   id: string;
   title: string;
-  jpTitle: string;
+  /** 제목 아래 원제 — 일본어·영어는 title이 이미 원제라 null */
+  jpTitle: string | null;
   /** 곡/앨범 DB의 커버(곡 커버, 없으면 첫 앨범 커버). DB에 없는 곡이면 null. */
   cover: string | null;
   essential: boolean;
@@ -43,6 +45,8 @@ function PracticeShortcutsComponent({
   layout: "chips" | "list";
   className?: string;
 }) {
+  const { t } = useI18n();
+  const text = t.home.practice;
   const lastSongId = useLastSongId();
   const isMounted = useMounted();
   const lastSong = songs.find((song) => song.id === lastSongId);
@@ -53,7 +57,7 @@ function PracticeShortcutsComponent({
   if (layout === "list") {
     return (
       <section
-        aria-label="바로 연습하기"
+        aria-label={text.label}
         className={cn(
           "rounded-card shadow-float flex w-64 flex-col gap-1 border border-white/15 bg-black/45 p-2 backdrop-blur-md",
           // 화면 높이가 모자라면 카드가 줄어들고 카드 안 전체(묶음 제목 포함)가
@@ -68,7 +72,7 @@ function PracticeShortcutsComponent({
         세로 가운데 정렬된 오른쪽 열 전체(메뉴 포함)가 위로 밀린다. 그래서
         같은 높이의 칸을 늘 두고, 하이드레이션 전엔 비워 두고(invisible), 연 곡이
         없으면 안내 문구를 넣는다. */}
-        <GroupLabel>이어서 연습하기</GroupLabel>
+        <GroupLabel>{text.continue}</GroupLabel>
         {!isMounted ? (
           <div aria-hidden className={CONTINUE_SLOT_CLASS} />
         ) : lastSong ? (
@@ -80,11 +84,11 @@ function PracticeShortcutsComponent({
               "flex items-center px-2 text-sm leading-snug text-white/50",
             )}
           >
-            곡을 열면 여기서 바로 이어서 연습할 수 있어요
+            {text.continueEmpty}
           </p>
         )}
         <div aria-hidden className="mx-2 my-1 h-px bg-white/10" />
-        <GroupLabel>필수 숙지 곡</GroupLabel>
+        <GroupLabel>{text.essential}</GroupLabel>
         <ul className="flex flex-col">
           {essentialSongs.map((song) => (
             <li key={song.id}>
@@ -119,7 +123,7 @@ function PracticeShortcutsComponent({
               )}
             >
               <PlayIcon className="text-ztmy-magenta h-3 w-3" />
-              <span className="text-white/60">이어서</span>
+              <span className="text-white/60">{text.continueChip}</span>
               {lastSong.title}
             </Link>
           </li>
@@ -131,7 +135,7 @@ function PracticeShortcutsComponent({
         role="none"
         className="drop-shadow-legible mr-0.5 shrink-0 text-sm font-medium text-white/70"
       >
-        필수 숙지
+        {text.essentialChip}
       </li>
       {essentialSongs.map((song) => (
         <li key={song.id} className="shrink-0">
@@ -190,9 +194,11 @@ function CoverRow({
         <span className="truncate text-sm font-semibold text-white">
           {song.title}
         </span>
-        <span className="font-mkpop truncate text-xs text-white/55">
-          {song.jpTitle}
-        </span>
+        {song.jpTitle && (
+          <span className="font-mkpop truncate text-xs text-white/55">
+            {song.jpTitle}
+          </span>
+        )}
       </span>
     </Link>
   );

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  displayCity,
   displayVenue,
   extractKoreanCity,
   isOnlineText,
@@ -34,5 +35,15 @@ describe("온라인 공연 표기", () => {
       original: "幕張メッセ国際展示場 (1~11ホール)",
     });
     expect(isOnlineText(null)).toBe(false);
+  });
+});
+
+describe("displayCity", () => {
+  test("display-city-by-lang", () => {
+    expect(displayCity("오사카", "大阪", "ko")).toBe("오사카");
+    expect(displayCity("오사카", "大阪", "ja")).toBe("大阪");
+    expect(displayCity("서울", null, "en")).toBe("Seoul");
+    expect(displayCity(ONLINE_LABEL, null, "en")).toBe("Online live");
+    expect(displayCity(ONLINE_LABEL, null, "ko")).toBe("온라인 라이브");
   });
 });

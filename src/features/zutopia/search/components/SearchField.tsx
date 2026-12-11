@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { useEffect } from "react";
 import type { KeyboardEvent, Ref } from "react";
 import { cn } from "@/lib/utils";
@@ -7,8 +8,6 @@ import { hasOpenModal } from "@/lib/open-modal";
 import { GHOST_ICON_BUTTON_CLASS } from "@/components/button-styles";
 import { CloseIcon } from "@/components/icons/CloseIcon";
 import { SearchIcon } from "@/components/icons/SearchIcon";
-
-const SEARCH_PLACEHOLDER = "곡·별명·앨범·공연 이름으로 검색";
 
 /**
  * 즛토피아 통합 검색창 — 첫 화면(ZutopiaSearch)과 헤더 검색 창
@@ -33,6 +32,7 @@ export function SearchField({
   inputRef?: Ref<HTMLInputElement>;
   autoFocus?: boolean;
 }) {
+  const t = useI18n().t.zutopia;
   return (
     <div className="group relative">
       <SearchIcon className="group-focus-within:text-ztmy-magenta pointer-events-none absolute top-1/2 left-4 z-10 size-6 -translate-y-1/2 text-white/60 transition-colors" />
@@ -62,8 +62,8 @@ export function SearchField({
           }
         }}
         enterKeyHint="search"
-        aria-label="곡·앨범·공연 검색"
-        placeholder={SEARCH_PLACEHOLDER}
+        aria-label={t.search.fieldLabel}
+        placeholder={t.search.placeholder}
         className={cn(
           // 모바일 Safari는 16px 미만 입력란에 포커스하면 화면을 확대해서 text-base 이상.
           "tablet:text-lg rounded-control shadow-card h-14 w-full border-2 border-white/15 bg-black/60 pr-14 pl-13 text-base text-white backdrop-blur-md transition-colors placeholder:text-white/45 hover:border-white/30",
@@ -76,7 +76,7 @@ export function SearchField({
         <button
           type="button"
           onClick={onClear}
-          aria-label="검색어 지우기"
+          aria-label={t.search.clear}
           className={cn(
             GHOST_ICON_BUTTON_CLASS,
             "absolute top-1/2 right-3 size-9 -translate-y-1/2",

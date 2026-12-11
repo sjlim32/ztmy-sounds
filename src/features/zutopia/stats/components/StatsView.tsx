@@ -19,6 +19,8 @@ import { getFeedbackUrl } from "@/lib/feedback";
 import { type SortFilterOption } from "@/features/zutopia/components/SortFilterBar";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { Lang } from "@/i18n/locales";
 import {
   cellSortKey,
   DEFAULT_SORT,
@@ -31,6 +33,7 @@ import {
 import {
   MISSING_SELECTED_RECORD_ID,
   MISSING_SETLIST_RECORD_ID,
+  statsJsonPath,
   type StatCell,
   type StatRecord,
   type StatRow,
@@ -46,18 +49,22 @@ const RUNNER_UP_COUNT = 4;
 
 // 전체 순위표 — 빌드 때 만든 /zutopia/stats.json을 처음 열 때 한 번 받는다
 // (페이지엔 기록마다 앞 5줄만 실려 있다). 실패하면 다음에 다시 받는다.
-let tablesPromise: Promise<Record<string, StatRow[]>> | null = null;
-function loadTables() {
-  tablesPromise ??= fetch("/zutopia/stats.json")
+// 언어마다 따로(/ja/zutopia/stats.json 등) — 언어를 바꿔 다른 페이지로 가도 섞이지 않게.
+const tablesPromises = new Map<Lang, Promise<Record<string, StatRow[]>>>();
+function loadTables(lang: Lang) {
+  const cached = tablesPromises.get(lang);
+  if (cached) return cached;
+  const promise = fetch(statsJsonPath(lang))
     .then((response) => {
       if (!response.ok) throw new Error(String(response.status));
       return response.json() as Promise<Record<string, StatRow[]>>;
     })
     .catch((error: unknown) => {
-      tablesPromise = null;
+      tablesPromises.delete(lang);
       throw error;
     });
-  return tablesPromise;
+  tablesPromises.set(lang, promise);
+  return promise;
 }
 
 /**
@@ -76,6 +83,8 @@ export function StatsView({
   sections: StatSection[];
   summary: StatSummary;
 }) {
+  const { t } = useI18n();
+  const text = t.stats.view;
   const [filter, setFilter] = useState<SectionFilter>("all");
   const [shown, setShown] = useState<StatRecord | null>(null);
   const [open, setOpen] = useState(false);
@@ -84,7 +93,7 @@ export function StatsView({
     0,
   );
   const options: SortFilterOption<SectionFilter>[] = [
-    { value: "all", label: "전체", count: recordCount },
+    { value: "all", label: text.all, count: recordCount },
     ...sections.map((section) => ({
       value: section.id,
       label: section.title,
@@ -169,7 +178,7 @@ export function StatsView({
       {/* 구역 고르기 — 카드 대신 밑줄 탭(투어 상세 판 탭과 같은 모양), 탭 옆 기록 수 */}
       <div
         role="group"
-        aria-label="통계 구역 고르기"
+        aria-label={text.sectionGroup}
         className="drop-shadow-legible-sm flex scrollbar-none gap-x-5 overflow-x-auto border-b border-white/15"
       >
         {options.map((option) => {
@@ -203,7 +212,7 @@ export function StatsView({
           <section key={section.id} className="flex flex-col gap-3">
             <SectionHeader
               title={<h2>{section.title}</h2>}
-              meta={`${section.records.length}개`}
+              meta={text.count(section.records.length)}
             />
             {/* 기록마다 카드 — 같은 줄의 카드는 높이가 같고(격자 기본), 줄마다 높이를 억지로
                 맞추지 않는다(카드 안 빈 자리 없음). */}
@@ -236,22 +245,22 @@ export function StatsView({
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {shown?.id === MISSING_SETLIST_RECORD_ID && (
             <a
-              href={getFeedbackUrl({ title: "세트리스트 제보" })}
+              href={getFeedbackUrl({ title: text.feedbackSetlist })}
               target="_blank"
               rel="noopener noreferrer"
               className={LINK_BUTTON_CLASS}
             >
-              세트리스트 제보하기
+              {text.reportSetlist}
             </a>
           )}
           {shown?.id === MISSING_SELECTED_RECORD_ID && (
             <a
-              href={getFeedbackUrl({ title: "선택곡 제보" })}
+              href={getFeedbackUrl({ title: text.feedbackSelected })}
               target="_blank"
               rel="noopener noreferrer"
               className={LINK_BUTTON_CLASS}
             >
-              선택곡 제보하기
+              {text.reportSelected}
             </a>
           )}
           {/* 이 기록 주소(#기록id) 공유 — 복사 안내는 버튼 아래로(창 위쪽에서 잘리지 않게) */}
@@ -282,9 +291,10 @@ function SummaryRow({
   summary: StatSummary;
   onOpenRecord: (record: StatRecord) => void;
 }) {
+  const text = useI18n().t.stats.view;
   const gaps = [
-    { record: summary.missing, label: "세트리스트를 모르는 공연" },
-    { record: summary.selectedMissing, label: "선택곡 제보 필요" },
+    { record: summary.missing, label: text.gapSetlist },
+    { record: summary.selectedMissing, label: text.gapSelected },
   ].filter((gap) => gap.record.total > 0);
   return (
     // 숫자마다 카드 대신 카드 한 장에 칸 — 칸 사이 가는 선(기록 격자와 같은 방법).
@@ -355,7 +365,7 @@ function SummaryRow({
                       FOCUS_RING,
                     )}
                   >
-                    {label} {record.total}회
+                    {text.gapCount(label, record.total)}
                   </button>
                 ))}
               </div>
@@ -380,10 +390,13 @@ function RecordCard({
   record: StatRecord;
   onOpen: () => void;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.stats.view;
   const [leader, ...rest] = record.rows;
   const coLeaders = record.leaderCount;
   const runnersUp = rest.slice(0, RUNNER_UP_COUNT);
-  const scale = record.bars === false ? null : runnerUpScale(leader, runnersUp);
+  const scale =
+    record.bars === false ? null : runnerUpScale(leader, runnersUp, lang);
 
   return (
     <article
@@ -419,7 +432,7 @@ function RecordCard({
                   <p className="truncate text-sm text-white/55">
                     {coLeaders > 1 && (
                       <span className="text-ztmy-pink">
-                        공동 1위 {coLeaders}
+                        {text.coLeaders(coLeaders)}
                         {leader.sub && " "}
                       </span>
                     )}
@@ -436,7 +449,7 @@ function RecordCard({
             )}
           </div>
         ) : (
-          <p className="text-sm text-white/55">아직 기록이 없어요.</p>
+          <p className="text-sm text-white/55">{text.empty}</p>
         )}
 
         {runnersUp.length > 0 && (
@@ -475,7 +488,7 @@ function RecordCard({
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
-          aria-label={`${record.title} 전체 순위 보기 (${record.total}개)`}
+          aria-label={text.openFullLabel(record.title, record.total)}
           className={cn(
             "mt-auto flex w-full items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-left text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white",
             "tablet:px-5",
@@ -483,9 +496,9 @@ function RecordCard({
             "focus-visible:ring-inset",
           )}
         >
-          전체 순위 보기
+          {text.openFull}
           <span className="flex items-center gap-1.5 text-white/50 tabular-nums">
-            {record.total}개
+            {text.count(record.total)}
             <ChevronLeftIcon className="size-3.5 rotate-180" />
           </span>
         </button>
@@ -497,7 +510,7 @@ function RecordCard({
             "tablet:px-5",
           )}
         >
-          순위 없음
+          {text.noRanking}
         </p>
       )}
     </article>
@@ -511,11 +524,12 @@ function RecordCard({
 function runnerUpScale(
   leader: StatRow | undefined,
   rows: StatRow[],
+  lang: Lang,
 ): number[] | null {
   if (!leader || rows.length === 0) return null;
-  const top = cellSortKey(leader.cells[0]);
+  const top = cellSortKey(leader.cells[0], lang);
   if (typeof top !== "number" || top <= 0) return null;
-  const values = rows.map((row) => cellSortKey(row.cells[0]));
+  const values = rows.map((row) => cellSortKey(row.cells[0], lang));
   if (
     !values.every(
       (value): value is number =>
@@ -574,6 +588,7 @@ function TrendBars({
   /** 무엇의 흐름인지(1위 이름) — 그래프 이름 앞에 */
   subject: string;
 }) {
+  const text = useI18n().t.stats.view;
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(1, ...trend.points.map((point) => point.value));
   if (trend.points.length < 2) return null;
@@ -592,11 +607,10 @@ function TrendBars({
     <figure className="flex flex-col gap-1.5">
       <figcaption className="flex items-baseline justify-between gap-2 text-sm">
         <span className="min-w-0 truncate text-white/55">
-          1위 {subject} · {trend.label}
+          {text.trendTitle(subject, trend.label)}
         </span>
         <span aria-hidden className="shrink-0 text-white/80 tabular-nums">
-          {focus.label}년 {focus.value.toLocaleString("ko-KR")}
-          {trend.unit}
+          {text.trendPoint(focus.label, focus.value, trend.unit)}
         </span>
       </figcaption>
       <div
@@ -609,7 +623,7 @@ function TrendBars({
             key={point.label}
             onMouseEnter={() => setActive(index)}
             onClick={() => setActive(index)}
-            title={`${point.label}년 ${point.value}${trend.unit}`}
+            title={text.trendPoint(point.label, point.value, trend.unit)}
             // 마우스 대상은 막대보다 크게(칸 전체 높이).
             className="flex h-full min-w-0 flex-1 cursor-default items-end"
           >
@@ -641,8 +655,7 @@ function TrendBars({
       <ul className="sr-only">
         {trend.points.map((point) => (
           <li key={point.label}>
-            {point.label}년 {point.value}
-            {trend.unit}
+            {text.trendPoint(point.label, point.value, trend.unit)}
           </li>
         ))}
       </ul>
@@ -676,24 +689,26 @@ function RowName({ row, className }: { row: StatRow; className?: string }) {
 
 /** 전체 순위표를 받아 그린다(받는 동안·실패 안내 포함). */
 function FullTable({ record }: { record: StatRecord }) {
+  const { lang, t } = useI18n();
+  const text = t.stats.view;
   const [rows, setRows] = useState<StatRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    loadTables().then(
+    loadTables(lang).then(
       (tables) => !cancelled && setRows(tables[record.id] ?? record.rows),
       () => !cancelled && setFailed(true),
     );
     return () => {
       cancelled = true;
     };
-  }, [record, attempt]);
+  }, [record, attempt, lang]);
 
   if (failed)
     return (
       <p role="status" className="py-10 text-center text-sm text-white/60">
-        전체 순위를 불러오지 못했어요.{" "}
+        {text.loadFailed}{" "}
         <button
           type="button"
           onClick={() => {
@@ -705,14 +720,14 @@ function FullTable({ record }: { record: StatRecord }) {
             FOCUS_RING,
           )}
         >
-          다시 시도
+          {text.retry}
         </button>
       </p>
     );
   if (!rows)
     return (
       <p role="status" className="py-10 text-center text-sm text-white/55">
-        불러오는 중…
+        {text.loading}
       </p>
     );
   return <RecordTable record={record} rows={rows} />;
@@ -759,12 +774,14 @@ function RecordTable({
   record: StatRecord;
   rows: StatRow[];
 }) {
+  const { lang, t } = useI18n();
+  const text = t.stats.view;
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
-  const shownRows = sortRows(filterRows(rows, query), sort);
+  const shownRows = sortRows(filterRows(rows, query), sort, lang);
   const headers: { column: SortColumn; label: string }[] = [
-    { column: "rank", label: "순위" },
-    { column: "name", label: "이름" },
+    { column: "rank", label: text.rank },
+    { column: "name", label: text.name },
     ...record.columns.map((label, index) => ({ column: index, label })),
   ];
 
@@ -789,8 +806,8 @@ function RecordTable({
                 setQuery("");
               }
             }}
-            aria-label={`${record.title} 순위에서 찾기`}
-            placeholder="이름으로 찾기"
+            aria-label={text.searchLabel(record.title)}
+            placeholder={text.searchPlaceholder}
             className={cn(
               // 모바일 Safari 확대를 막으려고 text-base 이상.
               "rounded-control h-11 w-full border border-white/15 bg-black/40 pr-3 pl-10 text-base text-white transition-colors placeholder:text-white/45 hover:border-white/30",
@@ -802,7 +819,7 @@ function RecordTable({
       {/* 모바일은 표 머리칸이 없어 정렬 기준을 칩 줄로 고른다 */}
       <div
         role="group"
-        aria-label="정렬 기준"
+        aria-label={text.sortGroup}
         className="tablet:hidden flex flex-wrap gap-1.5"
       >
         {headers.map((header) => (
@@ -821,8 +838,8 @@ function RecordTable({
       <p role="status" className="text-sm text-white/55 empty:hidden">
         {query
           ? shownRows.length > 0
-            ? `${shownRows.length}줄 찾음`
-            : "찾는 이름이 없어요."
+            ? text.found(shownRows.length)
+            : text.notFound
           : ""}
       </p>
 
@@ -969,6 +986,7 @@ function SortButton({
   onSort: (column: SortColumn) => void;
   chip?: boolean;
 }) {
+  const text = useI18n().t.stats.view;
   const active = sort.column === header.column;
   const arrow = active ? (sort.direction === "asc" ? "↑" : "↓") : null;
   return (
@@ -991,7 +1009,7 @@ function SortButton({
       {/* 칩은 aria-pressed만으론 방향을 알 수 없어 화면 읽기용으로 덧붙인다(표 머리칸은 aria-sort) */}
       {chip && active && (
         <span className="sr-only">
-          {sort.direction === "asc" ? "오름차순" : "내림차순"}
+          {sort.direction === "asc" ? text.ascending : text.descending}
         </span>
       )}
     </button>

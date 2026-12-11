@@ -5,12 +5,13 @@ import Link from "next/link";
 import Script from "next/script";
 import { cn } from "@/lib/utils";
 import { ARTIST } from "@/data/artist";
-import { COPYRIGHT_NOTICE } from "@/lib/seo";
 import { getFeedbackUrl, TALLY_FORM_ID } from "@/lib/feedback";
 import { NAV_BUTTON_CLASS } from "@/components/button-styles";
 import { InstallButton } from "@/components/InstallButton";
 import { ShareButton } from "@/components/ShareButton";
 import { OfficialLinks } from "@/components/OfficialLinks";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedHref, stripLangPrefix } from "@/i18n/locales";
 
 // 푸터용 컴팩트 버튼(이동 버튼 스타일을 작게). 푸터는 컴팩트해야 해서 "버튼
 // 글자는 text-sm부터" 규칙의 예외로 text-xs를 쓴다(docs/CONVENTIONS.md).
@@ -36,7 +37,10 @@ const FOOTER_ICON_BUTTON_CLASS = "h-7 w-7";
 const INLINE_FOOTER_PATHS = new Set(["/credits"]);
 
 export function Footer({ inline = false }: { inline?: boolean } = {}) {
-  const pathname = usePathname();
+  const { lang, t } = useI18n();
+  const text = t.common.footer;
+  // 언어 접두어(/ja 등)를 뗀 경로로 — 일본어·영어 메인에도 그린다.
+  const pathname = stripLangPrefix(usePathname());
   const isHome = pathname === "/";
   if (!inline && !isHome) return null;
   // 스크롤 페이지 끝의 푸터(모바일 전용)는 출처 페이지에서만 — 즛토피아·정보 같은
@@ -72,16 +76,16 @@ export function Footer({ inline = false }: { inline?: boolean } = {}) {
           >
             {/* 모바일은 화면을 적게 차지하도록 줄인 문구 */}
             <span className="tablet:hidden">
-              비공식 팬 페이지 · © {ARTIST.name.en} ·{" "}
+              {text.unofficial} · © {ARTIST.name.en} ·{" "}
               <Link
-                href="/credits"
+                href={localizedHref("/credits", lang)}
                 className="underline underline-offset-2 transition-colors hover:text-white"
               >
-                출처
+                {text.credits}
               </Link>
             </span>
             <span className={cn("hidden", "tablet:inline")}>
-              {COPYRIGHT_NOTICE}
+              {text.copyright}
             </span>
           </p>
           <OfficialLinks
@@ -108,7 +112,7 @@ export function Footer({ inline = false }: { inline?: boolean } = {}) {
             rel="noopener noreferrer"
             className={cn(FOOTER_BUTTON_CLASS, "tablet:hidden")}
           >
-            건의
+            {text.feedback}
           </a>
           <button
             type="button"
@@ -117,13 +121,13 @@ export function Footer({ inline = false }: { inline?: boolean } = {}) {
             data-tally-emoji-animation="wave"
             className={cn(FOOTER_BUTTON_CLASS, "hidden", "tablet:inline-flex")}
           >
-            건의
+            {text.feedback}
           </button>
           <Link
-            href="/credits"
+            href={localizedHref("/credits", lang)}
             className={cn(FOOTER_BUTTON_CLASS, "hidden", "tablet:inline-flex")}
           >
-            출처
+            {text.credits}
           </Link>
         </div>
       </div>

@@ -4,8 +4,13 @@ import { memo, useId, type ReactNode } from "react";
 import Link from "next/link";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
-import { formatEventDate, type Event } from "@/data/event";
-import type { TourPerformanceItem } from "@/data/tour-performances";
+import { eventText, type Event } from "@/data/event";
+import {
+  performancePlace,
+  type TourPerformanceItem,
+} from "@/data/tour-performances";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatMonthDayWithWeekday } from "@/i18n/format";
 import type { Remaining } from "@/features/home/lib/countdown";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
 import { ThumbImage } from "@/components/ThumbImage";
@@ -227,15 +232,20 @@ function BoardingTicket({
   activePerformance?: TourPerformanceItem;
   className?: string;
 }) {
+  const { lang, t } = useI18n();
+  const text = eventText(event, lang);
+  const perfPlace = activePerformance
+    ? performancePlace(activePerformance, lang)
+    : null;
   const time = activePerformance
-    ? `${activePerformance.datesLabel} ${activePerformance.time}`
+    ? `${formatMonthDayWithWeekday(activePerformance.date, lang)} ${activePerformance.time}`
     : event.time;
-  const venue = activePerformance ? activePerformance.venue : event.place;
-  const venueDetail = activePerformance
-    ? [activePerformance.pref, event.placeDesc && `전국 ${event.placeDesc}`]
+  const venue = perfPlace ? perfPlace.venue : text.place;
+  const venueDetail = perfPlace
+    ? [perfPlace.pref, text.placeDesc && t.home.nationwide(text.placeDesc)]
         .filter(Boolean)
         .join(" · ")
-    : event.placeDesc;
+    : text.placeDesc;
 
   return (
     <div
@@ -262,7 +272,7 @@ function BoardingTicket({
             "pc:text-base",
           )}
         >
-          {event.tourName}
+          {text.tourName}
         </Link>
         <span
           aria-hidden
@@ -288,7 +298,7 @@ function BoardingTicket({
             <ThumbImage
               src={event.tourImg}
               displayWidth={96}
-              alt={event.tourName}
+              alt={text.tourName}
               className={cn(
                 "shadow-thumb aspect-3/4 w-20 object-cover ring-1 ring-white/15 transition-opacity hover:opacity-80",
                 "pc:w-24",
@@ -318,7 +328,7 @@ function BoardingTicket({
               Date
             </dt>
             <dd data-role="date" className="mt-1 break-keep text-white">
-              {formatEventDate(event)}
+              {text.dateDisplay}
             </dd>
             <dd className="mt-0.5 font-mono text-xs text-white/55">{time}</dd>
           </div>

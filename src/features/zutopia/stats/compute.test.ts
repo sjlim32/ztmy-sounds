@@ -9,6 +9,8 @@ import {
   wilsonLowerBound,
 } from "./compute";
 import type { StatSong } from "./types";
+import { statsJsonPath, statsMeJsonPath } from "./types";
+import { getDictionary } from "@/i18n/dictionaries";
 
 function unit(
   id: string,
@@ -914,5 +916,112 @@ describe("도도부현", () => {
     expect(
       summary.items.filter((entry) => entry.gapLinks).map((entry) => entry.id),
     ).toEqual(["setlists"]);
+  });
+});
+
+describe("언어별 통계 문구·이름", () => {
+  const place = { country: "일본", city: "도쿄", regionOriginal: "東京" };
+  const input = {
+    units: [
+      unit("l1", "2020-01-01", ["a"], place),
+      unit("l2", "2020-02-01", ["a"], place),
+      unit("l3", "2020-03-01", ["a"], { country: "한국", city: "서울" }),
+      unit("l4", "2020-04-01", [], {
+        country: "일본",
+        city: "삿포로",
+        regionOriginal: "北海道",
+      }),
+    ],
+    upcoming: [],
+    songs: [
+      {
+        id: "a",
+        slug: "byoushin",
+        title: "秒針を噛む",
+        titleKo: "초침을 깨물다",
+        titleEn: "Byoushinwo Kamu",
+        releaseDate: "2018-06-01",
+        cover: null,
+      },
+    ],
+    albums: [],
+    tours: [],
+  };
+
+  test("stats-text-by-lang", () => {
+    const ja = getDictionary("ja").stats;
+    const sections = buildStatSections(input, "ja");
+    expect(sections.map((section) => section.title)).toEqual(
+      sections.map((section) => ja.sections[section.id]),
+    );
+    const top = record(sections, "song-most-played");
+    expect(top.title).toBe(ja.records["song-most-played"].title);
+    expect(top.columns).toEqual(ja.records["song-most-played"].columns);
+    expect(top.rows[0].cells[0]).toBe(ja.times(3));
+    expect(top.rows[0].name).toBe("秒針を噛む");
+    expect(top.rows[0].sub).toBe("Byoushinwo Kamu");
+    expect(top.rows[0].href).toBe("/ja/zutopia/songs?song=byoushin");
+    expect(top.trend?.label).toBe(ja.trend.songPlays);
+
+    const en = record(buildStatSections(input, "en"), "song-most-played");
+    expect(en.rows[0].name).toBe("Byoushinwo Kamu");
+    expect(en.rows[0].sub).toBe("秒針を噛む");
+    expect(en.rows[0].cells[0]).toBe(getDictionary("en").stats.times(3));
+
+    // 한국어는 지금 그대로 — 한글 제목 크게, 원제 작게, 주소 앞에 언어 없음.
+    const ko = record(buildStatSections(input), "song-most-played");
+    expect(ko.title).toBe("라이브에서 가장 많이 불린 곡");
+    expect(ko.rows[0].name).toBe("초침을 깨물다");
+    expect(ko.rows[0].sub).toBe("秒針を噛む");
+    expect(ko.rows[0].href).toBe("/zutopia/songs?song=byoushin");
+  });
+
+  test("stats-place-names-by-lang", () => {
+    const ja = buildStatSections(input, "ja");
+    expect(record(ja, "place-city").rows[0].name).toBe("東京");
+    expect(record(ja, "place-city").rows[0].sub).toBe("日本");
+    const en = buildStatSections(input, "en");
+    expect(record(en, "place-overseas").rows[0].name).toBe("South Korea");
+    expect(record(en, "place-overseas").rows[0].cells[1]).toBe("Seoul");
+  });
+
+  test("venue-without-original-by-lang", () => {
+    const korea = {
+      country: "한국",
+      city: "서울",
+      venue: "고려대학교 화정체육관",
+    };
+    const venues = {
+      ...input,
+      units: [
+        unit("v1", "2024-01-01", ["a"], korea),
+        unit("v2", "2024-01-02", ["a"], korea),
+      ],
+    };
+    const ja = record(buildStatSections(venues, "ja"), "place-venue").rows[0];
+    expect(ja.name).toBe("高麗大学校 化汀体育館");
+    expect(ja.sub).toBeNull();
+    const ko = record(buildStatSections(venues), "place-venue").rows[0];
+    expect(ko.name).toBe("고려대학교 화정체육관");
+  });
+
+  test("prefecture-tile-by-lang", () => {
+    const en = getDictionary("en").stats;
+    const summary = buildStatSummary(input, "en");
+    const item = summary.items.find((entry) => entry.id === "prefectures")!;
+    expect(item.label).toBe(en.summary.prefectures);
+    expect(item.list?.label).toBe(en.summary.notYet);
+    expect(item.list?.items.slice(0, 2)).toEqual(["Aomori", "Iwate"]);
+    expect(summary.missing.title).toBe(en.missing.title);
+    expect(summary.missing.rows[0].cells[0]).toBe(
+      getDictionary("en").zutopia.entryType.concert,
+    );
+  });
+
+  test("stats-json-path-by-lang", () => {
+    expect(statsJsonPath("ko")).toBe("/zutopia/stats.json");
+    expect(statsJsonPath("ja")).toBe("/ja/zutopia/stats.json");
+    expect(statsJsonPath("en")).toBe("/en/zutopia/stats.json");
+    expect(statsMeJsonPath("ja")).toBe("/ja/zutopia/stats-me.json");
   });
 });

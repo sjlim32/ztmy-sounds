@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { CloseIcon } from "@/components/icons/CloseIcon";
 import { OVERLAY_ICON_BUTTON_CLASS } from "@/components/button-styles";
@@ -13,11 +14,12 @@ interface DrawerCloseButtonProps {
  * 깐다(40px, button-styles의 OVERLAY_ICON_BUTTON_CLASS).
  */
 export function DrawerCloseButton({ onClick }: DrawerCloseButtonProps) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="닫기"
+      aria-label={t.common.close}
       className={cn(OVERLAY_ICON_BUTTON_CLASS, "h-10 w-10")}
     >
       <CloseIcon className="h-5 w-5" />

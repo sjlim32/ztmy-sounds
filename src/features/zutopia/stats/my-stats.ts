@@ -1,4 +1,6 @@
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
+import { localizedHref, type Lang } from "@/i18n/locales";
+import { statTitles } from "./compute";
 import { hasSetlist, knowsSong, wilsonLowerBound } from "./has-setlist";
 import type { StatSong } from "./types";
 
@@ -11,7 +13,7 @@ import type { StatSong } from "./types";
 export interface MyStatSong {
   id: string;
   name: string;
-  /** 원제(한글 제목과 다를 때) */
+  /** 아래 작은 줄(한국어는 원제, 일본어는 영어, 영어는 원제 — statTitles) */
   sub: string | null;
   image: string | null;
   href: string;
@@ -32,10 +34,13 @@ export interface MyStatsData {
   songs: MyStatSong[];
 }
 
-export function buildMyStatsData(input: {
-  units: LiveUnit[];
-  songs: StatSong[];
-}): MyStatsData {
+export function buildMyStatsData(
+  input: {
+    units: LiveUnit[];
+    songs: StatSong[];
+  },
+  lang: Lang = "ko",
+): MyStatsData {
   return {
     units: input.units.map((unit) => ({
       id: unit.id,
@@ -52,10 +57,9 @@ export function buildMyStatsData(input: {
       ).length;
       return {
         id: song.id,
-        name: song.titleKo || song.title,
-        sub: song.titleKo && song.titleKo !== song.title ? song.title : null,
+        ...statTitles(song, lang),
         image: song.cover,
-        href: `/zutopia/songs?song=${song.slug}`,
+        href: localizedHref(`/zutopia/songs?song=${song.slug}`, lang),
         played: played.length,
         rate: eligible.length ? sinceRelease / eligible.length : null,
         score: wilsonLowerBound(sinceRelease, eligible.length),
@@ -87,6 +91,7 @@ export const MY_LIST_COUNT = 5;
 export function summarizeMine(
   data: MyStatsData,
   attended: ReadonlySet<string>,
+  lang: Lang = "ko",
 ): MySummary {
   const mine = data.units.filter((unit) => attended.has(unit.id));
   const heardIds = new Set(mine.flatMap((unit) => unit.songIds));
@@ -100,7 +105,7 @@ export function summarizeMine(
     heard: heard.length,
     total: data.songs.length,
     rare: [...heard]
-      .sort((a, b) => a.played - b.played || a.name.localeCompare(b.name, "ko"))
+      .sort((a, b) => a.played - b.played || a.name.localeCompare(b.name, lang))
       .slice(0, MY_LIST_COUNT),
     missed: mine.some((unit) => unit.known)
       ? missed

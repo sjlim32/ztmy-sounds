@@ -1,11 +1,12 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import type { SetlistChangeNote } from "@/features/zutopia/lives/setlist-diff";
 
 // 잉크 색 — DAY·선택곡·ENCORE가 쓰는 분홍·보라·하늘·노랑과 겹치지 않게.
-export const STAMP_TONE: Record<SetlistChangeNote["label"], string> = {
-  추가: "text-emerald-400",
-  제거: "text-red-400",
-  "순서 변경": "text-white/80",
+export const STAMP_TONE: Record<SetlistChangeNote["kind"], string> = {
+  added: "text-emerald-400",
+  removed: "text-red-400",
+  moved: "text-white/80",
 };
 
 /**
@@ -15,16 +16,17 @@ export const STAMP_TONE: Record<SetlistChangeNote["label"], string> = {
  * 움직임(animate-stamp-in, 동작 줄이기 설정이면 없음). 좁은 화면에선 상세가 다음 줄로.
  */
 export function SetlistChangeLine({ change }: { change: SetlistChangeNote }) {
+  const { t } = useI18n();
   return (
     <span className="mt-1.5 mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
       <span
-        key={change.label}
+        key={change.kind}
         className={cn(
           "animate-stamp-in rounded-tag inline-flex -rotate-2 items-center border-2 border-current px-1.5 text-sm leading-5 font-bold tracking-wide whitespace-nowrap",
-          STAMP_TONE[change.label],
+          STAMP_TONE[change.kind],
         )}
       >
-        {change.label}
+        {t.lives.diff[change.kind]}
       </span>
       <span className="text-sm break-keep text-white/65">{change.detail}</span>
     </span>

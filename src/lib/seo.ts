@@ -1,4 +1,5 @@
 import { ARTIST } from "@/data/artist";
+import { hasLocalizedPage, langSwitchHref, type Lang } from "@/i18n/locales";
 
 export const SITE_URL = "https://ztmy-sounds.fans";
 
@@ -17,9 +18,24 @@ export const FEED_ALTERNATE_TYPES = {
   "application/rss+xml": [{ url: FEED_URL, title: FEED_TITLE }],
 };
 
-/** 페이지 대표 주소 + 피드 링크 — alternates를 지정하는 페이지는 이걸 쓴다. */
-export function pageAlternates(path: string) {
-  return { canonical: path, types: FEED_ALTERNATE_TYPES };
+/**
+ * 페이지 대표 주소 + 피드 링크 — alternates를 지정하는 페이지는 이걸 쓴다. path는 접두어
+ * 없는 경로. 일본어·영어판이 있는 페이지(hasLocalizedPage)면 그 언어의 주소를 대표
+ * 주소로, 세 언어판을 서로 가리키는 languages(hreflang, x-default는 한국어)를 단다.
+ */
+export function pageAlternates(path: string, lang: Lang = "ko") {
+  if (!hasLocalizedPage(path))
+    return { canonical: path, types: FEED_ALTERNATE_TYPES };
+  return {
+    canonical: langSwitchHref(path, lang),
+    languages: {
+      ko: path,
+      ja: langSwitchHref(path, "ja"),
+      en: langSwitchHref(path, "en"),
+      "x-default": path,
+    },
+    types: FEED_ALTERNATE_TYPES,
+  };
 }
 
 /** 사이트 기본 공유 이미지(1200×630). */
@@ -30,7 +46,7 @@ export const DEFAULT_OG_IMAGE = {
 };
 
 /** 언어별 openGraph locale(한국어는 BASE_OPEN_GRAPH.locale). */
-export function openGraphLocale(lang: "ko" | "ja" | "en"): string {
+export function openGraphLocale(lang: Lang): string {
   return { ko: "ko_KR", ja: "ja_JP", en: "en_US" }[lang];
 }
 
@@ -39,9 +55,6 @@ export const BASE_OPEN_GRAPH = {
   locale: "ko_KR",
   type: "website",
 } as const;
-
-/** 메인 화면 로고 아래 한 줄 소개. */
-export const SITE_TAGLINE = "계속 한밤중이면 좋을텐데 팬페이지";
 
 export const SITE_DESCRIPTION = `일본 밴드 ${ARTIST.name.jp}(${ARTIST.name.en})의 비공식 팬페이지입니다. 공식 응원도구인 샤모지를 활용한 응원 가이드, 음원 DB·공연 아카이브 등 다양한 정보를 제공합니다.`;
 

@@ -1,3 +1,4 @@
+import { formatLongDate } from "@/i18n/format";
 import { addDays, diffDays } from "@/lib/ymd";
 import { displayVenue, splitRegion } from "@/features/zutopia/lives/region";
 import { showsForDay } from "@/features/zutopia/lives/shows";
@@ -8,9 +9,9 @@ import type {
   TourDateEntry,
 } from "@/features/zutopia/lives/types";
 
+/** 한국어 긴 날짜(TourDateEntry.date — 한국어 그림 설명용). */
 function formatKoreanDate(isoDate: string): string {
-  const [year, month, day] = isoDate.slice(0, 10).split("-");
-  return `${year}년 ${Number(month)}월 ${Number(day)}일`;
+  return formatLongDate(isoDate, "ko");
 }
 
 const byOrder = (a: LiveSetlistEntry, b: LiveSetlistEntry) =>

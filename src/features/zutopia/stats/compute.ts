@@ -1,13 +1,27 @@
 import { addDays, diffDays, formatDotDate } from "@/lib/ymd";
 import { splitParenSuffix } from "@/lib/split-paren-suffix";
 import { isOnlineText, ONLINE_LABEL } from "@/features/zutopia/lives/region";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import {
-  ENTRY_TYPE_LABEL,
+  unitDetail,
+  unitPlace,
+  unitTitle,
+} from "@/features/zutopia/attendance/localize";
+import {
+  countryName,
+  hasHangul,
+  isJapan,
+  isKorea,
+  placeName,
+} from "@/features/zutopia/place-names";
+import { setlistTitles } from "@/features/zutopia/song-db/song-title";
+import {
   ENTRY_TYPE_ORDER,
   type ZutopiaEntryType,
 } from "@/features/zutopia/types";
+import { getDictionary } from "@/i18n/dictionaries";
+import type { StatsDictionary } from "@/i18n/dictionaries/stats/ko";
+import { localizedHref, type Lang } from "@/i18n/locales";
 import type {
   StatAlbum,
   StatCell,
@@ -49,24 +63,32 @@ export { hasSetlist, wilsonLowerBound };
  *   세는 기준이 바뀌면 detail을 같이 고친다.
  *   공연일이 없는 투어 안내는 그런 투어가 있을 때만 붙는다(emptyTourNote 등).
  *   "모르는 구간"으로 빼거나 끊는 규칙은 계산엔 그대로 두되 설명엔 적지 않는다.
+ * - 문구(기록 제목·설명·칸 이름·값 꼴)는 언어별 사전(stats), 곡·앨범·공연·장소 이름은
+ *   언어로 고른다(makeText) — 한국어는 한글 제목 크게·원제 작게, 일본어는 원제 크게·영어
+ *   작게, 영어는 영어 크게·원제 작게. 링크도 그 언어판 주소로.
  */
-export function buildStatSections(input: {
-  /** 지난 공연일(buildLiveUnits 결과, 순서 무관) */
-  units: LiveUnit[];
-  /** 예정 공연일 — 투어 공연 수에만 쓴다 */
-  upcoming: LiveUnit[];
-  /**
-   * 취소된 공연일(lives.status = 'CANCELED')이 있는 투어 id. 공연일이 전부 취소된
-   * 투어는 "공연일이 아직 등록되지 않은 투어"가 아니라 공연이 없던 투어라, 모르는
-   * 구간·공연 공백·가장 긴 투어에서 뺀다.
-   */
-  canceledTourIds?: string[];
-  songs: StatSong[];
-  /** 미공개곡(원곡) — "가장 많이 부른 미공개곡"에만 쓴다 */
-  unreleasedSongs?: StatSong[];
-  albums: StatAlbum[];
-  tours: StatTour[];
-}): StatSection[] {
+export function buildStatSections(
+  input: {
+    /** 지난 공연일(buildLiveUnits 결과, 순서 무관) */
+    units: LiveUnit[];
+    /** 예정 공연일 — 투어 공연 수에만 쓴다 */
+    upcoming: LiveUnit[];
+    /**
+     * 취소된 공연일(lives.status = 'CANCELED')이 있는 투어 id. 공연일이 전부 취소된
+     * 투어는 "공연일이 아직 등록되지 않은 투어"가 아니라 공연이 없던 투어라, 모르는
+     * 구간·공연 공백·가장 긴 투어에서 뺀다.
+     */
+    canceledTourIds?: string[];
+    songs: StatSong[];
+    /** 미공개곡(원곡) — "가장 많이 부른 미공개곡"에만 쓴다 */
+    unreleasedSongs?: StatSong[];
+    albums: StatAlbum[];
+    tours: StatTour[];
+  },
+  lang: Lang = "ko",
+): StatSection[] {
+  const text = makeText(lang);
+  const { t } = text;
   const all = [...input.units].sort(byDate);
   const known = all.filter(hasSetlist);
   const songStats = buildSongStats(input.songs, all);
@@ -104,28 +126,28 @@ export function buildStatSections(input: {
   }[] = [
     {
       id: "songs",
-      title: "곡",
+      title: t.sections.songs,
       records: [
-        ...songRecords(songStats, known, context),
-        ...unreleasedRecords(unreleasedStats, known),
+        ...songRecords(songStats, known, context, text),
+        ...unreleasedRecords(unreleasedStats, known, text),
       ],
     },
     {
       id: "setlists",
-      title: "세트리스트",
-      records: setlistRecords(songStats, known, all, input.tours),
+      title: t.sections.setlists,
+      records: setlistRecords(songStats, known, all, input.tours, text),
     },
     {
       id: "albums",
-      title: "앨범",
+      title: t.sections.albums,
       records: [
-        ...albumRecords(input.albums, songStats),
-        ...albumYearRecords(input.albums, songStats),
+        ...albumRecords(input.albums, songStats, text),
+        ...albumYearRecords(input.albums, songStats, text),
       ],
     },
     {
       id: "lives",
-      title: "공연",
+      title: t.sections.lives,
       records: liveRecords(
         all,
         known,
@@ -133,12 +155,16 @@ export function buildStatSections(input: {
         input,
         emptyTours,
         context,
+        text,
       ),
     },
     {
       id: "places",
-      title: "장소",
-      records: [...placeRecords(all, context), ...koreaRecords(songStats)],
+      title: t.sections.places,
+      records: [
+        ...placeRecords(all, context, text),
+        ...koreaRecords(songStats, text),
+      ],
     },
   ];
   return sections.map((section) => ({
@@ -161,10 +187,15 @@ export function buildStatSections(input: {
  * hasSetlist). 세트리스트가 아예 없는 날·선택곡을 모르는 날은 각각 최신 먼저 목록으로
  * (옆 창에서 보고 제보할 수 있게).
  */
-export function buildStatSummary(input: {
-  units: LiveUnit[];
-  songs: StatSong[];
-}): StatSummary {
+export function buildStatSummary(
+  input: {
+    units: LiveUnit[];
+    songs: StatSong[];
+  },
+  lang: Lang = "ko",
+): StatSummary {
+  const text = makeText(lang);
+  const { t, times } = text;
   const all = [...input.units].sort(byDate);
   // 확보율은 세트리스트가 있는 날(선택곡을 모르는 날 포함), 부른 곡은 그날 세트리스트를
   // 다 아는 날(hasSetlist)만.
@@ -178,7 +209,7 @@ export function buildStatSummary(input: {
   );
   const playedSongs = input.songs.filter((song) => playedIds.has(song.id));
   const overseas = all.filter(
-    (unit) => !isOnline(unit) && unit.country && unit.country !== "일본",
+    (unit) => !isOnline(unit) && unit.country && !isJapan(unit.country),
   );
   const years = all.length
     ? `${all[0].date.slice(0, 4)} – ${all.at(-1)!.date.slice(0, 4)}`
@@ -199,54 +230,58 @@ export function buildStatSummary(input: {
     items: [
       {
         id: "units",
-        label: "현장 공연일",
+        label: t.summary.units,
         value: times(all.length),
         note: years,
       },
       {
         id: "setlists",
         gapLinks: true,
-        label: "세트리스트 확보",
+        label: t.summary.setlists,
         value: percent(known.length, all.length),
-        note: `${known.length.toLocaleString("ko-KR")} / ${all.length.toLocaleString("ko-KR")}회`,
+        note: t.summary.setlistsNote(known.length, all.length),
         ratio: all.length ? known.length / all.length : 0,
       },
       {
         id: "songs",
-        label: "라이브로 부른 곡",
-        value: `${playedSongs.length}곡`,
-        note: `발매곡 ${input.songs.length}곡 중 ${percent(playedSongs.length, input.songs.length)}`,
+        label: t.summary.songs,
+        value: t.songs(playedSongs.length),
+        note: t.summary.songsNote(
+          input.songs.length,
+          percent(playedSongs.length, input.songs.length),
+        ),
       },
       {
         id: "overseas",
-        label: "해외 공연일",
+        label: t.summary.overseas,
         value: times(overseas.length),
-        note: `${new Set(overseas.map((unit) => unit.country)).size}개 나라`,
+        note: t.summary.overseasNote(
+          new Set(overseas.map((unit) => unit.country)).size,
+        ),
       },
       {
         id: "prefectures",
-        label: "공연한 일본 도도부현",
-        value: `${visited.size}곳`,
-        note:
-          notYet.length === 0
-            ? `전체 ${PREFECTURES.length}곳 모두`
-            : `전체 ${PREFECTURES.length}곳 중`,
+        label: t.summary.prefectures,
+        value: t.spots(visited.size),
+        note: t.summary.prefecturesNote(
+          PREFECTURES.length,
+          notYet.length === 0,
+        ),
         list:
           notYet.length === 0
             ? undefined
-            : { label: "아직 미방문", items: notYet.map((pref) => pref.ko) },
+            : {
+                label: t.summary.notYet,
+                items: notYet.map((pref) => pref[lang]),
+              },
         ratio: visited.size / PREFECTURES.length,
       },
     ],
     missing: {
       id: MISSING_SETLIST_RECORD_ID,
-      title: "세트리스트를 아직 모르는 공연",
-      description: "곡 기록에서 빠지는 공연일",
-      detail:
-        "곡 기록에서 빠지는 공연일(최신 먼저) — 그날 세트리스트를 알면 제보해 주세요",
-      columns: ["종류"],
+      ...t.missing,
       rows: missing.map((unit, index) => ({
-        ...unitRow(unit, [ENTRY_TYPE_LABEL[entryTypeOf(unit)]]),
+        ...text.unitRow(unit, [text.entryType(unit)]),
         rank: index + 1,
       })),
       total: missing.length,
@@ -254,13 +289,9 @@ export function buildStatSummary(input: {
     },
     selectedMissing: {
       id: MISSING_SELECTED_RECORD_ID,
-      title: "선택곡 제보가 필요한 공연",
-      description: "투어 세트리스트는 있지만 그날 선택곡을 모르는 공연일",
-      detail:
-        "투어 세트리스트는 있지만 그날 선택곡을 몰라 곡 기록에서 빠지는 공연일(최신 먼저) — 그날 선택곡을 알면 제보해 주세요",
-      columns: ["종류"],
+      ...t.selectedMissing,
       rows: selectedMissing.map((unit, index) => ({
-        ...unitRow(unit, [ENTRY_TYPE_LABEL[entryTypeOf(unit)]]),
+        ...text.unitRow(unit, [text.entryType(unit)]),
         rank: index + 1,
       })),
       total: selectedMissing.length,
@@ -324,21 +355,22 @@ function yearSpan(units: LiveUnit[]): string[] {
   return Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
 }
 
-/** 해마다 몇 번(weight가 있으면 공연일마다 그 값을 더한다). */
-function yearlyTrend(
+/** 해마다 몇 번(weight가 있으면 공연일마다 그 값을 더한다). unit은 값 뒤 단위(사전). */
+function yearlyCounts(
   label: string,
+  unit: string,
   axis: LiveUnit[],
   units: LiveUnit[],
   weight: (unit: LiveUnit) => number = () => 1,
 ): StatTrend {
   const counts = new Map<string, number>();
-  for (const unit of units) {
-    const year = unit.date.slice(0, 4);
-    counts.set(year, (counts.get(year) ?? 0) + weight(unit));
+  for (const item of units) {
+    const year = item.date.slice(0, 4);
+    counts.set(year, (counts.get(year) ?? 0) + weight(item));
   }
   return {
     label,
-    unit: "회",
+    unit,
     points: yearSpan(axis).map((year) => ({
       label: year,
       value: counts.get(year) ?? 0,
@@ -423,15 +455,13 @@ function unknownBeforeFirst(
 }
 
 /** 공연일이 없는 투어가 있으면 덧붙이는 안내(횟수를 셀 수 없어 빠진다) — 없으면 빈 문자열. */
-const emptyTourNote = (context: Context) =>
-  context.emptyTourCount > 0
-    ? ` — 공연일이 아직 등록되지 않은 투어 ${context.emptyTourCount}개는 빠짐`
-    : "";
+const emptyTourNote = (context: Context, t: StatsDictionary) =>
+  context.emptyTourCount > 0 ? t.emptyTourNote(context.emptyTourCount) : "";
 
 /** 공연 공백용 — 공연일이 없는 투어는 그 기간 내내 공연이 있던 것으로 본다. 없으면 빈 문자열. */
-const emptyTourBreakNote = (context: Context) =>
+const emptyTourBreakNote = (context: Context, t: StatsDictionary) =>
   context.emptyTourCount > 0
-    ? `(공연일이 아직 등록되지 않은 투어 ${context.emptyTourCount}개는 그 기간 내내 공연이 있던 것으로)`
+    ? t.emptyTourBreakNote(context.emptyTourCount)
     : "";
 
 /**
@@ -462,53 +492,104 @@ function rank<T>(
 const percent = (part: number, whole: number) =>
   whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–";
 
-const times = (n: number) => `${n.toLocaleString("ko-KR")}회`;
-
-/** 1,234일 · 365일 이상이면 "약 3.4년"을 덧붙일 설명. */
-const days = (n: number) => `${n.toLocaleString("ko-KR")}일`;
-const aboutYears = (n: number) =>
-  n >= 365 ? `약 ${(n / 365).toFixed(1)}년` : null;
-
-function unitName(unit: LiveUnit) {
-  return unit.titleKo ?? unit.title;
+/**
+ * 곡·앨범 두 줄 이름 — 한국어는 한글 제목(없으면 원제) 크게·원제 작게, 일본어는 원제
+ * 크게·영어 작게, 영어는 영어(없으면 원제) 크게·원제 작게("내 기록"도 같은 규칙).
+ */
+export function statTitles(
+  item: { title: string; titleKo: string | null; titleEn?: string | null },
+  lang: Lang,
+): { name: string; sub: string | null } {
+  if (lang === "ko")
+    return {
+      name: item.titleKo || item.title,
+      sub: item.titleKo && item.titleKo !== item.title ? item.title : null,
+    };
+  const { primary, secondary } = setlistTitles(
+    {
+      title: item.title,
+      titleKo: item.titleKo ?? "",
+      titleEn: item.titleEn ?? "",
+    },
+    lang,
+  );
+  return { name: primary, sub: secondary };
 }
 
-/** 공연 칸 — 날짜와 공연 이름을 나눠 둔다(화면에서 두 줄로). */
-function unitCell(unit: LiveUnit): StatCell {
+/**
+ * 언어별 값 꼴·이름·링크 — 기록 함수마다 넘긴다(text). 한국어 결과는 사전 도입 전과
+ * 같다(compute.test의 한국어 기대값).
+ */
+function makeText(lang: Lang) {
+  const dictionary = getDictionary(lang);
+  const t = dictionary.stats;
+  const link = (path: string) => localizedHref(path, lang);
+  const unitName = (unit: LiveUnit) => unitTitle(unit, lang);
+  const unitHref = (unit: LiveUnit) => unit.href && link(unit.href);
+  const titles = (item: Parameters<typeof statTitles>[0]) =>
+    statTitles(item, lang);
+  /** 1,234일 · 365일 이상이면 "약 3.4년"을 덧붙일 설명. */
+  const aboutYears = (n: number) =>
+    n >= 365 ? t.aboutYears((n / 365).toFixed(1)) : null;
   return {
-    date: formatDotDate(unit.date),
-    label: unitName(unit),
-    href: unit.href,
+    lang,
+    t,
+    link,
+    titles,
+    times: t.times,
+    days: t.days,
+    aboutYears,
+    unitName,
+    /** 공연 칸 — 날짜와 공연 이름을 나눠 둔다(화면에서 두 줄로). */
+    unitCell: (unit: LiveUnit): StatCell => ({
+      date: formatDotDate(unit.date),
+      label: unitName(unit),
+      href: unitHref(unit),
+    }),
+    /** 한 줄 글자로 쓰는 공연(1위 설명 등) — 날짜와 이름을 가운뎃점으로 나눈다. */
+    unitText: (unit: LiveUnit) =>
+      `${formatDotDate(unit.date)} · ${unitName(unit)}`,
+    unitRow: (unit: LiveUnit, cells: StatCell[], note?: string | null) => ({
+      key: unit.id,
+      name: unitName(unit),
+      sub: [formatDotDate(unit.date), unitDetail(unit, lang)]
+        .filter(Boolean)
+        .join(" · "),
+      image: unit.imageUrl ?? unit.groupImageUrl,
+      href: unitHref(unit),
+      cells,
+      note: note ?? null,
+    }),
+    songName: (song: StatSong) => titles(song).name,
+    songRow: (song: StatSong, cells: StatCell[], note?: string | null) => ({
+      key: song.id,
+      ...titles(song),
+      image: song.cover,
+      href: link(`/zutopia/songs?song=${song.slug}`),
+      cells,
+      note: note ?? null,
+    }),
+    tourName: (tour: StatTour) =>
+      lang === "ko"
+        ? tour.titleKo
+        : lang === "ja"
+          ? tour.title
+          : tour.titleEn || tour.title,
+    tourHref: (tour: StatTour) => link(`/zutopia/lives/${tour.slug}`),
+    entryType: (unit: LiveUnit) =>
+      dictionary.zutopia.entryType[entryTypeOf(unit)],
+    place: (unit: LiveUnit) => unitPlace(unit, lang),
+    country: (country: string) => countryName(country, lang),
+    yearlyTrend: (
+      label: string,
+      axis: LiveUnit[],
+      units: LiveUnit[],
+      weight?: (unit: LiveUnit) => number,
+    ) => yearlyCounts(label, t.trend.unit, axis, units, weight),
   };
 }
 
-/** 한 줄 글자로 쓰는 공연(1위 설명 등) — 날짜와 이름을 가운뎃점으로 나눈다. */
-function unitText(unit: LiveUnit) {
-  return `${formatDotDate(unit.date)} · ${unitName(unit)}`;
-}
-
-function unitSub(unit: LiveUnit) {
-  return [
-    formatDotDate(unit.date),
-    [unit.city, formatDayShow(unit.dayNumber, unit.showLabel)]
-      .filter(Boolean)
-      .join(" "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-function unitRow(unit: LiveUnit, cells: StatCell[], note?: string | null) {
-  return {
-    key: unit.id,
-    name: unitName(unit),
-    sub: unitSub(unit),
-    image: unit.imageUrl ?? unit.groupImageUrl,
-    href: unit.href,
-    cells,
-    note: note ?? null,
-  };
-}
+type Text = ReturnType<typeof makeText>;
 
 function isOnline(unit: LiveUnit) {
   return (
@@ -551,19 +632,6 @@ function buildSongStats(songs: StatSong[], all: LiveUnit[]): SongStat[] {
   });
 }
 
-function songRow(song: StatSong, cells: StatCell[], note?: string | null) {
-  return {
-    key: song.id,
-    // 통계는 한글 제목 위주 — 원제는 아래 작은 줄에.
-    name: song.titleKo || song.title,
-    sub: song.titleKo && song.titleKo !== song.title ? song.title : null,
-    image: song.cover,
-    href: `/zutopia/songs?song=${song.slug}`,
-    cells,
-    note: note ?? null,
-  };
-}
-
 const byRelease = (a: SongStat, b: SongStat) =>
   a.song.releaseDate.localeCompare(b.song.releaseDate);
 
@@ -571,7 +639,10 @@ function songRecords(
   stats: SongStat[],
   known: LiveUnit[],
   context: Context,
+  text: Text,
 ): RawRecord[] {
+  const { t, times, days, aboutYears, unitCell, unitText, songRow } = text;
+  const R = t.records;
   const rate = (stat: SongStat) =>
     stat.eligible > 0 ? stat.playedSinceRelease / stat.eligible : 0;
   const playCells = (stat: SongStat) => [
@@ -581,16 +652,21 @@ function songRecords(
     stat.played.at(-1) ? formatDotDate(stat.played.at(-1)!.date) : "–",
   ];
   const playNote = (stat: SongStat) =>
-    `발매 후 공연일 ${stat.eligible}회 중 ${stat.playedSinceRelease}회 · 참가율 ${percent(stat.playedSinceRelease, stat.eligible)}`;
+    t.note.play(
+      stat.eligible,
+      stat.playedSinceRelease,
+      percent(stat.playedSinceRelease, stat.eligible),
+    );
   // 첫 라이브는 세트리스트가 있는 공연 중 처음 — 그 전 공연 기록이 비어 있을 수 있다.
-  const playColumns = ["횟수", "참가율", "확인된 첫 라이브", "마지막 라이브"];
 
   const played = stats.filter((stat) => stat.played.length > 0);
   const statById = new Map(stats.map((stat) => [stat.song.id, stat]));
   // 1위 곡의 해마다 라이브 횟수(가로축은 세트리스트가 있는 공연일의 해).
   const songTrend = (key: string) => {
     const stat = statById.get(key);
-    return stat ? yearlyTrend("해마다 라이브 횟수", known, stat.played) : null;
+    return stat
+      ? text.yearlyTrend(t.trend.songPlays, known, stat.played)
+      : null;
   };
   // 참가율 순위는 공연일이 적은 곡을 조금 낮게 보정한 값(Wilson 하한)으로 매긴다 —
   // 발매 후 공연일 2회 중 2회(100%)가 30회 중 29회(97%)를 이기지 않게.
@@ -662,10 +738,7 @@ function songRecords(
     unitCell(item.to),
   ];
   const comebackNote = (item: Comeback) =>
-    [
-      `${days(item.gap)} · 공연 ${times(item.skipped)} 건너뜀`,
-      aboutYears(item.gap),
-    ]
+    [t.note.skipped(days(item.gap), item.skipped), aboutYears(item.gap)]
       .filter(Boolean)
       .join(" · ");
 
@@ -704,11 +777,16 @@ function songRecords(
     songRow(
       item.stat.song,
       [
-        `${item.delta > 0 ? "+" : ""}${item.delta}%p`,
+        t.pointDelta(item.delta),
         percent(item.recentPlayed, item.recent),
         percent(item.beforePlayed, item.before),
       ],
-      `최근 1년 공연일 ${item.recent}회 중 ${item.recentPlayed}회 · 그 전 ${item.before}회 중 ${item.beforePlayed}회`,
+      t.note.shift(
+        item.recent,
+        item.recentPlayed,
+        item.before,
+        item.beforePlayed,
+      ),
     );
 
   // 연속 공연일 — 세트리스트가 있는 공연일을 날짜 순으로 이어 볼 때 연달아 부른 최대 횟수.
@@ -753,10 +831,10 @@ function songRecords(
     }));
   const debutText = (gap: number) =>
     gap < 0
-      ? `발매 ${days(-gap)} 전`
+      ? t.debut.before(days(-gap))
       : gap === 0
-        ? "발매 당일"
-        : `${days(gap)} 만`;
+        ? t.debut.sameDay
+        : t.debut.after(days(gap));
   const debutCells = (debut: (typeof debuts)[number]) => [
     debutText(debut.gap),
     formatDotDate(debut.stat.song.releaseDate),
@@ -793,11 +871,7 @@ function songRecords(
     {
       id: "song-most-played",
       trendFor: songTrend,
-      title: "라이브에서 가장 많이 불린 곡",
-      description: "부른 공연일 수",
-      detail:
-        "세트리스트가 있는 공연일 중 부른 횟수 · 참가율은 발매 후 그런 공연일 중 부른 비율",
-      columns: playColumns,
+      ...R["song-most-played"],
       rows: rank(
         played,
         (stat) => stat.played.length,
@@ -809,13 +883,9 @@ function songRecords(
     {
       id: "song-highest-rate",
       trendFor: songTrend,
-      title: "참가율이 가장 높은 곡",
-      description: "발매 후 공연일 중 부른 비율(공연일이 적은 곡은 순위 보정)",
+      ...R["song-highest-rate"],
       // 순위는 보정값, 카드 값은 보정 전 %라 막대 길이가 순위와 어긋난다.
       bars: false,
-      detail:
-        "발매 후 세트리스트가 있는 공연일 중 부른 비율 — 그런 공연일이 적은 곡은 순위를 조금 낮게 보정",
-      columns: ["참가율", "횟수", "확인된 첫 라이브", "마지막 라이브"],
       rows: rank(
         stats.filter((stat) => stat.eligible > 0),
         // 보정값 그대로(아주 작은 차이까지) — 보이는 %가 다른 두 곡이 우연히 공동
@@ -831,11 +901,7 @@ function songRecords(
     },
     {
       id: "song-least-played",
-      title: "라이브에서 가장 적게 불린 곡",
-      description: "부른 횟수가 적은 순",
-      detail:
-        "발매 후 세트리스트가 있는 공연일이 있는 곡 중 횟수가 적은 순(같으면 발매 후 공연일이 많은 곡 먼저)",
-      columns: ["횟수", "발매 후 공연일", "참가율", "마지막 라이브"],
+      ...R["song-least-played"],
       rows: rank(
         stats.filter((stat) => stat.eligible > 0),
         (stat) => stat.played.length,
@@ -849,10 +915,10 @@ function songRecords(
               percent(stat.playedSinceRelease, stat.eligible),
               stat.played.at(-1)
                 ? formatDotDate(stat.played.at(-1)!.date)
-                : "없음",
+                : t.none,
             ],
             stat.played.length === 0
-              ? `세트리스트를 아는 발매 후 공연일 ${stat.eligible}회 중 0회`
+              ? t.note.neverPlayed(stat.eligible)
               : playNote(stat),
           ),
         (a, b) => b.eligible - a.eligible,
@@ -860,10 +926,8 @@ function songRecords(
     },
     {
       id: "song-rising",
-      title: "최근 1년 사이 부쩍 늘어난 곡",
-      description: "최근 1년 참가율이 오른 곡",
-      detail: `세트리스트를 아는 마지막 공연일까지 1년(최근 1년)의 참가율 − 그 전(발매 후) 참가율(양쪽 다 공연일 ${MIN_TREND_SHOWS}회 이상)`,
-      columns: ["변화", "최근 1년", "그 전"],
+      ...R["song-rising"],
+      detail: R["song-rising"].detail(MIN_TREND_SHOWS),
       trendFor: songTrend,
       rows: rank(
         shifts.filter((item) => item.delta > 0),
@@ -875,10 +939,8 @@ function songRecords(
     },
     {
       id: "song-falling",
-      title: "최근 1년 사이 뜸해진 곡",
-      description: "최근 1년 참가율이 내린 곡",
-      detail: `세트리스트를 아는 마지막 공연일까지 1년(최근 1년)의 참가율 − 그 전(발매 후) 참가율(양쪽 다 공연일 ${MIN_TREND_SHOWS}회 이상)`,
-      columns: ["변화", "최근 1년", "그 전"],
+      ...R["song-falling"],
+      detail: R["song-falling"].detail(MIN_TREND_SHOWS),
       trendFor: songTrend,
       rows: rank(
         shifts.filter((item) => item.delta < 0),
@@ -891,10 +953,7 @@ function songRecords(
     {
       id: "song-comeback",
       trendFor: songTrend,
-      title: "가장 오랜 공백 끝에 돌아온 곡",
-      description: "다시 부르기까지 걸린 날",
-      detail: "곡마다 연이어 부른 두 공연일 사이가 가장 길었던 때(일수)",
-      columns: ["공백", "건너뛴 공연", "이전 라이브", "돌아온 공연"],
+      ...R["song-comeback"],
       rows: rank(
         byDays,
         (item) => item.gap,
@@ -912,11 +971,7 @@ function songRecords(
     {
       id: "song-comeback-shows",
       trendFor: songTrend,
-      title: "가장 많은 공연을 건너뛰고 돌아온 곡",
-      description: "다시 부르기까지 건너뛴 공연",
-      detail:
-        "곡마다 연이어 부른 두 공연일 사이에 세트리스트가 있는 공연일이 가장 많았던 때",
-      columns: ["건너뛴 공연", "공백", "이전 라이브", "돌아온 공연"],
+      ...R["song-comeback-shows"],
       rows: rank(
         byShows,
         (item) => item.skipped,
@@ -935,10 +990,8 @@ function songRecords(
     {
       id: "song-drought",
       trendFor: songTrend,
-      title: "지금 가장 오래 안 부른 곡",
-      description: "마지막 라이브 뒤 지난 공연",
-      detail: `마지막 라이브 뒤 이 곡을 불렀는지 아는 공연일 수(한 번도 안 부른 곡은 빠짐)${emptyTourNote(context)}`,
-      columns: ["지난 공연", "지난 날", "마지막 라이브"],
+      ...R["song-drought"],
+      detail: `${R["song-drought"].detail}${emptyTourNote(context, t)}`,
       rows: rank(
         droughts,
         (item) => item.since,
@@ -948,10 +1001,8 @@ function songRecords(
             item.stat.song,
             [times(item.since), days(item.gap), unitCell(item.last)],
             [
-              `마지막 ${unitText(item.last)}`,
-              item.unknown > 0
-                ? `세트리스트를 모르는 공연 ${item.unknown}회는 빠짐`
-                : null,
+              t.note.last(unitText(item.last)),
+              item.unknown > 0 ? t.note.unknownSince(item.unknown) : null,
             ]
               .filter(Boolean)
               .join(" · "),
@@ -962,10 +1013,7 @@ function songRecords(
     {
       id: "song-streak",
       trendFor: songTrend,
-      title: "가장 오래 연속으로 불린 곡",
-      description: "빠짐없이 이어 부른 공연일",
-      detail: "연이은 공연일마다 빠짐없이 부른 최대 횟수",
-      columns: ["연속", "시작", "끝"],
+      ...R["song-streak"],
       rows: rank(
         streaks,
         (item) => item.length,
@@ -974,7 +1022,7 @@ function songRecords(
           songRow(
             item.stat.song,
             [
-              `${item.length}회 연속`,
+              t.streak(item.length),
               formatDotDate(item.from.date),
               formatDotDate(item.to.date),
             ],
@@ -985,10 +1033,7 @@ function songRecords(
     },
     {
       id: "song-fastest-debut",
-      title: "가장 빨리 라이브에 오른 곡",
-      description: "발매일부터 첫 라이브까지",
-      detail: "발매일부터 첫 라이브까지(발매 전에 먼저 부른 곡이 앞)",
-      columns: ["첫 라이브까지", "발매일", "첫 라이브"],
+      ...R["song-fastest-debut"],
       rows: rank(
         debuts,
         (item) => item.gap,
@@ -999,10 +1044,7 @@ function songRecords(
     },
     {
       id: "song-slowest-debut",
-      title: "라이브까지 가장 오래 걸린 곡",
-      description: "발매일부터 첫 라이브까지",
-      detail: "발매일부터 첫 라이브까지 가장 오래 걸린 순",
-      columns: ["첫 라이브까지", "발매일", "첫 라이브"],
+      ...R["song-slowest-debut"],
       rows: rank(
         debuts,
         (item) => item.gap,
@@ -1019,10 +1061,8 @@ function songRecords(
     },
     {
       id: "song-opener",
-      title: "오프닝 단골 곡",
-      description: "공연 첫 곡으로 부른 횟수",
-      detail: `공연 첫 곡으로 가장 많이 부른 곡(첫 곡을 아는 공연일 ${withOpening.length}회 기준) · "부른 날 중"은 그 곡을 부른 공연일 중 첫 곡이었던 비율`,
-      columns: ["첫 곡 횟수", "전체 중", "부른 날 중"],
+      ...R["song-opener"],
+      detail: R["song-opener"].detail(withOpening.length),
       rows: rank(
         openings,
         (item) => item.count,
@@ -1035,17 +1075,21 @@ function songRecords(
               percent(item.count, withOpening.length),
               percent(item.count, item.base),
             ],
-            `첫 곡을 아는 공연일 ${withOpening.length}회 중 ${percent(item.count, withOpening.length)} · 그중 부른 날 ${item.base}회 중 ${percent(item.count, item.base)}`,
+            t.note.slot(
+              t.note.poolOpening,
+              withOpening.length,
+              percent(item.count, withOpening.length),
+              item.base,
+              percent(item.count, item.base),
+            ),
           ),
         (a, b) => b.count / b.base - a.count / a.base,
       ),
     },
     {
       id: "song-encore",
-      title: "앵콜 단골 곡",
-      description: "앵콜로 부른 횟수",
-      detail: `앵콜로 가장 많이 부른 곡(앵콜이 있던 공연일 ${withEncore.length}회 기준) · "부른 날 중"은 앵콜이 있던 날 가운데 그 곡을 부른 날 중 앵콜로 부른 비율`,
-      columns: ["앵콜 횟수", "전체 중", "부른 날 중"],
+      ...R["song-encore"],
+      detail: R["song-encore"].detail(withEncore.length),
       rows: rank(
         encores,
         (item) => item.count,
@@ -1058,7 +1102,13 @@ function songRecords(
               percent(item.count, withEncore.length),
               percent(item.count, item.base),
             ],
-            `앵콜이 있던 공연일 ${withEncore.length}회 중 ${percent(item.count, withEncore.length)} · 그중 부른 날 ${item.base}회 중 ${percent(item.count, item.base)}`,
+            t.note.slot(
+              t.note.poolEncore,
+              withEncore.length,
+              percent(item.count, withEncore.length),
+              item.base,
+              percent(item.count, item.base),
+            ),
           ),
         (a, b) => b.count / b.base - a.count / a.base,
       ),
@@ -1067,20 +1117,21 @@ function songRecords(
 }
 
 /** 미공개곡 — 발매 전이라 참가율이 없어 횟수만. */
-function unreleasedRecords(stats: SongStat[], known: LiveUnit[]): RawRecord[] {
+function unreleasedRecords(
+  stats: SongStat[],
+  known: LiveUnit[],
+  text: Text,
+): RawRecord[] {
+  const { t, times, unitCell, songRow } = text;
   const played = stats.filter((stat) => stat.played.length > 0);
   return [
     {
       id: "song-unreleased",
-      title: "라이브에서 가장 많이 부른 미공개곡",
-      description: "아직 음원이 없는 곡",
-      detail:
-        "음원으로 아직 나오지 않은 곡을 부른 공연일 수(세트리스트가 있는 공연일 기준)",
-      columns: ["횟수", "확인된 첫 라이브", "마지막 라이브"],
+      ...t.records["song-unreleased"],
       trendFor: (key) => {
         const stat = played.find((item) => item.song.id === key);
         return stat
-          ? yearlyTrend("해마다 라이브 횟수", known, stat.played)
+          ? text.yearlyTrend(t.trend.songPlays, known, stat.played)
           : null;
       },
       rows: rank(
@@ -1116,12 +1167,17 @@ function setlistRecords(
   known: LiveUnit[],
   all: LiveUnit[],
   tours: StatTour[],
+  text: Text,
 ): RawRecord[] {
+  const { t, times, unitCell, unitText, songRow, songName } = text;
+  const R = t.records;
   const statById = new Map(stats.map((stat) => [stat.song.id, stat]));
   const ordered = known.filter((unit) => unit.mainOrder?.length);
   const songTrend = (key: string) => {
     const stat = statById.get(key);
-    return stat ? yearlyTrend("해마다 라이브 횟수", known, stat.played) : null;
+    return stat
+      ? text.yearlyTrend(t.trend.songPlays, known, stat.played)
+      : null;
   };
 
   // 투어 등장 — 투어(tourId)에 속한 세트리스트가 있는 공연일만 투어로 묶는다. 페스티벌·
@@ -1142,8 +1198,8 @@ function setlistRecords(
     .sort((a, b) => a.units[0].date.localeCompare(b.units[0].date));
   const tourCell = (tour: StatTour): StatCell => ({
     date: formatDotDate(tour.startDate),
-    label: tour.titleKo,
-    href: `/zutopia/lives/${tour.slug}`,
+    label: text.tourName(tour),
+    href: text.tourHref(tour),
   });
   const appearances = stats.flatMap((stat) => {
     const id = stat.song.id;
@@ -1188,7 +1244,13 @@ function setlistRecords(
             percent(item.count, pool.length),
             percent(item.count, item.base),
           ],
-          `${poolLabel} ${pool.length}회 중 ${percent(item.count, pool.length)} · 그중 부른 날 ${item.base}회 중 ${percent(item.count, item.base)}`,
+          t.note.slot(
+            poolLabel,
+            pool.length,
+            percent(item.count, pool.length),
+            item.base,
+            percent(item.count, item.base),
+          ),
         ),
       (a, b) => b.count / b.base - a.count / a.base,
     );
@@ -1217,7 +1279,7 @@ function setlistRecords(
       average: list.reduce((sum, value) => sum + value, 0) / list.length,
       count: list.length,
     }));
-  const positionText = (value: number) => `${Math.round(value * 100)}% 지점`;
+  const positionText = (value: number) => t.position(Math.round(value * 100));
   const positionRows = (order: "asc" | "desc") =>
     rank(
       placed,
@@ -1227,7 +1289,7 @@ function setlistRecords(
         songRow(
           item.stat.song,
           [positionText(item.average), times(item.count)],
-          `정규 셋리 ${times(item.count)} · 평균 위치 ${positionText(item.average)}(첫 곡 0% · 막곡 100%)`,
+          t.note.position(item.count, positionText(item.average)),
         ),
       (a, b) => b.count - a.count,
     );
@@ -1257,8 +1319,6 @@ function setlistRecords(
       }
     }
   }
-  const songName = (song: StatSong) => song.titleKo || song.title;
-
   // 다른 버전으로 부른 곡(short·acoustic …)
   const versions = new Map<
     string,
@@ -1296,51 +1356,39 @@ function setlistRecords(
   return [
     {
       id: "setlist-closer",
-      title: "정규 셋리 막곡",
-      description: "앵콜 전 정규 세트리스트의 마지막 곡",
-      detail: `앵콜 전 정규 세트리스트의 마지막 곡(곡 순서를 아는 공연일 ${ordered.length}회 — 앵콜이 없던 날도) · "부른 날 중"은 그 곡을 부른 날 가운데 막곡이었던 비율`,
-      columns: ["막곡 횟수", "전체 중", "부른 날 중"],
+      ...R["setlist-closer"],
+      detail: R["setlist-closer"].detail(ordered.length),
       trendFor: songTrend,
-      rows: slotRows(ordered, "곡 순서를 아는 공연일", (unit) =>
+      rows: slotRows(ordered, t.note.poolOrdered, (unit) =>
         unit.mainOrder!.at(-1),
       ),
     },
     {
       id: "setlist-finale",
-      title: "앵콜 막곡",
-      description: "앵콜의 마지막 곡",
-      detail: `앵콜의 마지막 곡(앵콜이 있던 공연일 ${withEncore.length}회) · "부른 날 중"은 그 곡을 부른 날 가운데 앵콜 막곡이었던 비율`,
-      columns: ["막곡 횟수", "전체 중", "부른 날 중"],
+      ...R["setlist-finale"],
+      detail: R["setlist-finale"].detail(withEncore.length),
       trendFor: songTrend,
-      rows: slotRows(withEncore, "앵콜이 있던 공연일", (unit) =>
+      rows: slotRows(withEncore, t.note.poolEncore, (unit) =>
         unit.encoreOrder!.at(-1),
       ),
     },
     {
       id: "setlist-early",
       bars: false,
-      title: "공연 초반에 주로 부르는 곡",
-      description: "정규 셋리에서 평균 위치가 앞인 곡",
-      detail: `정규 셋리(앵콜 전)에서 평균 위치가 앞인 곡(첫 곡 0% · 막곡 100%, 정규 셋리에서 ${MIN_POSITION_PLAYS}회 이상)`,
-      columns: ["평균 위치", "정규 셋리 횟수"],
+      ...R["setlist-early"],
+      detail: R["setlist-early"].detail(MIN_POSITION_PLAYS),
       rows: positionRows("asc"),
     },
     {
       id: "setlist-late",
       bars: false,
-      title: "공연 후반에 주로 부르는 곡",
-      description: "정규 셋리에서 평균 위치가 뒤인 곡",
-      detail: `정규 셋리(앵콜 전)에서 평균 위치가 뒤인 곡(첫 곡 0% · 막곡 100%, 정규 셋리에서 ${MIN_POSITION_PLAYS}회 이상)`,
-      columns: ["평균 위치", "정규 셋리 횟수"],
+      ...R["setlist-late"],
+      detail: R["setlist-late"].detail(MIN_POSITION_PLAYS),
       rows: positionRows("desc"),
     },
     {
       id: "setlist-pairs",
-      title: "가장 자주 이어 부른 두 곡",
-      description: "여러 투어·공연에 걸쳐 바로 이어 부른 두 곡",
-      detail:
-        '정규 셋리·앵콜 안에서 각각 바로 이어 부른 투어·공연 수(투어는 하나로, 2곳 이상) · "앞 곡 부른 날 중"은 앞 곡을 부른 공연일 중 이어진 비율',
-      columns: ["투어·공연", "공연일", "앞 곡 부른 날 중"],
+      ...R["setlist-pairs"],
       rows: rank(
         [...pairs.values()].filter((pair) => pair.groups.size >= 2),
         (pair) => pair.groups.size,
@@ -1354,13 +1402,18 @@ function setlistRecords(
             key: `${pair.from.song.id}>${pair.to.song.id}`,
             name: `${songName(pair.from.song)} → ${songName(pair.to.song)}`,
             image: pair.from.song.cover,
-            href: `/zutopia/songs?song=${pair.from.song.slug}`,
+            href: text.link(`/zutopia/songs?song=${pair.from.song.slug}`),
             cells: [
-              `${pair.groups.size}곳`,
+              t.groups(pair.groups.size),
               times(pair.count),
               percent(pair.count, base),
             ],
-            note: `투어·공연 ${pair.groups.size}곳 · 「${songName(pair.from.song)}」 부른 날 ${base}회 중 ${percent(pair.count, base)}`,
+            note: t.note.pair(
+              pair.groups.size,
+              songName(pair.from.song),
+              base,
+              percent(pair.count, base),
+            ),
           };
         },
         (a, b) => b.count - a.count,
@@ -1368,14 +1421,12 @@ function setlistRecords(
     },
     {
       id: "setlist-versions",
-      title: "다른 버전으로 가장 많이 부른 곡",
-      description: "short·acoustic 등으로 부른 횟수",
-      detail:
-        "short·acoustic·jazz 등 원래와 다른 버전으로 부른 공연일 수(세트리스트 메모 기준)",
-      columns: ["횟수", "버전"],
+      ...R["setlist-versions"],
       trendFor: (key) => {
         const item = versions.get(key);
-        return item ? yearlyTrend("해마다 다른 버전", known, item.units) : null;
+        return item
+          ? text.yearlyTrend(t.trend.versions, known, item.units)
+          : null;
       },
       rows: rank(
         [...versions.values()],
@@ -1391,10 +1442,7 @@ function setlistRecords(
     },
     {
       id: "setlist-covers",
-      title: "가장 많이 부른 커버곡",
-      description: "다른 가수의 곡",
-      detail: "다른 가수의 곡을 부른 공연일 수(제목이 같으면 하나로)",
-      columns: ["횟수", "원곡 가수", "마지막 라이브"],
+      ...R["setlist-covers"],
       rows: rank(
         [...covers.values()],
         (item) => item.units.length,
@@ -1403,16 +1451,22 @@ function setlistRecords(
           const last = item.units.at(-1)!;
           return {
             key: `cover:${item.title}`,
-            // 통계는 한글 제목 위주 — 원제는 아래 작은 줄에.
-            name: item.titleKo ?? item.title,
-            sub:
-              item.titleKo && item.titleKo !== item.title ? item.title : null,
+            // 한국어는 한글 제목 위주 — 원제는 아래 작은 줄에. 일본어·영어는 원제만.
+            ...(text.lang === "ko"
+              ? {
+                  name: item.titleKo ?? item.title,
+                  sub:
+                    item.titleKo && item.titleKo !== item.title
+                      ? item.title
+                      : null,
+                }
+              : { name: item.title, sub: null }),
             cells: [
               times(item.units.length),
               item.artist ?? "–",
               unitCell(last),
             ],
-            note: `${item.artist ? `${item.artist} · ` : ""}마지막 ${unitText(last)}`,
+            note: `${item.artist ? `${item.artist} · ` : ""}${t.note.last(unitText(last))}`,
           };
         },
         (a, b) => b.units.at(-1)!.date.localeCompare(a.units.at(-1)!.date),
@@ -1421,11 +1475,7 @@ function setlistRecords(
     {
       id: "setlist-tours",
       trendFor: songTrend,
-      title: "가장 많은 투어에 오른 곡",
-      description: "투어 하나를 한 번으로",
-      detail:
-        "세트리스트가 있는 투어 중 그 곡을 한 번이라도 부른 투어 수(페스티벌·단독 공연 제외) — 비율은 발매 후 투어 중",
-      columns: ["투어", "발매 후 투어 중", "처음 오른 투어"],
+      ...R["setlist-tours"],
       rows: rank(
         appearances,
         (item) => item.on.length,
@@ -1434,11 +1484,11 @@ function setlistRecords(
           songRow(
             item.stat.song,
             [
-              `${item.on.length}개`,
+              t.tours(item.on.length),
               `${item.on.length}/${item.eligible}`,
               tourCell(item.on[0].tour),
             ],
-            `발매 후 투어 ${item.eligible}개 중 ${item.on.length}개`,
+            t.note.tours(item.eligible, item.on.length),
           ),
         (a, b) => b.on.length / b.eligible - a.on.length / a.eligible,
       ),
@@ -1446,11 +1496,7 @@ function setlistRecords(
     {
       id: "setlist-one-tour",
       trendFor: songTrend,
-      title: "한 투어에서만 부른 곡",
-      description: "발매 후 투어 여러 번 중 한 번만",
-      detail:
-        "발매 후 투어가 2개 이상인데 그중 한 투어에서만 부른 곡(페스티벌·단독 공연 제외) — 발매 후 투어가 많은 순",
-      columns: ["오른 투어", "그 투어", "부른 횟수"],
+      ...R["setlist-one-tour"],
       rows: rank(
         appearances.filter(
           (item) => item.on.length === 1 && item.eligible >= 2,
@@ -1465,7 +1511,7 @@ function setlistRecords(
           return songRow(
             item.stat.song,
             [`1/${item.eligible}`, tourCell(only.tour), times(count)],
-            `발매 후 투어 ${item.eligible}개 중 ${only.tour.titleKo}에서만 · ${times(count)}`,
+            t.note.oneTour(item.eligible, text.tourName(only.tour), count),
           );
         },
         (a, b) => byRelease(a.stat, b.stat),
@@ -1476,7 +1522,12 @@ function setlistRecords(
 
 // ─── 앨범 ──────────────────────────────────────────────────────────────
 
-function albumRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
+function albumRecords(
+  albums: StatAlbum[],
+  stats: SongStat[],
+  text: Text,
+): RawRecord[] {
+  const { t, times } = text;
   const bySong = new Map(stats.map((stat) => [stat.song.id, stat]));
   const items = albums
     .map((album) => {
@@ -1502,14 +1553,13 @@ function albumRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
   type Item = (typeof items)[number];
   const row = (item: Item, cells: StatCell[], note: string) => ({
     key: item.album.id,
-    name: item.album.title,
-    sub: item.album.titleKo !== item.album.title ? item.album.titleKo : null,
+    ...albumTitles(item.album, text),
     image: item.album.cover,
-    href: `/zutopia/albums?album=${item.album.slug}`,
+    href: text.link(`/zutopia/albums?album=${item.album.slug}`),
     cells,
     note,
   });
-  const coverage = (item: Item) => `${item.playedCount}/${item.songCount}곡`;
+  const coverage = (item: Item) => t.coverage(item.playedCount, item.songCount);
   // 1위 앨범 수록곡의 해마다 라이브 횟수 합계.
   const known = [
     ...new Map(
@@ -1520,24 +1570,21 @@ function albumRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
     const album = albums.find((item) => item.id === key);
     if (!album) return null;
     const ids = new Set(album.songIds);
-    return yearlyTrend(
-      "해마다 수록곡 라이브 횟수",
+    return text.yearlyTrend(
+      t.trend.albumPlays,
       known,
       known,
       (unit) => unit.songIds.filter((id) => ids.has(id)).length,
     );
   };
   const note = (item: Item) =>
-    `수록곡 ${item.songCount}곡 중 ${item.playedCount}곡 라이브 · 합계 ${times(item.total)}`;
+    t.note.album(item.songCount, item.playedCount, item.total);
 
   return [
     {
       id: "album-most-played",
       trendFor: albumTrend,
-      title: "라이브에서 가장 많이 불린 앨범",
-      description: "수록곡 라이브 횟수 합계",
-      detail: "수록곡 라이브 횟수 합계(세트리스트가 있는 공연일 기준)",
-      columns: ["합계", "라이브된 수록곡"],
+      ...t.records["album-most-played"],
       rows: rank(
         items,
         (item) => item.total,
@@ -1550,11 +1597,7 @@ function albumRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
       // 공연마다 얼마나 자주 나오는지(평균 참가율)로 잰다.
       id: "album-rate",
       trendFor: albumTrend,
-      title: "수록곡이 가장 자주 불리는 앨범",
-      description: "수록곡 평균 참가율",
-      detail:
-        "수록곡마다 발매 후 세트리스트가 있는 공연일 중 부른 비율의 평균(발매 후 공연일이 아직 없는 곡은 빠짐)",
-      columns: ["평균 참가율", "라이브된 수록곡", "합계"],
+      ...t.records["album-rate"],
       rows: rank(
         items.filter((item) => item.averageRate != null),
         (item) => Math.round(item.averageRate! * 1000),
@@ -1563,7 +1606,11 @@ function albumRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
           row(
             item,
             [percent(item.averageRate!, 1), coverage(item), times(item.total)],
-            `수록곡 ${item.ratedCount}곡 평균 참가율 ${percent(item.averageRate!, 1)} · 합계 ${times(item.total)}`,
+            t.note.albumRate(
+              item.ratedCount,
+              percent(item.averageRate!, 1),
+              item.total,
+            ),
           ),
         (a, b) => b.total - a.total,
       ),
@@ -1576,7 +1623,24 @@ function albumRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
  * 앨범별로 더해, 1위 앨범과 그 비중(그해 앨범 수록곡 라이브 합계 중). 한 곡이
  * 여러 앨범에 실렸으면 앨범마다 센다. 줄은 최신 해 먼저(순위 = 해 순서).
  */
-function albumYearRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
+/**
+ * 앨범 두 줄 이름 — 한국어는 원제 크게·한글 제목 작게(앨범은 원제가 익숙해서), 일본어·
+ * 영어는 곡과 같은 규칙.
+ */
+function albumTitles(album: StatAlbum, text: Text) {
+  if (text.lang !== "ko") return text.titles(album);
+  return {
+    name: album.title,
+    sub: album.titleKo !== album.title ? album.titleKo : null,
+  };
+}
+
+function albumYearRecords(
+  albums: StatAlbum[],
+  stats: SongStat[],
+  text: Text,
+): RawRecord[] {
+  const { t, times } = text;
   const years = new Map<string, Map<string, number>>();
   const albumsBySong = new Map<string, StatAlbum[]>();
   for (const album of albums)
@@ -1603,24 +1667,19 @@ function albumYearRecords(albums: StatAlbum[], stats: SongStat[]): RawRecord[] {
   return [
     {
       id: "album-by-year",
-      title: "해마다 가장 많이 불린 앨범",
-      description: "그해 수록곡을 가장 많이 부른 앨범",
-      detail:
-        "그해 세트리스트가 있는 공연일에 수록곡을 가장 많이 부른 앨범(최신 해 먼저) · 비중은 그해 앨범 수록곡 라이브 합계 중(여러 앨범에 실린 곡은 앨범마다 셈)",
-      columns: ["앨범", "비중", "수록곡 라이브"],
-      rows: items.map((item, index) => ({
-        key: item.year,
-        rank: index + 1,
-        name: `${item.year}년`,
-        image: item.album.cover,
-        href: `/zutopia/albums?album=${item.album.slug}`,
-        cells: [
-          item.album.title,
-          percent(item.count, item.total),
-          times(item.count),
-        ],
-        note: `${item.album.title} · 그해 ${percent(item.count, item.total)}`,
-      })),
+      ...t.records["album-by-year"],
+      rows: items.map((item, index) => {
+        const album = albumTitles(item.album, text).name;
+        return {
+          key: item.year,
+          rank: index + 1,
+          name: t.year(item.year),
+          image: item.album.cover,
+          href: text.link(`/zutopia/albums?album=${item.album.slug}`),
+          cells: [album, percent(item.count, item.total), times(item.count)],
+          note: t.note.albumYear(album, percent(item.count, item.total)),
+        };
+      }),
     },
   ];
 }
@@ -1663,7 +1722,10 @@ function liveRecords(
   },
   emptyTours: (Span & { tour: StatTour })[],
   context: Context,
+  text: Text,
 ): RawRecord[] {
+  const { t, times, days, aboutYears, unitName, unitRow } = text;
+  const R = t.records;
   // 그 공연일에 처음 라이브로 부른 곡
   const debutsByUnit = new Map<string, StatSong[]>();
   for (const stat of stats) {
@@ -1704,7 +1766,9 @@ function liveRecords(
   const typeBreakdown = (units: LiveUnit[]) =>
     ENTRY_TYPE_ORDER.map((type) => {
       const count = units.filter((unit) => entryTypeOf(unit) === type).length;
-      return count > 0 ? `${ENTRY_TYPE_LABEL[type]} ${count}` : null;
+      return count > 0
+        ? `${getDictionary(text.lang).zutopia.entryType[type]} ${count}`
+        : null;
     })
       .filter(Boolean)
       .join(" · ");
@@ -1716,12 +1780,12 @@ function liveRecords(
       from: unit.date,
       to: unit.date,
       label: unitName(unit),
-      href: unit.href,
+      href: unit.href && text.link(unit.href),
     })),
     ...emptyTours.map((span) => ({
       ...span,
-      label: span.tour.titleKo,
-      href: `/zutopia/lives/${span.tour.slug}`,
+      label: text.tourName(span.tour),
+      href: text.tourHref(span.tour),
     })),
   ].sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
   const gaps: {
@@ -1754,10 +1818,10 @@ function liveRecords(
   type TourComparison = (typeof tourComparisons)[number];
   const tourRow = (item: TourComparison, cells: StatCell[], note: string) => ({
     key: item.tour.id,
-    name: item.tour.titleKo,
+    name: text.tourName(item.tour),
     sub: `${formatDotDate(item.tour.startDate)} – ${formatDotDate(item.tour.endDate ?? item.tour.startDate)}`,
     image: item.tour.poster,
-    href: `/zutopia/lives/${item.tour.slug}`,
+    href: text.tourHref(item.tour),
     cells,
     note,
   });
@@ -1775,46 +1839,34 @@ function liveRecords(
   return [
     {
       id: "live-most-songs",
-      title: "가장 많은 곡을 부른 공연",
-      description: "세트리스트 곡 수",
-      detail: "세트리스트의 곡 수(같은 곡은 한 번, 어레인지는 원곡으로)",
-      columns: ["곡 수", "종류"],
+      ...R["live-most-songs"],
       rows: rank(
         known,
         (unit) => unit.songIds.length,
         "desc",
         (unit) =>
-          unitRow(unit, [
-            `${unit.songIds.length}곡`,
-            ENTRY_TYPE_LABEL[entryTypeOf(unit)],
-          ]),
+          unitRow(unit, [t.songs(unit.songIds.length), text.entryType(unit)]),
         byDate,
       ),
     },
     {
       id: "live-most-debuts",
-      title: "라이브 첫 공개가 가장 많았던 공연",
-      description: "그날 처음 부른 곡 수",
-      detail: "그날 처음 라이브에서 부른 곡 수(미공개곡 포함)",
-      columns: ["첫 공개", "곡"],
+      ...R["live-most-debuts"],
       rows: rank(
         debutUnits,
         (unit) => debutsByUnit.get(unit.id)!.length,
         "desc",
         (unit) => {
           const songs = debutsByUnit.get(unit.id)!;
-          const names = songs.map((song) => song.titleKo).join(", ");
-          return unitRow(unit, [`${songs.length}곡`, names], names);
+          const names = songs.map((song) => text.songName(song)).join(", ");
+          return unitRow(unit, [t.songs(songs.length), names], names);
         },
         byDate,
       ),
     },
     {
       id: "live-longest-tour",
-      title: "가장 긴 투어",
-      description: "첫 공연부터 마지막 공연까지",
-      detail: "투어 첫날부터 마지막 날까지 기간(공연 횟수는 예정 포함)",
-      columns: ["기간", "공연 횟수", "일정"],
+      ...R["live-longest-tour"],
       rows: rank(
         tours,
         (item) => item.span,
@@ -1823,10 +1875,10 @@ function liveRecords(
           const period = `${formatDotDate(item.tour.startDate)} – ${formatDotDate(item.tour.endDate ?? item.tour.startDate)}`;
           return {
             key: item.tour.id,
-            name: item.tour.titleKo,
+            name: text.tourName(item.tour),
             sub: period,
             image: item.tour.poster,
-            href: `/zutopia/lives/${item.tour.slug}`,
+            href: text.tourHref(item.tour),
             cells: [
               days(item.span),
               item.shows > 0 ? times(item.shows) : "–",
@@ -1834,8 +1886,8 @@ function liveRecords(
             ],
             note:
               item.shows > 0
-                ? `${period} · ${times(item.shows)} 공연`
-                : `${period} · 공연일 미등록`,
+                ? t.note.tourShows(period, item.shows)
+                : t.note.tourNoShows(period),
           };
         },
       ),
@@ -1844,20 +1896,18 @@ function liveRecords(
       id: "live-busiest-year",
       // 모든 해를 그리고 1위 해를 강조한다.
       trendFor: (key) => ({
-        ...yearlyTrend("해마다 공연일", all, all),
+        ...text.yearlyTrend(t.trend.shows, all, all),
         highlight: key,
       }),
-      title: "공연이 가장 많았던 해",
-      description: "그해 공연일 수",
-      detail: `그해 공연일 수${emptyTourNote(context)}`,
-      columns: ["공연", "종류별"],
+      ...R["live-busiest-year"],
+      detail: `${R["live-busiest-year"].detail}${emptyTourNote(context, t)}`,
       rows: rank(
         [...years],
         ([, units]) => units.length,
         "desc",
         ([year, units]) => ({
           key: year,
-          name: `${year}년`,
+          name: t.year(year),
           cells: [times(units.length), typeBreakdown(units)],
           note: typeBreakdown(units),
         }),
@@ -1866,10 +1916,8 @@ function liveRecords(
     },
     {
       id: "live-longest-break",
-      title: "가장 길었던 공연 공백",
-      description: "연이은 두 공연일 사이",
-      detail: `연이은 두 공연일 사이 간격${emptyTourBreakNote(context)}`,
-      columns: ["공백", "이전 공연", "다음 공연"],
+      ...R["live-longest-break"],
+      detail: `${R["live-longest-break"].detail}${emptyTourBreakNote(context, t)}`,
       rows: rank(
         gaps,
         (item) => item.gap,
@@ -1897,11 +1945,7 @@ function liveRecords(
     },
     {
       id: "live-tour-variety",
-      title: "공연일마다 곡이 가장 많이 바뀐 투어",
-      description: "공연일마다 바뀐 곡 수",
-      detail:
-        "투어에서 부른 곡 중 세트리스트를 아는 공연일 모두에서 부르지는 않은 곡 수(확인된 공연일 2회 이상)",
-      columns: ["바뀐 곡", "투어 전체 곡", "확인된 공연일"],
+      ...R["live-tour-variety"],
       rows: rank(
         comparable,
         (item) => item.distinct - item.common,
@@ -1910,21 +1954,18 @@ function liveRecords(
           tourRow(
             item,
             [
-              `${item.distinct - item.common}곡`,
-              `${item.distinct}곡`,
+              t.songs(item.distinct - item.common),
+              t.songs(item.distinct),
               times(item.units.length),
             ],
-            `투어 전체 ${item.distinct}곡 중 공연일마다 바뀐 곡 ${item.distinct - item.common}곡`,
+            t.note.variety(item.distinct, item.distinct - item.common),
           ),
         (a, b) => b.units.length - a.units.length,
       ),
     },
     {
       id: "live-festival",
-      title: "가장 많이 출연한 페스티벌",
-      description: "같은 페스티벌 출연 횟수",
-      detail: "연도 표기를 뗀 이름이 같은 페스티벌을 하나로",
-      columns: ["출연", "회차"],
+      ...R["live-festival"],
       rows: rank(
         [...festivals],
         ([, units]) => units.length,
@@ -1933,7 +1974,7 @@ function liveRecords(
           key: name,
           name,
           image: units.at(-1)!.imageUrl,
-          href: units.at(-1)!.href,
+          href: units.at(-1)!.href && text.link(units.at(-1)!.href!),
           cells: [times(units.length), units.map(festivalEdition).join(", ")],
           note: units.map(festivalEdition).join(" · "),
         }),
@@ -1950,13 +1991,14 @@ const MIN_KOREA_SHOWS = 3;
  * 세트리스트를 아는 내한 공연이 몇 회 안 돼 "가장 많이 부른 곡"은 여러 곡이 전부
  * 100%로 묶여서, 평소보다 얼마나 더 불렀는지로 잰다.
  */
-function koreaRecords(stats: SongStat[]): RawRecord[] {
+function koreaRecords(stats: SongStat[], text: Text): RawRecord[] {
+  const { t, songRow } = text;
   const items = stats.flatMap((stat) => {
     const eligible = stat.known.filter(
       (unit) => unit.date >= stat.song.releaseDate,
     );
-    const korea = eligible.filter((unit) => unit.country === "한국");
-    const others = eligible.filter((unit) => unit.country !== "한국");
+    const korea = eligible.filter((unit) => isKorea(unit.country));
+    const others = eligible.filter((unit) => !isKorea(unit.country));
     if (korea.length < MIN_KOREA_SHOWS || others.length === 0) return [];
     const played = new Set(stat.played.map((unit) => unit.id));
     const count = (units: LiveUnit[]) =>
@@ -1972,10 +2014,8 @@ function koreaRecords(stats: SongStat[]): RawRecord[] {
   return [
     {
       id: "place-korea-songs",
-      title: "내한 공연에서 유독 자주 부른 곡",
-      description: "내한 참가율 − 그 밖 참가율",
-      detail: `발매 후 세트리스트를 아는 한국 공연일 중 부른 비율 − 그 밖 공연일 중 부른 비율(한국 공연일 ${MIN_KOREA_SHOWS}회 이상인 곡)`,
-      columns: ["차이", "내한", "그 밖"],
+      ...t.records["place-korea-songs"],
+      detail: t.records["place-korea-songs"].detail(MIN_KOREA_SHOWS),
       rows: rank(
         items,
         (item) => item.delta,
@@ -1984,11 +2024,16 @@ function koreaRecords(stats: SongStat[]): RawRecord[] {
           songRow(
             item.stat.song,
             [
-              `+${item.delta}%p`,
+              t.pointDelta(item.delta),
               percent(item.inKorea, item.korea.length),
               percent(item.elsewhere, item.others.length),
             ],
-            `내한 ${item.korea.length}회 중 ${item.inKorea}회 · 그 밖 ${item.others.length}회 중 ${item.elsewhere}회`,
+            t.note.korea(
+              item.korea.length,
+              item.inKorea,
+              item.others.length,
+              item.elsewhere,
+            ),
           ),
         (a, b) => b.inKorea - a.inKorea,
       ),
@@ -2012,11 +2057,17 @@ export function venueName(venue: string): { key: string; label: string } {
       .trim();
   const key = strip(main);
   // 끝 괄호가 한글이 아니면(영문 병기 등) 원어 이름을 그대로 쓴다.
-  const label = suffix && /[가-힣]/.test(suffix) ? strip(suffix) || key : key;
+  const label = suffix && hasHangul(suffix) ? strip(suffix) || key : key;
   return { key, label };
 }
 
-function placeRecords(all: LiveUnit[], context: Context): RawRecord[] {
+function placeRecords(
+  all: LiveUnit[],
+  context: Context,
+  text: Text,
+): RawRecord[] {
+  const { t, times, place } = text;
+  const R = t.records;
   const offline = all.filter((unit) => !isOnline(unit));
   const yearsOf = (units: LiveUnit[]) => {
     const first = units[0].date.slice(0, 4);
@@ -2039,37 +2090,36 @@ function placeRecords(all: LiveUnit[], context: Context): RawRecord[] {
     unit.venue ? venueName(unit.venue).key : null,
   );
   const countries = group((unit) =>
-    unit.country && unit.country !== "일본" ? unit.country : null,
+    unit.country && !isJapan(unit.country) ? unit.country : null,
   );
   const overseasTotal = countries.reduce(
     (sum, [, units]) => sum + units.length,
     0,
   );
   const unique = (values: string[]) => [...new Set(values)].join(", ");
+  const citiesOf = (units: LiveUnit[]) => unique(units.map(place));
   // 1위 장소의 해마다 공연일(가로축은 전체 공연일의 해).
   const placeTrend =
     (groups: [string, LiveUnit[]][]) =>
     (key: string): StatTrend | null => {
       const units = groups.find(([name]) => name === key)?.[1];
-      return units ? yearlyTrend("해마다 공연일", offline, units) : null;
+      return units ? text.yearlyTrend(t.trend.shows, offline, units) : null;
     };
 
   return [
     {
       id: "place-city",
       trendFor: placeTrend(cities),
-      title: "가장 자주 공연한 도시",
-      description: "공연일 수",
-      detail: `공연일 기준(온라인 공연 제외)${emptyTourNote(context)}`,
-      columns: ["공연", "기간"],
+      ...R["place-city"],
+      detail: `${R["place-city"].detail}${emptyTourNote(context, t)}`,
       rows: rank(
         cities,
         ([, units]) => units.length,
         "desc",
         ([city, units]) => ({
           key: city,
-          name: city,
-          sub: units[0].country ?? null,
+          name: place(units[0]),
+          sub: units[0].country ? text.country(units[0].country) : null,
           cells: [times(units.length), yearsOf(units)],
           note: yearsOf(units),
         }),
@@ -2078,26 +2128,24 @@ function placeRecords(all: LiveUnit[], context: Context): RawRecord[] {
     {
       id: "place-venue",
       trendFor: placeTrend(venues),
-      title: "가장 자주 선 공연장",
-      description: "공연일 수",
-      detail: `홀 번호 등 괄호 안 표기가 달라도 같은 공연장은 하나로${emptyTourNote(context)}`,
-      columns: ["공연", "도시", "기간"],
+      ...R["place-venue"],
+      detail: `${R["place-venue"].detail}${emptyTourNote(context, t)}`,
       rows: rank(
         venues,
         ([, units]) => units.length,
         "desc",
         ([key, units]) => {
-          const { label } = venueName(units[0].venue!);
+          // 일본어·영어는 원어 이름 하나만 — 원어가 없는 한국 공연장 등은 지명 대응표로.
+          const label =
+            text.lang === "ko"
+              ? venueName(units[0].venue!).label
+              : placeName(key, text.lang);
           return {
             key,
             name: label,
-            sub: label !== key ? key : null,
-            cells: [
-              times(units.length),
-              unique(units.map((unit) => unit.city)),
-              yearsOf(units),
-            ],
-            note: `${unique(units.map((unit) => unit.city))} · ${yearsOf(units)}`,
+            sub: text.lang === "ko" && label !== key ? key : null,
+            cells: [times(units.length), citiesOf(units), yearsOf(units)],
+            note: `${citiesOf(units)} · ${yearsOf(units)}`,
           };
         },
       ),
@@ -2105,23 +2153,17 @@ function placeRecords(all: LiveUnit[], context: Context): RawRecord[] {
     {
       id: "place-overseas",
       trendFor: placeTrend(countries),
-      title: "해외 공연이 가장 많았던 나라",
-      description: "일본 밖 공연일 수",
-      detail: `일본 밖 공연일(해외 공연 총 ${overseasTotal}회)${emptyTourNote(context)}`,
-      columns: ["공연", "도시", "기간"],
+      ...R["place-overseas"],
+      detail: `${R["place-overseas"].detail(overseasTotal)}${emptyTourNote(context, t)}`,
       rows: rank(
         countries,
         ([, units]) => units.length,
         "desc",
         ([country, units]) => ({
           key: country,
-          name: country,
-          cells: [
-            times(units.length),
-            unique(units.map((unit) => unit.city)),
-            yearsOf(units),
-          ],
-          note: `${unique(units.map((unit) => unit.city))} · ${yearsOf(units)}`,
+          name: text.country(country),
+          cells: [times(units.length), citiesOf(units), yearsOf(units)],
+          note: `${citiesOf(units)} · ${yearsOf(units)}`,
         }),
       ),
     },

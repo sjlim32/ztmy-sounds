@@ -9,6 +9,8 @@ export interface ScheduleItem {
   end?: string;
   label: string;
   kind: ScheduleKind;
+  /** 개장·개연 줄 — 다른 언어 화면이 이름을 사전(home.quickPanel.items)에서 찾는다. */
+  key?: "open" | "start";
 }
 
 export const SCHEDULE_KIND_LABEL: Record<ScheduleKind, string> = {
@@ -24,8 +26,9 @@ export interface ScheduleShow {
   venue?: string;
   /** 도시(현) 이름 — 투어 공연만 */
   pref?: string;
-  /** "1/15(금)" 같은 표시용 날짜 */
-  datesLabel?: string;
+  /** 원어 공연장·현 이름(data/tour-performances.ts) — 투어 공연만 */
+  venueOriginal?: string;
+  prefOriginal?: string;
 }
 
 // 개장은 모든 공연이 개연 1시간 전(투어 각주 — 오카야마 4/11도 17:00 개연·16:00 개장).
@@ -44,15 +47,11 @@ export function getShowSchedule(time: string): ScheduleItem[] {
       start: shiftTime(time, -OPEN_BEFORE_MINUTES),
       label: "개장 (OPEN)",
       kind: "concert",
+      key: "open",
     },
-    { start: time, label: "개연 (START)", kind: "concert" },
+    { start: time, label: "개연 (START)", kind: "concert", key: "start" },
   ];
 }
-
-export const SCHEDULE_NOTES = [
-  "※ 개장은 개연 1시간 전 기준입니다.",
-  "※ 미취학 아동 입장 불가",
-];
 
 // "2027.01.15" ~ "2027.01.15" → ["2027-01-15"]
 function listDays(start: string, end: string): string[] {

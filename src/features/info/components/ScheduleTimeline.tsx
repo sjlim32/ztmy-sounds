@@ -11,6 +11,15 @@ const KIND_CHIP: Record<ScheduleKind, string> = {
   concert: "bg-ztmy-sky/15 text-ztmy-sky",
 };
 
+/** 다른 언어 화면의 시간표 문구 — 없으면 한국어(종류 칩·일정 라벨 그대로·"지금"·"다음"). */
+export interface ScheduleTimelineText {
+  kind: Record<ScheduleKind, string>;
+  /** 개장·개연 줄(ScheduleItem.key) 이름 */
+  items: Record<"open" | "start", string>;
+  nowBadge: string;
+  nextBadge: string;
+}
+
 /**
  * 다음(또는 오늘) 공연의 당일 시간표 — 개장·개연 등을 시간순으로. 공연
  * 당일(status.phase가 "today")에는 지금 진행 중인 줄을 강조하고 지난 줄은
@@ -18,8 +27,10 @@ const KIND_CHIP: Record<ScheduleKind, string> = {
  */
 export function ScheduleTimeline({
   status,
+  text,
 }: {
   status: Extract<ScheduleStatus, { phase: "before" | "today" }>;
+  text?: ScheduleTimelineText;
 }) {
   const today = status.phase === "today" ? status : null;
 
@@ -49,19 +60,19 @@ export function ScheduleTimeline({
                 KIND_CHIP[item.kind],
               )}
             >
-              {SCHEDULE_KIND_LABEL[item.kind]}
+              {(text?.kind ?? SCHEDULE_KIND_LABEL)[item.kind]}
             </span>
             <span className="min-w-0 flex-1 text-sm break-keep">
-              {item.label}
+              {text && item.key ? text.items[item.key] : item.label}
             </span>
             {state === "now" && (
               <span className="bg-ztmy-magenta rounded-tag shrink-0 px-2 py-0.5 text-[11px] font-bold text-white">
-                지금
+                {text?.nowBadge ?? "지금"}
               </span>
             )}
             {isNext && (
               <span className="rounded-tag shrink-0 border border-white/40 px-2 py-0.5 text-[11px] font-bold text-white/80">
-                다음
+                {text?.nextBadge ?? "다음"}
               </span>
             )}
           </li>

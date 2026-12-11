@@ -1,9 +1,13 @@
 import { describe, expect, test } from "vitest";
 import {
   albumTrackLabels,
+  groupAlbums,
   groupSongs,
 } from "@/features/zutopia/song-db/song-album-grouping";
-import type { SongWithAlbums } from "@/features/zutopia/song-db/types";
+import type {
+  AlbumWithSongs,
+  SongWithAlbums,
+} from "@/features/zutopia/song-db/types";
 import type { SongLiveSummary } from "@/features/zutopia/live-history/summary";
 
 function song(id: string, release_date: string): SongWithAlbums {
@@ -127,5 +131,40 @@ describe("albumTrackLabels", () => {
         ["b", "2-01"],
       ]),
     );
+  });
+});
+
+describe("묶음 이름 언어별", () => {
+  const withArranger = (id: string, date: string, arranger: string[] | null) =>
+    ({ ...song(id, date), arranger }) as SongWithAlbums;
+  const songs = [
+    withArranger("a", "2020-01-01", ["100번 구토"]),
+    withArranger("b", "2021-01-01", null),
+  ];
+
+  test("group-by-arranger-uses-original-name", () => {
+    const ja = groupSongs(songs, "arranger", "asc", {}, "ja");
+    expect(ja.map((group) => group.label)).toEqual(["100回嘔吐", "情報なし"]);
+    const ko = groupSongs(songs, "arranger", "asc");
+    expect(ko.map((group) => group.label)).toEqual(["100번 구토", "정보 없음"]);
+  });
+
+  test("group-by-year-label-by-lang", () => {
+    expect(groupSongs(songs, "year", "asc", {}, "ja")[0].label).toBe("2020年");
+    expect(groupSongs(songs, "year", "asc", {}, "en")[0].label).toBe("2020");
+    expect(groupSongs(songs, "year", "asc")[0].label).toBe("2020년");
+  });
+
+  test("group-albums-type-label-by-lang", () => {
+    const album = {
+      id: "x",
+      album_type: "FULL",
+      release_date: "2020-01-01",
+      songs: [],
+    } as unknown as AlbumWithSongs;
+    expect(groupAlbums([album], "type", "asc", "en")[0].label).toBe(
+      "Full albums",
+    );
+    expect(groupAlbums([album], "type", "asc")[0].label).toBe("정규 앨범");
   });
 });

@@ -7,23 +7,29 @@ import { cn } from "@/lib/utils";
 import { FOCUS_RING, LINK_BUTTON_CLASS } from "@/components/button-styles";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import { useAttendedUnits } from "@/features/zutopia/attendance/useAttendedUnits";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedHref, type Lang } from "@/i18n/locales";
 import { summarizeMine, type MyStatSong, type MyStatsData } from "../my-stats";
+import { statsMeJsonPath } from "../types";
 
 const ATTENDANCE_HREF = "/zutopia/attendance";
 
-// 처음 필요할 때 한 번 받는다(실패하면 다음에 다시).
-let dataPromise: Promise<MyStatsData> | null = null;
-function loadData() {
-  dataPromise ??= fetch("/zutopia/stats-me.json")
+// 처음 필요할 때 언어마다 한 번 받는다(실패하면 다음에 다시).
+const dataPromises = new Map<Lang, Promise<MyStatsData>>();
+function loadData(lang: Lang) {
+  const cached = dataPromises.get(lang);
+  if (cached) return cached;
+  const promise = fetch(statsMeJsonPath(lang))
     .then((response) => {
       if (!response.ok) throw new Error(String(response.status));
       return response.json() as Promise<MyStatsData>;
     })
     .catch((error: unknown) => {
-      dataPromise = null;
+      dataPromises.delete(lang);
       throw error;
     });
-  return dataPromise;
+  dataPromises.set(lang, promise);
+  return promise;
 }
 
 /**
@@ -33,6 +39,9 @@ function loadData() {
  * 브라우저에만 있어서 정적 HTML 단계(ready false)에선 그리지 않는다.
  */
 export function MyStats() {
+  const { lang, t } = useI18n();
+  const text = t.stats.mine;
+  const attendanceHref = localizedHref(ATTENDANCE_HREF, lang);
   const { ready, attended } = useAttendedUnits();
   const [data, setData] = useState<MyStatsData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -41,23 +50,23 @@ export function MyStats() {
   useEffect(() => {
     if (!hasChecks || data || failed) return;
     let cancelled = false;
-    loadData().then(
+    loadData(lang).then(
       (loaded) => !cancelled && setData(loaded),
       () => !cancelled && setFailed(true),
     );
     return () => {
       cancelled = true;
     };
-  }, [hasChecks, data, failed]);
+  }, [hasChecks, data, failed, lang]);
 
   if (!ready) return null;
   if (!hasChecks)
     return (
       // 안내 한 줄은 카드 없이(카드 최소화) — 배경 위에서 읽히게 글자 그림자.
       <p className="drop-shadow-legible-sm flex flex-wrap items-center justify-between gap-3 text-sm text-white/75">
-        다녀온 공연을 체크하면 내가 들은 곡과 아직 못 들은 곡이 여기에 보여요.
-        <Link href={ATTENDANCE_HREF} className={LINK_BUTTON_CLASS}>
-          참전 기록 체크하기
+        {text.prompt}
+        <Link href={attendanceHref} className={LINK_BUTTON_CLASS}>
+          {text.check}
         </Link>
       </p>
     );
@@ -76,16 +85,16 @@ export function MyStats() {
           id="my-stats-title"
           className="tablet:text-lg text-base font-semibold text-white"
         >
-          내 기록
+          {text.title}
         </h2>
-        <Link href={ATTENDANCE_HREF} className={LINK_BUTTON_CLASS}>
-          참전 기록 고치기
+        <Link href={attendanceHref} className={LINK_BUTTON_CLASS}>
+          {text.edit}
         </Link>
       </header>
 
       {failed ? (
         <p role="status" className="text-sm text-white/60">
-          내 기록을 불러오지 못했어요.{" "}
+          {text.loadFailed}{" "}
           <button
             type="button"
             onClick={() => setFailed(false)}
@@ -94,12 +103,12 @@ export function MyStats() {
               FOCUS_RING,
             )}
           >
-            다시 시도
+            {t.stats.view.retry}
           </button>
         </p>
       ) : !data ? (
         <p role="status" className="text-sm text-white/55">
-          불러오는 중…
+          {t.stats.view.loading}
         </p>
       ) : (
         <MySummaryView data={data} attended={attended} />
@@ -115,31 +124,33 @@ function MySummaryView({
   data: MyStatsData;
   attended: ReadonlySet<string>;
 }) {
-  const summary = summarizeMine(data, attended);
+  const { lang, t } = useI18n();
+  const text = t.stats.mine;
+  const summary = summarizeMine(data, attended, lang);
   const ratio = summary.total ? summary.heard / summary.total : 0;
   return (
     <div className="flex flex-col gap-5">
       <dl className="tablet:grid-cols-2 grid grid-cols-1 gap-4">
         <div className="flex flex-col gap-1">
-          <dt className="text-sm text-white/60">다녀온 공연일</dt>
+          <dt className="text-sm text-white/60">{text.attended}</dt>
           <dd className="text-2xl font-semibold text-white tabular-nums">
-            {summary.attended}회
+            {text.attendedValue(summary.attended)}
           </dd>
           {summary.known < summary.attended && (
             <dd className="text-sm break-keep text-white/55">
               {summary.known > 0
-                ? `${summary.attended - summary.known}회는 세트리스트가 없거나 투어 공통 곡만 있어요`
-                : "체크한 공연은 아직 세트리스트가 없거나 투어 공통 곡만 있어요"}
+                ? text.unknownSome(summary.attended - summary.known)
+                : text.unknownAll}
             </dd>
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-sm text-white/60">라이브로 들은 곡</dt>
+          <dt className="text-sm text-white/60">{text.heard}</dt>
           <dd className="text-2xl font-semibold text-white tabular-nums">
             {summary.heard}
             <span className="text-base text-white/55">
               {" "}
-              / 발매곡 {summary.total}곡
+              {text.heardTotal(summary.total)}
             </span>
           </dd>
           <dd
@@ -156,23 +167,19 @@ function MySummaryView({
 
       <div className="tablet:grid-cols-2 grid grid-cols-1 gap-5">
         <SongList
-          title="내가 들은 희귀곡"
-          empty="세트리스트를 아는 공연을 체크하면 보여요."
+          title={text.rare}
+          empty={text.needKnown}
           songs={summary.rare}
-          value={(song) => `전체 ${song.played}회`}
+          value={(song) => text.rarePlays(song.played)}
         />
         <SongList
-          title="아직 못 들은 인기곡"
-          empty={
-            summary.known > 0
-              ? "많이 부르는 곡은 다 들었어요."
-              : "세트리스트를 아는 공연을 체크하면 보여요."
-          }
+          title={text.missed}
+          empty={summary.known > 0 ? text.missedNone : text.needKnown}
           songs={summary.missed}
-          value={(song) => `참가율 ${Math.round(song.rate! * 100)}%`}
+          value={(song) => text.missedRate(Math.round(song.rate! * 100))}
           note={
             summary.known > 0 && summary.known < summary.attended
-              ? `세트리스트를 모르는 ${summary.attended - summary.known}회에서 들었을 수도 있어요`
+              ? text.missedMaybe(summary.attended - summary.known)
               : null
           }
         />

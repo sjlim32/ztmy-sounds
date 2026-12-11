@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   useCallback,
   useDeferredValue,
@@ -64,6 +65,7 @@ export function ZutopiaSearch({
   index: ZutopiaSearchIndex;
   children: ReactNode;
 }) {
+  const t = useI18n().t.zutopia;
   const query = useSyncExternalStore(subscribeQuery, readQuery, () => "");
   // 글자를 빨리 칠 때 입력이 밀리지 않게 결과 계산은 한 박자 늦게.
   const deferredQuery = useDeferredValue(query);
@@ -128,7 +130,7 @@ export function ZutopiaSearch({
         {isSearching && isDropdownOpen && (
           <div
             role="region"
-            aria-label="곡·앨범·공연 검색 결과"
+            aria-label={t.search.resultsLabel}
             className={cn(
               "max-tablet:hidden absolute inset-x-0 top-full z-20 mt-2",
               "bg-background/95 rounded-card max-h-[max(15rem,calc(100dvh-21rem))] overflow-y-auto overscroll-contain border border-white/15 p-4 shadow-2xl backdrop-blur-md",

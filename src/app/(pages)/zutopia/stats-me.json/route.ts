@@ -5,5 +5,5 @@ import { getMyStatsData } from "@/features/zutopia/stats/data";
 export const dynamic = "force-static";
 
 export async function GET() {
-  return Response.json(await getMyStatsData());
+  return Response.json(await getMyStatsData("ko"));
 }

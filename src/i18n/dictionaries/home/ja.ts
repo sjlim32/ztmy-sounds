@@ -1,0 +1,72 @@
+import { ARTIST } from "@/data/artist";
+import type { HomeDictionary } from "./ko";
+
+export const homeJa: HomeDictionary = {
+  tagline: "ずっと真夜中でいいのに。ファンページ",
+  heading: ` — ${ARTIST.name.jp} 非公式ファンページ`,
+  nav: {
+    guide: "応援ガイド",
+    slam: "スラムガイド",
+    info: "公演情報",
+    zutopia: "ZUTOPIA",
+  },
+  countdown: {
+    sinceLast: { home: "最後の韓国公演から", away: "最後の日本公演から" },
+    waitNext: {
+      home: "次の韓国公演をお待ちください",
+      away: "次の日本公演をお待ちください",
+    },
+    started: "公演が始まりました！",
+    until: "公演まで",
+    days: "日",
+  },
+  nationwide: (desc: string) => `全国${desc}`,
+  practice: {
+    label: "すぐ練習する",
+    continue: "続きから練習",
+    continueEmpty: "曲を開くと、ここから続きを練習できます",
+    essential: "必修曲",
+    continueChip: "続き",
+    essentialChip: "必修",
+  },
+  quickPanel: {
+    title: "公演案内",
+    todayBadge: "本日公演",
+    timetableToday: "本日のタイムテーブル",
+    timetableNext: "次の公演のタイムテーブル",
+    tickets: "チケット受付日程",
+    goods: "グッズ販売日程",
+    tableToggle: (open: boolean) =>
+      open ? "ツアー日程を閉じる" : "ツアー日程を見る",
+    tourSchedule: "ツアー日程",
+    officialTour: "公式ツアーページ",
+    notes: ["※ 開場は開演の1時間前です。", "※ 未就学児入場不可"],
+    kind: { matsuri: "祭り", gather: "集合", concert: "公演" },
+    items: { open: "開場", start: "開演" },
+    nowBadge: "今",
+    nextBadge: "次",
+    todayRow: "本日",
+    nextRow: "次の公演",
+    showWhen: (date: string, pref?: string) =>
+      pref ? `${date} ${pref}` : date,
+    startsAt: (time: string) => `${time}開演`,
+    started: (time: string, item: string) => `公演開始 · ${time} ${item}`,
+    nextShowOn: (when: string) => `次の公演 ${when}`,
+    lastShow: "ツアー最終公演",
+    now: (item: string) => `${item}中`,
+    next: (time: string, item: string) => `次は${time} ${item}`,
+    tomorrow: "明日公演",
+    dDay: (days: number) => `次の公演 D-${days}`,
+    nextShow: "次の公演",
+    milestones: {
+      applyStart: { title: "チケット受付開始", today: "本日チケット受付開始" },
+      applyEnd: { title: "チケット受付締切", today: "本日チケット受付締切" },
+      paymentStart: { title: "当落発表", today: "本日当落発表" },
+      paymentEnd: { title: "入金締切", today: "本日入金締切" },
+      goodsStart: { title: "グッズ販売開始", today: "本日グッズ販売開始" },
+      goodsEnd: { title: "グッズ注文締切", today: "本日グッズ注文締切" },
+    },
+    more: (count: number) => `ほか${count}件`,
+    until: (at: string) => `${at}まで`,
+  },
+};

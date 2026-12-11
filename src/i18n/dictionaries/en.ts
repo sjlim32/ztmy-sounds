@@ -1,9 +1,44 @@
 import { ARTIST } from "@/data/artist";
+import { pagesEn } from "./pages/en";
+import { zutopiaEn } from "./zutopia/en";
+import { songDbEn } from "./song-db/en";
+import { livesEn } from "./lives/en";
+import { statsEn } from "./stats/en";
+import { timelineEn } from "./timeline/en";
+import { quizEn } from "./quiz/en";
+import { homeEn } from "./home/en";
 import type { Dictionary } from "./index";
 
 /** English 사전 — 키는 ko.ts와 같다. */
+const EN_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 export const en: Dictionary = {
   common: {
+    /** 요일 짧은 이름(일요일부터) */
+    weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    longDate: (y: number, m: number, d: number) =>
+      `${EN_MONTHS[m - 1]} ${d}, ${y}`,
+    dateRange: (from: string, to: string) => `${from} – ${to}`,
+    monthDayWeekday: (m: number, d: number, weekday: string) =>
+      `${weekday}, ${EN_MONTHS[m - 1]} ${d}`,
+    monthDay: (m: number, d: number) => `${EN_MONTHS[m - 1]} ${d}`,
+    withYear: (y: number, monthDay: string) => `${monthDay}, ${y}`,
+    withWeekday: (text: string, weekday: string) => `${weekday}, ${text}`,
+    periodSameYear: (y: number, from: string, to: string) =>
+      `${from} – ${to}, ${y}`,
     siteName: `${ARTIST.name.en} FAN PAGE`,
     siteDescription: `An unofficial fan page for ${ARTIST.name.en} (${ARTIST.name.jp}): live attendance log, song database, live archive and more.`,
     zutopiaTitle: "ZUTOPIA",
@@ -45,7 +80,35 @@ export const en: Dictionary = {
       add: "Add",
     },
     lang: { label: "Language" },
+    footer: {
+      unofficial: "Unofficial fan page",
+      credits: "Credits",
+      feedback: "Feedback",
+      copyright: `This is an unofficial fan page. Unless otherwise noted, the copyright of all videos and images belongs to the original artist. © 2026 ${ARTIST.name.jp}`,
+      officialLinks: "Official artist links",
+      /** 공식 계정 구분(OfficialLinks) */
+      accounts: { main: "main", staff: "staff", mart: "mart" },
+    },
+    installApp: "Install app",
+    share: { button: "Share", copied: "Link copied" },
+    image: {
+      zoom: "View image larger",
+      prev: "Previous image",
+      next: "Next image",
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+      goTo: (alt: string) => `Go to next image: ${alt}`,
+    },
+    backShort: "Back",
   },
+  pages: pagesEn,
+  zutopia: zutopiaEn,
+  songDb: songDbEn,
+  lives: livesEn,
+  stats: statsEn,
+  timeline: timelineEn,
+  quiz: quizEn,
+  home: homeEn,
   attendance: {
     meta: {
       title: "My ZUTOMAYO Lives",
@@ -192,6 +255,5 @@ export const en: Dictionary = {
     /** 회차 이름이 없는 공연의 회차(데이터의 "N회차") */
     showNumber: (show: number) => `Show ${show}`,
     /** 일요일부터 */
-    weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   },
 };

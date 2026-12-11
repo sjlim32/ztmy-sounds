@@ -1,3 +1,4 @@
+import { formatLongDate } from "@/i18n/format";
 import { cache } from "react";
 import { createBuildTimeSupabaseClient } from "@/lib/supabase/build-time-client";
 import { getGuideHref } from "@/features/zutopia/guide-link";
@@ -50,8 +51,7 @@ import type {
  * 문자열("2026-09-06")도 그대로 지원한다.
  */
 export function formatLiveDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split("T")[0].split("-");
-  return `${year}년 ${Number(month)}월 ${Number(day)}일`;
+  return formatLongDate(isoDate, "ko");
 }
 
 /**
@@ -101,13 +101,14 @@ function liveEntryType(type: Live["type"]): ZutopiaEntryType {
 }
 
 const LIVE_ENTRY_COLUMNS =
-  "slug, title, title_ko, start_date, end_date, poster_image_url, icon_image_url, type, region, live_venue, metadata";
+  "slug, title, title_ko, title_en, start_date, end_date, poster_image_url, icon_image_url, type, region, live_venue, metadata";
 
 type LiveEntryRow = Pick<
   Live,
   | "slug"
   | "title"
   | "title_ko"
+  | "title_en"
   | "start_date"
   | "end_date"
   | "poster_image_url"
@@ -131,6 +132,7 @@ function toStandaloneLiveEntries(
             slug: live.slug,
             label: live.title_ko ?? live.title,
             name: live.title,
+            titleEn: live.title_en,
             date: formatEntryDateRange(live.start_date, live.end_date),
             thumbnail: live.icon_image_url ?? live.poster_image_url ?? "",
             type: liveEntryType(live.type),
@@ -138,7 +140,10 @@ function toStandaloneLiveEntries(
             // 온라인 공연은 도시 대신 그림 위 "온라인" 태그로(목록 카드).
             ...(isOnlineLive(live)
               ? { online: true }
-              : { city: extractKoreanCity(live.region) }),
+              : {
+                  city: extractKoreanCity(live.region),
+                  cityOriginal: splitRegion(live.region).original,
+                }),
             visitOrdinal: parseVisitOrdinal(live.metadata),
             ...extra,
           },
@@ -205,7 +210,7 @@ export async function getLiveEntries(): Promise<ZutopiaEntry[]> {
     supabase
       .from("tours")
       .select(
-        "slug, title, title_ko, start_date, end_date, poster_image_url, metadata",
+        "slug, title, title_ko, title_en, start_date, end_date, poster_image_url, metadata",
       )
       .eq("status", "ACTIVE"),
   ]);
@@ -228,6 +233,7 @@ export async function getLiveEntries(): Promise<ZutopiaEntry[]> {
     slug: tour.slug,
     label: tour.title_ko,
     name: tour.title,
+    titleEn: tour.title_en,
     date: formatEntryDateRange(tour.start_date, tour.end_date),
     thumbnail: tour.poster_image_url ?? "",
     type: "tour",

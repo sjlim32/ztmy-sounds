@@ -5,6 +5,7 @@ import {
 } from "@/features/zutopia/timeline/events";
 import { textLines } from "@/features/zutopia/timeline/interaction";
 import { eventDateText, eventExtras } from "./kind-style";
+import type { TimelineDictionary } from "@/i18n/dictionaries/timeline/ko";
 import { Dot, DOT, EventCard, EVENT_TEXT_WIDTH, Stem } from "./parts";
 
 /** 카드 최대 폭(그림 + 제목 10rem). 같은 줄의 다음 일정은 이만큼 떨어져야 한다. */
@@ -19,8 +20,8 @@ export const STEM_GAP = 16;
  * 카드 높이 어림 — 제목을 말줄임 없이 줄바꿈하므로 글 길이로 줄 수를 어림한다
  * (EventCard와 같은 글자 크기·줄 간격). 넉넉하게 잡아 카드가 겹치지 않게.
  */
-function eventCardHeight(event: TimelineEvent): number {
-  const extras = eventExtras(event);
+function eventCardHeight(event: TimelineEvent, t: TimelineDictionary): number {
+  const extras = eventExtras(event, t);
   const lines = (text: string | null | undefined) =>
     textLines(text ?? "", EVENT_TEXT_WIDTH, 14);
   const text =
@@ -38,13 +39,14 @@ function laneOffsets(
   events: TimelineEvent[],
   lanes: Map<string, number>,
   extra: number,
+  t: TimelineDictionary,
 ): number[] {
   const heights: number[] = [];
   for (const event of events) {
     const lane = lanes.get(event.id) ?? 0;
     heights[lane] = Math.max(
       heights[lane] ?? 0,
-      eventCardHeight(event) + extra + LANE_SPACING,
+      eventCardHeight(event, t) + extra + LANE_SPACING,
     );
   }
   const offsets = [0];
@@ -53,14 +55,18 @@ function laneOffsets(
 }
 
 /** 주 단계 줄 나누기 — 높이 계산(축 위치)에 쓰려고 바깥에서 먼저 부른다. */
-export function weekLayout(events: TimelineEvent[], pxPerDay: number) {
+export function weekLayout(
+  events: TimelineEvent[],
+  pxPerDay: number,
+  t: TimelineDictionary,
+) {
   const cardDays = Math.ceil((WEEK_CARD_WIDTH + 12) / pxPerDay);
   const lives = events.filter((event) => event.kind === "live");
   const releases = events.filter((event) => event.kind !== "live");
   const liveLanes = assignLanes(lives, cardDays);
   const releaseLanes = assignLanes(releases, cardDays);
-  const liveOffsets = laneOffsets(lives, liveLanes, LIVE_BAR);
-  const releaseOffsets = laneOffsets(releases, releaseLanes, 0);
+  const liveOffsets = laneOffsets(lives, liveLanes, LIVE_BAR, t);
+  const releaseOffsets = laneOffsets(releases, releaseLanes, 0, t);
   return {
     lives,
     releases,

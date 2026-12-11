@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
@@ -76,6 +77,7 @@ export function Setlist({
   showHeading?: boolean;
   dense?: boolean;
 }) {
+  const { lang, t } = useI18n();
   const [isOpen, setOpen] = useState(defaultOpen);
   const rows: SetlistRow[] = [
     ...entries.map((entry) => ({ kind: "song" as const, entry })),
@@ -176,16 +178,16 @@ export function Setlist({
                   subtitle={
                     row.entry.isCover
                       ? row.entry.coverArtist
-                        ? `원곡 ${row.entry.coverArtist}`
+                        ? t.lives.setlist.originalArtist(row.entry.coverArtist)
                         : null
-                      : setlistTitles(row.entry).secondary
+                      : setlistTitles(row.entry, lang).secondary
                   }
                   encore={row.entry.isEncore}
                   selected={row.entry.isSelected}
                 >
                   {/* 한국어 제목이 첫 줄, 원제·영어는 둘째 줄(song-title.ts setlistTitles).
                   커버곡은 둘째 줄이 원곡 아티스트라 원제를 제목 오른쪽 괄호에. */}
-                  {setlistTitles(row.entry).primary}
+                  {setlistTitles(row.entry, lang).primary}
                   {row.entry.isCover &&
                     row.entry.titleKo !== row.entry.title && (
                       <span className="ml-1.5 font-normal text-white/70">
@@ -229,6 +231,7 @@ export function Setlist({
  * 접지 않고 바로.
  */
 function SlotSongs({ slot }: { slot: SetlistSlot }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const many = slot.songs.length > 1;
   const list = (
@@ -240,7 +243,7 @@ function SlotSongs({ slot }: { slot: SetlistSlot }) {
             {/* 여러 곡이 들어간 자리는 곡마다 이름 옆에 */}
             {song.unreleased && many && (
               <span className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.unreleased)}>
-                미공개
+                {t.lives.setlist.unreleased}
               </span>
             )}
           </span>
@@ -263,7 +266,7 @@ function SlotSongs({ slot }: { slot: SetlistSlot }) {
           FOCUS_RING,
         )}
       >
-        {slot.songs.length}곡
+        {t.lives.setlist.songCount(slot.songs.length)}
         <ChevronLeftIcon
           className={cn(
             "size-3.5 transition-transform",
@@ -291,6 +294,7 @@ function MedleyRows({
   change: SetlistChangeNote | null;
   dense?: boolean;
 }) {
+  const { lang, t } = useI18n();
   return (
     <div
       className={cn("pb-1.5", songRowTint(entry.isEncore, entry.isSelected))}
@@ -308,8 +312,10 @@ function MedleyRows({
         change={change}
         dense={dense}
       >
-        <span className="font-semibold">메들리</span>
-        <span className="ml-1.5 text-sm text-white/55">{songs.length}곡</span>
+        <span className="font-semibold">{t.lives.setlist.medley}</span>
+        <span className="ml-1.5 text-sm text-white/55">
+          {t.lives.setlist.songCount(songs.length)}
+        </span>
       </SongLink>
       <ol>
         {songs.map((song, index) => (
@@ -320,13 +326,13 @@ function MedleyRows({
               indexLabel=""
               artwork={song.cover}
               dense={dense}
-              subtitle={setlistTitles(song).secondary}
+              subtitle={setlistTitles(song, lang).secondary}
               unreleased={song.unreleased}
               encore={entry.isEncore}
               selected={entry.isSelected}
               medleyPart="song"
             >
-              {setlistTitles(song).primary}
+              {setlistTitles(song, lang).primary}
             </SongLink>
           </li>
         ))}

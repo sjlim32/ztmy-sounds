@@ -1,5 +1,9 @@
 import { dayNumber } from "@/lib/ymd";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
+import { unitTitle } from "@/features/zutopia/attendance/localize";
+import { setlistTitles } from "@/features/zutopia/song-db/song-title";
+import { getDictionary } from "@/i18n/dictionaries";
+import { localizedHref, type Lang } from "@/i18n/locales";
 
 export type TimelineKind = "song" | "album" | "live";
 
@@ -10,9 +14,12 @@ export interface TimelineEvent {
   date: string;
   /** 기간 일정(투어·여러 날 공연)의 마지막 날. 하루 일정은 null. */
   endDate: string | null;
-  /** 주 표기 — 곡·앨범은 한국어 제목(없으면 원어), 공연은 한국어 공연명. */
+  /**
+   * 주 표기 — 곡·앨범은 한국어 제목(없으면 원어), 공연은 한국어 공연명. 일본어는 원제,
+   * 영어는 영어 제목(없으면 원제).
+   */
   label: string;
-  /** 병기 — 곡·앨범의 원어(일본어) 제목. 주 표기와 같으면 null. */
+  /** 병기 — 한국어는 원어 제목, 일본어는 영어, 영어는 원제. 주 표기와 같으면 null. */
   subLabel: string | null;
   href: string | null;
   /** 공연이면 소속 공연일 ID — 예정 포함(참전 기록 체크와 맞춰 보기). */
@@ -37,12 +44,6 @@ export interface TimelineEvent {
 
 export type LiveGroup = "concert" | "festival" | "event";
 
-export const LIVE_GROUP_LABEL: Record<LiveGroup, string> = {
-  concert: "단콘",
-  festival: "페스티벌",
-  event: "이벤트",
-};
-
 function liveGroupOf(unit: LiveUnit): LiveGroup {
   if (unit.tourId || unit.type === "CONCERT") return "concert";
   return unit.type === "FESTIVAL" ? "festival" : "event";
@@ -53,6 +54,7 @@ export interface TimelineSongInput {
   slug: string;
   title: string;
   titleKo: string | null;
+  titleEn?: string | null;
   releaseDate: string;
   unreleased: boolean;
   /** 협업곡(metadata.collab) — 일정에 "협업" 태그를 단다. */
@@ -67,17 +69,35 @@ export interface TimelineAlbumInput {
   slug: string;
   title: string;
   titleKo: string | null;
+  titleEn?: string | null;
   releaseDate: string;
   coverSrc: string | null;
-  /** "정규 4집" */
+  /** "정규 4집"(페이지 언어로) */
   typeLabel: string;
 }
 
-/** 한국어 제목을 앞에, 원어를 병기로. 한국어가 없거나 같으면 원어만. */
-function koreanFirst(title: string, titleKo: string | null) {
-  return titleKo && titleKo !== title
-    ? { label: titleKo, subLabel: title }
-    : { label: title, subLabel: null };
+/**
+ * 한국어는 한국어 제목을 앞에, 원어를 병기로(한국어가 없거나 같으면 원어만). 일본어·
+ * 영어는 곡 목록과 같은 규칙(setlistTitles — 원제/영어, 영어/원제).
+ */
+function titlesFor(
+  item: { title: string; titleKo: string | null; titleEn?: string | null },
+  lang: Lang,
+) {
+  if (lang !== "ko") {
+    const { primary, secondary } = setlistTitles(
+      {
+        title: item.title,
+        titleKo: item.titleKo ?? "",
+        titleEn: item.titleEn ?? "",
+      },
+      lang,
+    );
+    return { label: primary, subLabel: secondary };
+  }
+  return item.titleKo && item.titleKo !== item.title
+    ? { label: item.titleKo, subLabel: item.title }
+    : { label: item.title, subLabel: null };
 }
 
 /** 같은 날엔 앨범 → 곡 → 공연 순(앨범과 수록 싱글 동시 발매가 흔하다). */
@@ -90,16 +110,21 @@ const KIND_ORDER: Record<TimelineKind, number> = { album: 0, song: 1, live: 2 };
  * 하나(첫 공연일~마지막 공연일 기간), 투어 아닌 공연은 공연당 하나(여러 날이면
  * 기간). 날짜순.
  */
-export function buildTimelineEvents(input: {
-  songs: TimelineSongInput[];
-  albums: TimelineAlbumInput[];
-  /** 지난 공연일(참전 체크 대상). */
-  units: LiveUnit[];
-  /** 예정 공연일 — 투어가 진행 중이면 지난 공연일과 한 일정으로 합친다. */
-  upcomingUnits?: LiveUnit[];
-  /** 이 날 뒤의 발매일은 "예정". 없으면 예정 표시 안 함. */
-  today?: string;
-}): TimelineEvent[] {
+export function buildTimelineEvents(
+  input: {
+    songs: TimelineSongInput[];
+    albums: TimelineAlbumInput[];
+    /** 지난 공연일(참전 체크 대상). */
+    units: LiveUnit[];
+    /** 예정 공연일 — 투어가 진행 중이면 지난 공연일과 한 일정으로 합친다. */
+    upcomingUnits?: LiveUnit[];
+    /** 이 날 뒤의 발매일은 "예정". 없으면 예정 표시 안 함. */
+    today?: string;
+  },
+  lang: Lang = "ko",
+): TimelineEvent[] {
+  const dictionary = getDictionary(lang);
+  const link = (href: string) => localizedHref(href, lang);
   const events: TimelineEvent[] = [];
   const isFuture = (date: string) => !!input.today && date > input.today;
   const albumDates = new Map(
@@ -120,12 +145,12 @@ export function buildTimelineEvents(input: {
       kind: "song",
       date,
       endDate: null,
-      ...koreanFirst(song.title, song.titleKo),
-      href: `/zutopia/songs?song=${song.slug}`,
+      ...titlesFor(song, lang),
+      href: link(`/zutopia/songs?song=${song.slug}`),
       unitIds: [],
       newSongCount: 0,
       imageUrl: song.coverSrc,
-      tag: song.collab ? "협업" : null,
+      tag: song.collab ? dictionary.songDb.collabBadge : null,
       upcoming: isFuture(date),
       liveGroup: null,
       showDates: [],
@@ -138,8 +163,8 @@ export function buildTimelineEvents(input: {
       kind: "album",
       date: album.releaseDate.slice(0, 10),
       endDate: null,
-      ...koreanFirst(album.title, album.titleKo),
-      href: `/zutopia/albums?album=${album.slug}`,
+      ...titlesFor(album, lang),
+      href: link(`/zutopia/albums?album=${album.slug}`),
       unitIds: [],
       newSongCount: folded.get(album.id) ?? 0,
       imageUrl: album.coverSrc,
@@ -169,15 +194,15 @@ export function buildTimelineEvents(input: {
       kind: "live",
       date: first,
       endDate: last === first ? null : last,
-      label: all[0].titleKo ?? all[0].title,
+      label: unitTitle(all[0], lang),
       subLabel: null,
-      href: all[0].href,
+      href: all[0].href && link(all[0].href),
       // 예정 공연일도 넣는다 — 빌드 뒤에 지나 참전 기록에서 체크한 날이 연혁에서도
       // "내가 간 공연"으로 보이게(체크하지 않은 예정일은 저장값에 없어 영향 없음).
       unitIds: all.map((unit) => unit.id),
       newSongCount: 0,
       imageUrl: all[0].groupImageUrl,
-      tag: LIVE_GROUP_LABEL[liveGroupOf(all[0])],
+      tag: dictionary.timeline.liveGroup[liveGroupOf(all[0])],
       upcoming: past.length === 0,
       liveGroup: liveGroupOf(all[0]),
       showDates: all

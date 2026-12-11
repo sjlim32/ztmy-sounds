@@ -11,6 +11,7 @@ import {
   type TimelineEvent,
 } from "@/features/zutopia/timeline/events";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
+import { getDictionary } from "@/i18n/dictionaries";
 
 function unit(
   liveId: string,
@@ -401,5 +402,37 @@ describe("해 요약 공연 수", () => {
 
   test("곡·앨범과 같은 줄의 일정 수는 시작일의 해 기준", () => {
     expect(countByYear(events)["2024"].live).toBe(1);
+  });
+});
+
+describe("buildTimelineEvents 언어별", () => {
+  test("timeline-events-by-lang", () => {
+    const input = {
+      songs: [{ ...song("s", "2020-01-01"), titleEn: "s-en", collab: true }],
+      albums: [],
+      units: [{ ...unit("c", "2026-06-18", "tour"), titleEn: "tour-en" }],
+    };
+    const en = buildTimelineEvents(input, "en");
+    const enLive = en.find((event) => event.kind === "live")!;
+    expect(enLive.label).toBe("tour-en");
+    expect(enLive.tag).toBe(getDictionary("en").timeline.liveGroup.concert);
+    expect(enLive.href).toBe("/en/zutopia/lives/tour");
+    const enSong = en.find((event) => event.kind === "song")!;
+    expect(enSong).toMatchObject({ label: "s-en", subLabel: "s-ja" });
+    expect(enSong.tag).toBe(getDictionary("en").songDb.collabBadge);
+    expect(enSong.href).toBe("/en/zutopia/songs?song=s-slug");
+    const jaSong = buildTimelineEvents(input, "ja").find(
+      (event) => event.kind === "song",
+    )!;
+    expect(jaSong).toMatchObject({ label: "s-ja", subLabel: "s-en" });
+    // 한국어는 그대로 — 한글 제목 먼저, 원제 병기, 주소 앞에 언어 없음.
+    const ko = buildTimelineEvents(input);
+    expect(ko.find((event) => event.kind === "song")).toMatchObject({
+      label: "s-ko",
+      subLabel: "s-ja",
+      tag: "협업",
+      href: "/zutopia/songs?song=s-slug",
+    });
+    expect(ko.find((event) => event.kind === "live")!.tag).toBe("단콘");
   });
 });

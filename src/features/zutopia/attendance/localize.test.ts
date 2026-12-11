@@ -22,6 +22,11 @@ describe("공연 표시", () => {
     expect(unitPlace(unit, "en")).toBe("大阪");
     expect(unitPlace(unit, "ko")).toBe("오사카");
     expect(unitPlace({ ...unit, regionOriginal: null }, "ja")).toBe("오사카");
+    // 온라인 공연은 도시 자리에 "온라인 라이브" — 그 언어 문구로.
+    const online = { ...unit, city: "온라인 라이브", regionOriginal: null };
+    expect(unitPlace(online, "ja")).toBe("オンラインライブ");
+    expect(unitPlace(online, "en")).toBe("Online live");
+    expect(unitPlace(online, "ko")).toBe("온라인 라이브");
   });
   test("date-weekday-by-lang", () => {
     expect(formatDateWithWeekday("2026-03-14")).toBe("2026.03.14 (토)");

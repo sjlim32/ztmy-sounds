@@ -1,5 +1,8 @@
+import { placeName } from "@/features/zutopia/place-names";
 import { ARTIST } from "@/data/artist";
 import { MUSIC_GROUP_ID } from "@/lib/structured-data";
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import { isOnlineLive, splitRegion } from "@/features/zutopia/lives/region";
 
 /** lives.country(한글) → ISO 3166-1 alpha-2 — schema.org가 권장하는 표기. 표에 없는
@@ -38,7 +41,11 @@ function originalName(text: string): string {
  * 기간(start~end). 시간 정보가 없어 날짜만 넣는다(schema.org Date).
  * 장소·지역은 "원어 (한글)" 표기에서 원어만 — 장소의 한글은 alternateName으로 남긴다.
  */
-export function buildPastLiveJsonLd(live: PastLiveForJsonLd, pageUrl: string) {
+export function buildPastLiveJsonLd(
+  live: PastLiveForJsonLd,
+  pageUrl: string,
+  lang: Lang = "ko",
+) {
   if (isOnlineLive(live)) return null;
   const day = (iso: string) => iso.split("T")[0];
   const startDate = day(live.live_date ?? live.start_date);
@@ -50,6 +57,8 @@ export function buildPastLiveJsonLd(live: PastLiveForJsonLd, pageUrl: string) {
     "@context": "https://schema.org",
     "@type": "MusicEvent",
     name: live.title,
+    description: getDictionary(lang).pages.lives.liveDescription(live.title),
+    inLanguage: lang,
     startDate,
     ...(endDate && endDate !== startDate && { endDate }),
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -58,7 +67,9 @@ export function buildPastLiveJsonLd(live: PastLiveForJsonLd, pageUrl: string) {
     ...(live.image && { image: live.image }),
     location: {
       "@type": "Place",
-      name: venue.original ?? venue.city,
+      name:
+        venue.original ??
+        (lang === "ko" ? venue.city : placeName(venue.city, lang)),
       ...(venue.original && { alternateName: venue.city }),
       address: {
         "@type": "PostalAddress",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { FilterChip, FilterRow } from "@/components/FilterChips";
@@ -40,6 +41,7 @@ export function FilterPanel({
   className?: string;
   children?: ReactNode;
 }) {
+  const t = useI18n().t.zutopia;
   const top = filters ?? children;
   return (
     <div className={cn(SORT_FILTER_CARD_CLASS, "relative", className)}>
@@ -52,20 +54,24 @@ export function FilterPanel({
               onClick={onReset}
               className="hover:text-ztmy-pink rounded-control whitespace-nowrap text-white/50 underline underline-offset-4 transition-colors focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
             >
-              필터 초기화
+              {t.filter.reset}
             </button>
           )}
         </div>
       )}
       {top && (
-        <div role="group" aria-label="필터" className="flex flex-col gap-2">
+        <div
+          role="group"
+          aria-label={t.filter.group}
+          className="flex flex-col gap-2"
+        >
           {top}
         </div>
       )}
       {display && (
         <div
           role="group"
-          aria-label="정렬과 보기 방식"
+          aria-label={t.filter.display}
           className={cn(
             "tablet:flex-row tablet:flex-wrap tablet:gap-x-8 flex flex-col gap-2",
             top && "mt-1 border-t border-white/10 pt-3",
@@ -94,8 +100,9 @@ export function FilterToggleRow({
     count?: number;
   }[];
 }) {
+  const t = useI18n().t.zutopia;
   return (
-    <FilterRow label={label} role="group" aria-label={`${label} 필터`}>
+    <FilterRow label={label} role="group" aria-label={t.filter.rowLabel(label)}>
       {toggles.map((toggle) => (
         <FilterChip
           key={toggle.label}
@@ -149,14 +156,16 @@ export function SortFilterBar<T extends string>({
   options,
   value,
   onChange,
-  label = "정렬",
+  label: labelProp,
   groupLabel,
   compact = false,
 }: SortFilterBarProps<T>) {
+  const t = useI18n().t.zutopia;
+  const label = labelProp ?? t.filter.sort;
   return (
     <FilterRow
       role="group"
-      aria-label={groupLabel ?? `${label} 필터`}
+      aria-label={groupLabel ?? t.filter.rowLabel(label)}
       label={label}
       wrap={compact}
     >

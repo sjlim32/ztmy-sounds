@@ -13,6 +13,7 @@ import {
 import { FOCUS_RING } from "@/components/button-styles";
 import { CalendarIcon } from "@/components/icons/CalendarIcon";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
+import { useI18n } from "@/i18n/I18nProvider";
 
 const ConcertQuickPanelDialog = dynamic(
   () =>
@@ -53,6 +54,7 @@ export function ConcertQuickPanel({
   status: ScheduleStatus | null;
   className?: string;
 }) {
+  const { lang, t } = useI18n();
   const [isOpen, setOpen] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -87,7 +89,15 @@ export function ConcertQuickPanel({
   // 공연이 끝난 뒤엔 아무것도 그리지 않는다.
   if (status.phase === "ended") return null;
 
-  const summary = getQuickPanelSummary(status);
+  // 티켓 접수·굿즈 판매 일정은 /info(한국어 페이지)의 한국어 안내 데이터라 일본어·영어
+  // 메인에선 요약에도 창에도 넣지 않는다 — 공연 날짜·장소·시간표만.
+  const isKorean = lang === "ko";
+  const summary = getQuickPanelSummary(
+    status,
+    isKorean ? {} : { rounds: [], goodsRounds: [] },
+    t.home.quickPanel,
+    lang,
+  );
   const isToday = summary.tone === "today";
   const isTicket = summary.tone === "ticket";
 
@@ -98,7 +108,7 @@ export function ConcertQuickPanel({
           panelId={panelId}
           status={status}
           isTimetableSoon={isTimetableSoon(status)}
-          ticketOngoing={isTicketScheduleOngoing(status.nowMs)}
+          ticketOngoing={isKorean && isTicketScheduleOngoing(status.nowMs)}
           onClose={() => {
             setOpen(false);
             triggerRef.current?.focus();
@@ -126,7 +136,7 @@ export function ConcertQuickPanel({
       >
         {isToday ? (
           <span className="bg-ztmy-magenta rounded-tag shrink-0 px-2 py-0.5 text-sm font-bold text-white">
-            오늘 공연
+            {t.home.quickPanel.todayBadge}
           </span>
         ) : (
           <CalendarIcon

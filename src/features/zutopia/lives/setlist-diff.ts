@@ -1,3 +1,5 @@
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import type { LiveSetlistEntry } from "@/features/zutopia/lives/types";
 
 export type DiffEntry = Pick<
@@ -7,7 +9,8 @@ export type DiffEntry = Pick<
 
 /** 세트리스트 곡 제목 아래 도장 하나 — 고른 판에 있는 곡에만 붙는다. */
 export interface SetlistChangeNote {
-  label: "추가" | "제거" | "순서 변경";
+  /** 추가·제거·순서 변경 — 이름은 사전 lives.diff */
+  kind: "added" | "removed" | "moved";
   /** 도장 옆 상세 — 추가·제거는 "후반기부터", 순서 변경은 "전반기 5번 → 후반기 8번". */
   detail: string;
   songId: string;
@@ -47,8 +50,14 @@ function moveText(
   to: DiffEntry,
   earlierName: string,
   laterName: string,
+  lang: Lang,
 ) {
-  return `${earlierName} ${from.trackNumber}번 → ${laterName} ${to.trackNumber}번`;
+  return getDictionary(lang).lives.diff.move(
+    earlierName,
+    from.trackNumber,
+    laterName,
+    to.trackNumber,
+  );
 }
 
 /**
@@ -68,7 +77,13 @@ export function diffSetlistVersions(
     earlierName,
     laterName,
     compareWithNext = false,
-  }: { earlierName: string; laterName: string; compareWithNext?: boolean },
+    lang = "ko",
+  }: {
+    earlierName: string;
+    laterName: string;
+    compareWithNext?: boolean;
+    lang?: Lang;
+  },
 ): SetlistChangeNote[] {
   // 앞(a) → 뒤(b). 기본은 다른 판이 앞, compareWithNext면 고른 판이 앞.
   const { removed, added, moved } = compareWithNext
@@ -82,10 +97,10 @@ export function diffSetlistVersions(
     const move = moves.get(entry);
     if (!move && !gone.has(entry)) return [];
     const note: SetlistChangeNote = {
-      label: move ? "순서 변경" : compareWithNext ? "제거" : "추가",
+      kind: move ? "moved" : compareWithNext ? "removed" : "added",
       detail: move
-        ? moveText(move.from, move.to, earlierName, laterName)
-        : `${laterName}부터`,
+        ? moveText(move.from, move.to, earlierName, laterName, lang)
+        : getDictionary(lang).lives.diff.since(laterName),
       songId: entry.songId,
       isEncore: entry.isEncore,
     };

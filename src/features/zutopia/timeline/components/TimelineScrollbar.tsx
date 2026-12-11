@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
@@ -21,6 +22,7 @@ export function TimelineScrollbar({
   marks: { key: string; label: string; ratio: number }[];
   controlsId: string;
 }) {
+  const t = useI18n().t.timeline;
   const trackRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ left: 0, width: 1 });
 
@@ -132,7 +134,7 @@ export function TimelineScrollbar({
           role="scrollbar"
           aria-controls={controlsId}
           aria-orientation="horizontal"
-          aria-label="연혁 시기 옮기기"
+          aria-label={t.scrollbar}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round((view.left / (1 - view.width)) * 100)}

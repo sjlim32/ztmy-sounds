@@ -91,7 +91,28 @@ describe("buildLangRedirectScript", () => {
   });
   test("redirect-only-localized-pages", () => {
     expect(
-      run({ pathname: "/zutopia/songs", languages: ["ja"] }).replacedTo,
+      run({ pathname: "/guide", languages: ["ja"] }).replacedTo,
+    ).toBeNull();
+  });
+  test("redirect-prefix-keeps-query-and-hash", () => {
+    expect(
+      run({
+        pathname: "/zutopia/lives/abc",
+        search: "?x=1",
+        hash: "#d",
+        languages: ["ja"],
+      }).replacedTo,
+    ).toBe("/ja/zutopia/lives/abc?x=1#d");
+  });
+  test("redirect-home", () => {
+    expect(run({ pathname: "/", languages: ["ja"] }).replacedTo).toBe("/ja");
+  });
+  test("redirect-skips-unlocalized", () => {
+    expect(
+      run({ pathname: "/guide/abc", languages: ["ja"] }).replacedTo,
+    ).toBeNull();
+    expect(
+      run({ pathname: "/zutopia-old", languages: ["ja"] }).replacedTo,
     ).toBeNull();
   });
   test("redirect-skips-bots", () => {

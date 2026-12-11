@@ -1,3 +1,5 @@
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import type { Json } from "@/lib/supabase/database.types";
 
 /**
@@ -113,11 +115,25 @@ export function showsForDay(
       entries.find((e) => e.show === show);
     return {
       show,
-      label: entry?.label ?? `${show}회차`,
+      label: entry?.label ?? getDictionary("ko").attendance.showNumber(show),
       open: entry?.open ?? null,
       start: entry?.start ?? null,
     };
   });
+}
+
+/**
+ * 회차 이름을 언어에 맞게 — 이름 없는 회차에 붙인 한국어 "N회차"(사전 attendance.showNumber
+ * 꼴)는 그 언어 꼴(1回目·Show 1)로, 공연이 정한 이름(昼の部 등)은 그대로.
+ */
+export function localizeShowLabel<T extends string | null | undefined>(
+  label: T,
+  lang: Lang,
+): T | string {
+  const number = Number(label?.match(/^\d+/)?.[0]);
+  const generated =
+    number > 0 && label === getDictionary("ko").attendance.showNumber(number);
+  return generated ? getDictionary(lang).attendance.showNumber(number) : label;
 }
 
 /** 일차·회차 표기 — "DAY 1 昼の部", 하루 공연이면 "昼の部", 둘 다 없으면 null. */

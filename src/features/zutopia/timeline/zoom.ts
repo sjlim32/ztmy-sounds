@@ -4,12 +4,6 @@ import type { ZoomLevel } from "@/features/zutopia/timeline/buckets";
 export const ZOOM_ORDER: readonly ZoomLevel[] = ["year", "month", "week"];
 export const DEFAULT_ZOOM_LEVEL: ZoomLevel = "month";
 
-export const ZOOM_LABEL: Record<ZoomLevel, string> = {
-  year: "연",
-  month: "월",
-  week: "주",
-};
-
 /** 달 단계: 한 달 ≈ 150px(달 묶음 카드 하나가 들어가는 폭). */
 export const MONTH_PX_PER_DAY = 5;
 /** 주 단계: 한 주 = 84px. 카드(260px)가 3주쯤 — 붙은 일정만 다른 줄로. */

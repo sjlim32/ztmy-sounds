@@ -1,10 +1,5 @@
 import type { SortDirection } from "./types";
 
-export const DIRECTION_OPTIONS: { value: SortDirection; label: string }[] = [
-  { value: "desc", label: "내림차순" },
-  { value: "asc", label: "오름차순" },
-];
-
 /**
  * groupAlbums(AlbumListView)/groupSongs(SongListView)가 공유하는 "오름차순
  * 기준으로 만든 그룹 배열을 desc일 때만 그룹 순서 + 그룹 내부 항목 순서를

@@ -1,8 +1,15 @@
+import { livesKo } from "@/i18n/dictionaries/lives/ko";
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
+import { placeName } from "@/features/zutopia/place-names";
 // 공연 지역·장소 표기(순수 함수) — 서버 전용 조회(lives/data.ts)와 화면·순수 계산
 // (DefaultLiveContent, json-ld.ts, live-history, stats)이 같이 쓰려고 따로 둔다.
 
-/** 온라인 공연의 지역·장소 표기 — DB의 region·live_venue가 "online"인 공연. */
-export const ONLINE_LABEL = "온라인 라이브";
+/**
+ * 온라인 공연의 지역·장소 표기(한국어) — DB의 region·live_venue가 "online"인 공연. 데이터
+ * 값(city)으로도 쓰여 한국어 고정이고, 화면은 displayCity·displayVenueText로 언어별로.
+ */
+export const ONLINE_LABEL = livesKo.online;
 
 /** region·live_venue 값이 온라인 공연 표시("online", 대소문자 무관)인지. */
 export function isOnlineText(text: string | null | undefined): boolean {
@@ -35,6 +42,20 @@ export function splitRegion(region: string): {
   return match
     ? { city: match[2], original: match[1] }
     : { city: region, original: null };
+}
+
+/**
+ * 화면의 도시 이름 — ko 한글 도시명, ja·en은 원문(大阪), 원문이 없으면 지명 대응표
+ * (서울 → ソウル·Seoul), 온라인이면 언어별 "온라인 라이브".
+ */
+export function displayCity(
+  city: string,
+  original: string | null | undefined,
+  lang: Lang,
+): string {
+  if (city === ONLINE_LABEL) return getDictionary(lang).lives.online;
+  if (lang === "ko") return city;
+  return original ?? placeName(city, lang);
 }
 
 /**

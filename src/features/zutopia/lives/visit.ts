@@ -1,4 +1,6 @@
 import type { Json } from "@/lib/supabase/database.types";
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 
 const ORDINAL_BY_WORD: Record<string, number> = {
   first: 1,
@@ -12,21 +14,6 @@ const ORDINAL_BY_WORD: Record<string, number> = {
   ninth: 9,
   tenth: 10,
 };
-
-// "한 번째"가 아니라 "첫 번째"처럼 서수 관형사가 불규칙이라 표로 둔다.
-const KOREAN_ORDINAL = [
-  "",
-  "첫",
-  "두",
-  "세",
-  "네",
-  "다섯",
-  "여섯",
-  "일곱",
-  "여덟",
-  "아홉",
-  "열",
-];
 
 /**
  * lives/tours.metadata.visited("first", "second", "third" …)가 있으면 내한
@@ -43,7 +30,7 @@ export function parseVisitOrdinal(metadata: Json | null): number | null {
   return ORDINAL_BY_WORD[visited.toLowerCase()] ?? 0;
 }
 
-export function formatVisitLabel(ordinal: number): string {
-  const korean = KOREAN_ORDINAL[ordinal];
-  return korean ? `${korean} 번째 내한` : "내한 공연";
+/** "두 번째 내한"(ja "2回目の来韓", en "2nd Korea visit"), 차수 미상(0)이면 "내한 공연". */
+export function formatVisitLabel(ordinal: number, lang: Lang = "ko"): string {
+  return getDictionary(lang).lives.visit(ordinal);
 }

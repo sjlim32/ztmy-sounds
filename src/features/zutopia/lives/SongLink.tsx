@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ThumbImage } from "@/components/ThumbImage";
@@ -5,7 +6,10 @@ import {
   stackedCovers,
   UNKNOWN_COVER_SRC,
 } from "@/features/zutopia/lives/artwork";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
+import {
+  formatDayShow,
+  localizeShowLabel,
+} from "@/features/zutopia/lives/shows";
 import {
   LIVE_TAG_CLASS,
   LIVE_TAG_TONE,
@@ -127,7 +131,9 @@ export function SongLink({
   const number = indexLabel ?? String(index).padStart(2, "0");
   // "15-1" → ["15", "-1"]. 뒤에 붙는 게 없으면 suffix는 빈 문자열.
   const [numberHead, numberSuffix] = splitIndexLabel(number);
-  const dayLabel = formatDayShow(dayNumber, showLabel);
+  const { lang, t } = useI18n();
+  const text = t.lives.setlist;
+  const dayLabel = formatDayShow(dayNumber, localizeShowLabel(showLabel, lang));
   // note.info가 "Live debut"면 제목 앞 [첫 공개]로 보여 주고 아래 줄에선 뺀다.
   const isLiveDebut = !!info && /^live debut\.?$/i.test(info.trim());
   // note.info에 "cover"가 들어가면 커버곡 — 제목 앞 [커버송], 아래 줄에선 뺀다.
@@ -190,12 +196,12 @@ export function SongLink({
           >
             {isCover && (
               <span className="text-ztmy-sky mr-1.5 text-sm font-bold whitespace-nowrap">
-                [커버송]
+                {text.cover}
               </span>
             )}
             {isLiveDebut && (
               <span className="text-ztmy-magenta mr-1.5 text-sm font-bold whitespace-nowrap">
-                [첫 공개]
+                {text.firstReveal}
               </span>
             )}
             {children}
@@ -239,7 +245,7 @@ export function SongLink({
       </div>
       {unreleased && (
         <span className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.unreleased)}>
-          미공개
+          {text.unreleased}
         </span>
       )}
       {dayLabel && medleyPart !== "song" && (
@@ -256,7 +262,7 @@ export function SongLink({
       )}
       {selected && medleyPart !== "song" && (
         <span className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.selected)}>
-          선택곡
+          {text.selected}
         </span>
       )}
       {encore && medleyPart !== "song" && (
@@ -272,7 +278,7 @@ export function SongLink({
         <IconLinkButton
           href={href}
           icon={MicIcon}
-          label="응원 가이드 이동"
+          label={text.toGuide}
           tone="guide"
         />
       ) : (
@@ -290,6 +296,7 @@ function VariationTag({
   variation: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <span
       className={cn(
@@ -299,7 +306,7 @@ function VariationTag({
         className,
       )}
     >
-      <span className="sr-only">특별 편성 </span>
+      <span className="sr-only">{t.lives.setlist.special}</span>
       {variationLabel(variation)}
     </span>
   );

@@ -2,6 +2,16 @@ import {
   APIKURA_PERFORMANCES,
   type TourPerformanceItem,
 } from "@/data/tour-performances";
+import type { Lang, PrefixedLang } from "@/i18n/locales";
+import { getDictionary } from "@/i18n/dictionaries";
+import { formatMonthDay } from "@/i18n/format";
+
+/** 언어별로 바뀌는 표시값 — 날짜 문구는 날짜에서 만들어서 두지 않는다. */
+export interface EventText {
+  tourName: string;
+  place: string;
+  placeDesc?: string;
+}
 
 export interface Event {
   label: string;
@@ -20,6 +30,8 @@ export interface Event {
   endDate?: string;
   time: string;
   performances?: TourPerformanceItem[];
+  /** 일본어·영어 페이지의 투어 이름·장소 문구. 없으면 한국어 값 그대로. */
+  i18n?: Record<PrefixedLang, EventText>;
 }
 
 export const visitEvent: Event = {
@@ -34,6 +46,10 @@ export const visitEvent: Event = {
   placeUrl: "https://maps.app.goo.gl/TXhUQEc1cXpRPY1b8",
   date: "2026.09.06",
   time: "20:50",
+  i18n: {
+    ja: { tourName: "SOUND PLANET FESTIVAL 2026", place: "PARADISE CITY" },
+    en: { tourName: "SOUND PLANET FESTIVAL 2026", place: "PARADISE CITY" },
+  },
 };
 
 // date는 "YYYY.MM.DD" 단일 날짜이거나, 다일차 공연(예: 2일간 열리는
@@ -78,4 +94,44 @@ export const originEvent: Event = {
   endDate: "2027.05.23",
   time: "18:00",
   performances: APIKURA_PERFORMANCES,
+  i18n: {
+    ja: {
+      tourName: "アピクラ電機",
+      place: "全国ホールツアー",
+      placeDesc: "23都市",
+    },
+    en: {
+      tourName: "APICULA-DENKI",
+      place: "Nationwide hall tour",
+      placeDesc: "23 cities",
+    },
+  },
 };
+
+/**
+ * 언어별 표시값. 한국어는 데이터 그대로(dateDisplay 포함), 일본어·영어는 i18n 값과
+ * 날짜에서 만든 기간("1月15日〜5月23日", "Jan 15 – May 23") — 하루짜리면 date 표기 그대로.
+ */
+export function eventText(
+  event: Event,
+  lang: Lang,
+): EventText & { dateDisplay: string } {
+  const text: EventText = (lang !== "ko" && event.i18n?.[lang]) || {
+    tourName: event.tourName,
+    place: event.place,
+    placeDesc: event.placeDesc,
+  };
+  return { ...text, dateDisplay: displayDate(event, lang) };
+}
+
+function displayDate(event: Event, lang: Lang): string {
+  if (lang === "ko") return formatEventDate(event);
+  const start = getEventStartDate(event);
+  const end = getEventEndDate(event);
+  if (start === end) return event.date;
+  const iso = (date: string) => date.replace(/\./g, "-");
+  return getDictionary(lang).common.dateRange(
+    formatMonthDay(iso(start), lang),
+    formatMonthDay(iso(end), lang),
+  );
+}

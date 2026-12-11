@@ -1,12 +1,18 @@
 import { SidePanel } from "@/components/SidePanel";
 import { cn } from "@/lib/utils";
-import { formatKoreanMonthDay } from "@/lib/ymd";
+import { formatMonthDay } from "@/i18n/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { Lang } from "@/i18n/locales";
+import { displayCity } from "@/features/zutopia/lives/region";
 import { FOCUS_RING } from "@/components/button-styles";
 import { STAMP_TONE } from "@/features/zutopia/lives/SetlistChangeLine";
 import { songRowTint } from "@/features/zutopia/lives/SongLink";
 import { matchSetlists } from "@/features/zutopia/lives/setlist-diff";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
+import {
+  formatDayShow,
+  localizeShowLabel,
+} from "@/features/zutopia/lives/shows";
 import { comparableDates } from "@/features/zutopia/lives/tour-compare";
 import type {
   LiveSetlistEntry,
@@ -14,11 +20,11 @@ import type {
 } from "@/features/zutopia/lives/types";
 
 /** 고르기 목록·칼럼 머리의 공연일 이름 — "오사카 4월 21일 DAY 2". */
-function dateName(date: TourDateEntry) {
+function dateName(date: TourDateEntry, lang: Lang) {
   return [
-    date.city,
-    formatKoreanMonthDay(date.startDate),
-    formatDayShow(date.dayNumber, date.showLabel),
+    displayCity(date.city, date.cityOriginal, lang),
+    formatMonthDay(date.startDate, lang),
+    formatDayShow(date.dayNumber, localizeShowLabel(date.showLabel, lang)),
   ]
     .filter(Boolean)
     .join(" ");
@@ -48,6 +54,8 @@ export function TourCompare({
   onPairChange: (pair: [string, string]) => void;
   onClose: () => void;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.lives;
   const options = comparableDates(dates);
   const a = options.find((date) => date.id === pair[0]);
   const b = options.find((date) => date.id === pair[1]);
@@ -56,14 +64,14 @@ export function TourCompare({
   const { removed, added, moved } = matchSetlists(aEntries, bEntries);
   const marks = new Map<LiveSetlistEntry, Mark>();
   for (const entry of removed)
-    marks.set(entry, { label: "빠짐", tone: STAMP_TONE["제거"] });
+    marks.set(entry, { label: text.diff.missing, tone: STAMP_TONE.removed });
   for (const entry of added)
-    marks.set(entry, { label: "추가", tone: STAMP_TONE["추가"] });
+    marks.set(entry, { label: text.diff.added, tone: STAMP_TONE.added });
   for (const { from, to } of moved)
     marks.set(to, {
-      label: "순서 변경",
-      tone: STAMP_TONE["순서 변경"],
-      detail: `A ${from.trackNumber}번 → B ${to.trackNumber}번`,
+      label: text.diff.moved,
+      tone: STAMP_TONE.moved,
+      detail: text.diff.move("A", from.trackNumber, "B", to.trackNumber),
     });
   const same = !!a && !!b && marks.size === 0;
 
@@ -86,7 +94,7 @@ export function TourCompare({
       >
         {options.map((date) => (
           <option key={date.id} value={date.id} className="bg-background">
-            {dateName(date)}
+            {dateName(date, lang)}
           </option>
         ))}
       </select>
@@ -118,8 +126,8 @@ export function TourCompare({
               </span>
               <span className="truncate text-white">
                 {entry.medley
-                  ? `메들리 ${entry.medley.length}곡`
-                  : setlistTitles(entry).primary}
+                  ? text.tour.medleyCount(entry.medley.length)
+                  : setlistTitles(entry, lang).primary}
               </span>
             </span>
             {mark && (
@@ -139,7 +147,7 @@ export function TourCompare({
   return (
     <SidePanel
       open={open}
-      title="세트리스트 비교"
+      title={text.tour.compareTitle}
       onClose={onClose}
       size="wide"
     >
@@ -148,14 +156,12 @@ export function TourCompare({
           {picker(0)}
           {picker(1)}
         </div>
-        {same && (
-          <p className="text-sm text-white/65">같은 세트리스트입니다.</p>
-        )}
+        {same && <p className="text-sm text-white/65">{text.tour.same}</p>}
         <div className="grid grid-cols-2 gap-3">
           {[a, b].map((date, side) => (
             <div key={side} className="min-w-0">
               <p className="mb-1 truncate px-2 text-sm font-semibold text-white">
-                {side === 0 ? "A" : "B"} · {date ? dateName(date) : ""}
+                {side === 0 ? "A" : "B"} · {date ? dateName(date, lang) : ""}
               </p>
               {column(side === 0 ? aEntries : bEntries)}
             </div>

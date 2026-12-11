@@ -1,9 +1,12 @@
 import {
-  SCHEDULE_KIND_LABEL,
   SCHEDULE_SHOWS,
   type ScheduleItem,
   type ScheduleShow,
 } from "@/features/info/schedule";
+import { performancePlace } from "@/data/tour-performances";
+import type { Lang } from "@/i18n/locales";
+import { formatMonthDayWithWeekday } from "@/i18n/format";
+import { homeKo, type HomeDictionary } from "@/i18n/dictionaries/home/ko";
 import type { ScheduleStatus } from "@/features/info/lib/schedule-status";
 import {
   TICKET_PRESALE_SCHEDULE,
@@ -37,15 +40,12 @@ export interface QuickPanelSummary {
   sub?: string;
 }
 
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+type QuickPanelText = HomeDictionary["quickPanel"];
 
-/** "1/15(금)" — 투어 공연은 표시용 라벨을, 단일·다일 공연은 날짜에서 만든다. */
-function formatShowDate(show: ScheduleShow): string {
-  if (show.datesLabel) return show.datesLabel;
-  const [year, month, day] = show.date.split("-").map(Number);
-  const weekday =
-    WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
-  return `${month}/${day}(${weekday})`;
+/** 문구(사전 일부)와 언어 — 요약 함수들이 같이 넘겨받는다. */
+interface Ctx {
+  text: QuickPanelText;
+  lang: Lang;
 }
 
 function joinParts(...parts: (string | undefined)[]): string | undefined {
@@ -53,30 +53,42 @@ function joinParts(...parts: (string | undefined)[]): string | undefined {
   return text || undefined;
 }
 
-// "1/15(금) 히로시마"
-function showWhen(show: ScheduleShow): string {
-  return [formatShowDate(show), show.pref].filter(Boolean).join(" ");
+// "1/15(금) 히로시마" — 날짜는 언어별 꼴, 현은 언어별 이름
+function showWhen(show: ScheduleShow, { text, lang }: Ctx): string {
+  return text.showWhen(
+    formatMonthDayWithWeekday(show.date, lang),
+    performancePlace(show, lang).pref,
+  );
 }
 
 // "히로시마 문화학원 HBG 홀 · 18:00 개연"
-function showDetail(show: ScheduleShow): string | undefined {
-  return joinParts(show.venue, `${show.time} 개연`);
+function showDetail(
+  show: ScheduleShow,
+  { text, lang }: Ctx,
+): string | undefined {
+  return joinParts(
+    performancePlace(show, lang).venue,
+    text.startsAt(show.time),
+  );
 }
 
-// "개장 (OPEN)" → "개장". 집합 일정은 라벨이 구역 이름뿐이라 종류를 앞에 붙인다.
-function shortLabel(item: ScheduleItem): string {
+// 개장·개연은 사전 이름. 그 밖의 일정은 "개장 (OPEN)" → "개장"처럼 괄호를 떼고,
+// 집합 일정은 라벨이 구역 이름뿐이라 종류를 앞에 붙인다.
+function shortLabel(item: ScheduleItem, text: QuickPanelText): string {
+  if (item.key) return text.items[item.key];
   const label = item.label.replace(/\s*\([^)]*\)$/, "");
-  return item.kind === "gather"
-    ? `${SCHEDULE_KIND_LABEL.gather} ${label}`
-    : label;
+  return item.kind === "gather" ? `${text.kind.gather} ${label}` : label;
 }
 
 function getTodaySummary(
   status: Extract<ScheduleStatus, { phase: "today" }>,
   shows: ScheduleShow[],
+  ctx: Ctx,
 ): QuickPanelSummary {
+  const { text } = ctx;
   const show = shows[status.showIndex];
-  const place = show.venue ?? show.pref;
+  const { venue, pref } = performancePlace(show, ctx.lang);
+  const place = venue ?? pref;
   // 같은 시각에 겹친 일정은 뒤에 적힌 쪽을 대표로 보여준다.
   const nowItem = status.items[status.states.lastIndexOf("now")];
   const nextItem =
@@ -89,23 +101,23 @@ function getTodaySummary(
     const nextShow = shows[status.showIndex + 1];
     return {
       tone: "today",
-      main: `공연 시작 · ${last.start} ${shortLabel(last)}`,
+      main: text.started(last.start, shortLabel(last, text)),
       sub: nextShow
-        ? `다음 공연 ${showWhen(nextShow)}`
+        ? text.nextShowOn(showWhen(nextShow, ctx))
         : shows.length > 1
-          ? "투어 마지막 공연"
+          ? text.lastShow
           : place,
     };
   }
 
-  const next = `${nextItem.start} ${shortLabel(nextItem)}`;
+  const next = text.next(nextItem.start, shortLabel(nextItem, text));
   return nowItem
     ? {
         tone: "today",
-        main: `지금 ${shortLabel(nowItem)}`,
-        sub: joinParts(`다음 ${next}`, place),
+        main: text.now(shortLabel(nowItem, text)),
+        sub: joinParts(next, place),
       }
-    : { tone: "today", main: `다음 ${next}`, sub: place };
+    : { tone: "today", main: next, sub: place };
 }
 
 type MilestoneKind =
@@ -116,46 +128,17 @@ type MilestoneKind =
   | "goodsStart"
   | "goodsEnd";
 
-const MILESTONE_TEXT: Record<
+/** 해야 할 일(actionable)인지, 마감(deadline — 시각 뒤에 "까지")인지. 문구는 사전 milestones. */
+const MILESTONE_KIND: Record<
   MilestoneKind,
-  { title: string; today: string; actionable: boolean; deadline: boolean }
+  { actionable: boolean; deadline: boolean }
 > = {
-  applyStart: {
-    title: "티켓 접수 시작",
-    today: "티켓 접수 오늘 시작",
-    actionable: false,
-    deadline: false,
-  },
-  applyEnd: {
-    title: "티켓 접수 마감",
-    today: "티켓 접수 오늘 마감",
-    actionable: true,
-    deadline: true,
-  },
-  paymentStart: {
-    title: "당락 발표",
-    today: "오늘 당락 발표",
-    actionable: false,
-    deadline: false,
-  },
-  paymentEnd: {
-    title: "입금 마감",
-    today: "입금 오늘 마감",
-    actionable: true,
-    deadline: true,
-  },
-  goodsStart: {
-    title: "굿즈 판매 시작",
-    today: "굿즈 판매 오늘 시작",
-    actionable: false,
-    deadline: false,
-  },
-  goodsEnd: {
-    title: "굿즈 주문 마감",
-    today: "굿즈 주문 오늘 마감",
-    actionable: true,
-    deadline: true,
-  },
+  applyStart: { actionable: false, deadline: false },
+  applyEnd: { actionable: true, deadline: true },
+  paymentStart: { actionable: false, deadline: false },
+  paymentEnd: { actionable: true, deadline: true },
+  goodsStart: { actionable: false, deadline: false },
+  goodsEnd: { actionable: true, deadline: true },
 };
 
 interface Milestone {
@@ -263,17 +246,18 @@ function getMilestoneSummary(
   milestones: Milestone[],
   nowMs: number,
   tone: QuickPanelTone,
+  text: QuickPanelText,
 ): QuickPanelSummary {
   const [first, ...rest] = [...milestones].sort(
     (a, b) => Date.parse(a.atIso) - Date.parse(b.atIso),
   );
-  const text = MILESTONE_TEXT[first.kind];
+  const milestone = text.milestones[first.kind];
   const days = getDaysRemaining(first.atIso, nowMs);
-  const title = days === 0 ? text.today : `${text.title} D-${days}`;
+  const title = days === 0 ? milestone.today : `${milestone.title} D-${days}`;
   return {
     tone,
-    main: rest.length > 0 ? `${title} · 외 ${rest.length}건` : title,
-    sub: `${first.name} · ${first.atLabel}${text.deadline ? "까지" : ""}`,
+    main: rest.length > 0 ? `${title} · ${text.more(rest.length)}` : title,
+    sub: `${first.name} · ${MILESTONE_KIND[first.kind].deadline ? text.until(first.atLabel) : first.atLabel}`,
   };
 }
 
@@ -285,6 +269,7 @@ function getMilestoneSummary(
  * 4. 기다리는 일(티켓 접수 시작·당락 발표, 굿즈 판매 시작): 가장 이른 것
  * 5. 그 밖: 다음 공연 날짜·도시와 공연장
  * 투어 이름은 바로 위 공연 카드가 이미 보여줘서 넣지 않는다.
+ * 문구는 text(사전 home.quickPanel), 날짜·공연장·현 이름은 lang을 따른다.
  */
 export function getQuickPanelSummary(
   status: ActiveStatus,
@@ -297,8 +282,11 @@ export function getQuickPanelSummary(
     rounds?: TicketScheduleRound[];
     goodsRounds?: GoodsSaleRound[];
   } = {},
+  text: QuickPanelText = homeKo.quickPanel,
+  lang: Lang = "ko",
 ): QuickPanelSummary {
-  if (status.phase === "today") return getTodaySummary(status, shows);
+  const ctx: Ctx = { text, lang };
+  if (status.phase === "today") return getTodaySummary(status, shows, ctx);
 
   const show = shows[status.showIndex];
   const milestones = [
@@ -306,29 +294,29 @@ export function getQuickPanelSummary(
     ...getGoodsMilestones(goodsRounds, status.nowMs),
   ];
   const actionable = milestones.filter(
-    (milestone) => MILESTONE_TEXT[milestone.kind].actionable,
+    (milestone) => MILESTONE_KIND[milestone.kind].actionable,
   );
   if (actionable.length > 0) {
-    return getMilestoneSummary(actionable, status.nowMs, "ticket");
+    return getMilestoneSummary(actionable, status.nowMs, "ticket", text);
   }
 
   if (isTimetableSoon(status)) {
     const when =
-      status.daysUntil === 1 ? "내일 공연" : `다음 공연 D-${status.daysUntil}`;
+      status.daysUntil === 1 ? text.tomorrow : text.dDay(status.daysUntil);
     return {
       tone: "default",
-      main: `${when} · ${showWhen(show)}`,
-      sub: showDetail(show),
+      main: `${when} · ${showWhen(show, ctx)}`,
+      sub: showDetail(show, ctx),
     };
   }
 
   if (milestones.length > 0) {
-    return getMilestoneSummary(milestones, status.nowMs, "default");
+    return getMilestoneSummary(milestones, status.nowMs, "default", text);
   }
 
   return {
     tone: "default",
-    main: `다음 공연 · ${showWhen(show)}`,
-    sub: showDetail(show),
+    main: `${text.nextShow} · ${showWhen(show, ctx)}`,
+    sub: showDetail(show, ctx),
   };
 }

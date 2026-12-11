@@ -1,3 +1,5 @@
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import { countTourShows } from "@/features/zutopia/lives/tour-shows";
 import { formatTourPeriod } from "@/features/zutopia/lives/tour-period";
@@ -17,7 +19,14 @@ import { parseVisitOrdinal } from "@/features/zutopia/lives/visit";
  * 아직 공연일 데이터가 없는 투어(dates가 빈 배열)는 안내 문구만 — DB에는 투어만 먼저
  * 등록하고 개별 공연일은 나중에 채우는 흐름이다.
  */
-export function DefaultTourContent({ tour }: { tour: TourDetail }) {
+export function DefaultTourContent({
+  tour,
+  lang,
+}: {
+  tour: TourDetail;
+  lang: Lang;
+}) {
+  const text = getDictionary(lang).lives;
   const held = tour.dates.filter((date) => !date.canceled);
   return (
     <div
@@ -29,9 +38,16 @@ export function DefaultTourContent({ tour }: { tour: TourDetail }) {
       )}
     >
       <DetailHeader
+        lang={lang}
         type="tour"
         visitOrdinal={parseVisitOrdinal(tour.metadata)}
-        title={tour.title_ko || tour.title}
+        title={
+          lang === "ja"
+            ? tour.title
+            : lang === "en"
+              ? tour.title_en || tour.title
+              : tour.title_ko || tour.title
+        }
         originalTitle={tour.title}
         poster={
           tour.poster_image_url
@@ -44,11 +60,16 @@ export function DefaultTourContent({ tour }: { tour: TourDetail }) {
         }
         facts={[
           {
-            label: "기간",
-            value: formatTourPeriod(tour.start_date, tour.end_date),
+            label: text.detail.period,
+            value: formatTourPeriod(tour.start_date, tour.end_date, lang),
           },
           ...(held.length > 0
-            ? [{ label: "공연", value: `${countTourShows(held)}회` }]
+            ? [
+                {
+                  label: text.detail.shows,
+                  value: text.detail.showCount(countTourShows(held)),
+                },
+              ]
             : []),
         ]}
         metadata={tour.metadata}
@@ -57,10 +78,11 @@ export function DefaultTourContent({ tour }: { tour: TourDetail }) {
       <TourOverview tour={tour} />
 
       <DetailExtras
+        lang={lang}
         metadata={tour.metadata}
         images={(tour.additional_image_urls ?? []).map((url, i) => ({
           src: url,
-          alt: `${tour.title} 추가 이미지 ${i + 1}`,
+          alt: text.detail.extraAlt(tour.title, i + 1),
         }))}
       />
     </div>

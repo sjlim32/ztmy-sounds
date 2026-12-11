@@ -8,6 +8,7 @@ import { PageScrollBody } from "@/components/PageScrollBody";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { cn } from "@/lib/utils";
 import { useScrollFadeMask } from "@/lib/use-scroll-fade-mask";
+import { isPosterHop } from "@/features/zutopia/components/poster-hop";
 
 /**
  * /zutopia 최상위 스크롤 컨테이너. layout.tsx는 metadata를 export해야 해서
@@ -17,20 +18,6 @@ import { useScrollFadeMask } from "@/lib/use-scroll-fade-mask";
  */
 // 아래 <main>의 id이자 ScrollToTopButton이 스크롤을 지켜볼 대상.
 export const ZUTOPIA_SCROLL_CONTAINER_ID = "zutopia-scroll-container";
-
-/**
- * 공연 목록 ↔ 공연 상세 이동인지 — 그 사이엔 포스터가 목록 칸에서 상세 자리로
- * 이어지며 커지는 효과(View Transition, LiveListView·DefaultLiveContent·
- * DefaultTourContent의 share="morph")가 있어, 내용을 다시 숨기면 포스터가 자리
- * 잡은 뒤 사라졌다 다시 나타난다. 상세 → 다른 상세는 해당 없음(페이드).
- */
-function isPosterHop(from: string, to: string): boolean {
-  const LIST = "/zutopia/lives";
-  return (
-    (from === LIST && to.startsWith(`${LIST}/`)) ||
-    (to === LIST && from.startsWith(`${LIST}/`))
-  );
-}
 
 export function ZutopiaScrollArea({ children }: { children: ReactNode }) {
   const scrollRef = useScrollFadeMask<HTMLElement>();

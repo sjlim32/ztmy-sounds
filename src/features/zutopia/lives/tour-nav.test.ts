@@ -58,3 +58,24 @@ describe("stripLabels", () => {
     ]);
   });
 });
+
+describe("stripLabels 언어별", () => {
+  test("strip-labels-by-lang", () => {
+    expect([
+      ...stripLabels(
+        [
+          { ...d("a", "오사카", "2023-04-20"), cityOriginal: "大阪" },
+          {
+            ...d("b", "오사카", "2023-04-21"),
+            cityOriginal: "大阪",
+            showLabel: "2회차",
+          },
+        ],
+        "en",
+      ),
+    ]).toEqual([
+      ["a", "大阪 Apr 20"],
+      ["b", "Apr 21 Show 2"],
+    ]);
+  });
+});

@@ -113,3 +113,47 @@ describe("liveRecency", () => {
     expect(liveRecency("2025-12-03", "2026-12-04")).toBe("old");
   });
 });
+
+describe("라이브 기록 언어별", () => {
+  test("format-live-ago-by-lang", () => {
+    expect(formatLiveAgo("2026-03-14", "2026-03-14", "ja")).toBe("今日");
+    expect(formatLiveAgo("2026-03-01", "2026-03-14", "en")).toBe("13 days ago");
+    expect(formatLiveAgo("2018-08-01", "2026-03-14", "ja")).toBe("7年7か月前");
+    expect(formatDaysAgo("2026-03-01", "2026-03-14", "ja")).toBe("13日前");
+    expect(formatLiveAgo("2026-03-01", "2026-03-14")).toBe("13일 전");
+  });
+
+  test("song-live-summary-by-lang", () => {
+    const history: LiveHistory = {
+      upcoming: [],
+      units: [
+        unit({
+          id: "L:2026-03-14",
+          titleEn: "ZUTOMAYO INTENSE II EN",
+          city: "서울",
+          regionOriginal: null,
+          dayNumber: 1,
+        }),
+      ],
+      statsBySongId: {
+        s1: {
+          count: 1,
+          lastUnitId: "L:2026-03-14",
+          firstUnitId: "L:2026-03-14",
+        },
+      },
+    };
+    const ja = toSongLiveSummaries(["s1"], history, {}, "ja").s1.last;
+    expect(ja.title).toBe("ZUTOMAYO INTENSE II");
+    expect(ja.href).toBe("/ja/zutopia/lives/zomcra");
+    const en = toSongLiveSummaries(["s1"], history, {}, "en").s1.last;
+    expect(en.title).toBe("ZUTOMAYO INTENSE II EN");
+    expect(en.detail).toBe("Seoul DAY 1");
+    const ko = toSongLiveSummaries(["s1"], history, {}).s1.last;
+    expect(ko).toMatchObject({
+      title: "즛토마요 인텐스 II",
+      detail: "서울 DAY 1",
+      href: "/zutopia/lives/zomcra",
+    });
+  });
+});

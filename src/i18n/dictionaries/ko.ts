@@ -1,4 +1,13 @@
 import { ARTIST } from "@/data/artist";
+import { COPYRIGHT_NOTICE } from "@/lib/seo";
+import { pagesKo } from "./pages/ko";
+import { zutopiaKo } from "./zutopia/ko";
+import { songDbKo } from "./song-db/ko";
+import { livesKo } from "./lives/ko";
+import { statsKo } from "./stats/ko";
+import { timelineKo } from "./timeline/ko";
+import { quizKo } from "./quiz/ko";
+import { homeKo } from "./home/ko";
 
 /**
  * 한국어 사전 — 다른 언어 사전(ja.ts·en.ts)의 기준 타입(Dictionary). 숫자·이름이 끼는
@@ -6,6 +15,24 @@ import { ARTIST } from "@/data/artist";
  */
 export const ko = {
   common: {
+    /** 요일 짧은 이름(일요일부터) */
+    weekdays: ["일", "월", "화", "수", "목", "금", "토"],
+    /** 긴 날짜 "2026년 9월 5일" */
+    longDate: (y: number, m: number, d: number) => `${y}년 ${m}월 ${d}일`,
+    /** 날짜 범위 "A ~ B" */
+    dateRange: (from: string, to: string) => `${from} ~ ${to}`,
+    /** 짧은 날짜와 요일 "1/15(금)" */
+    monthDayWeekday: (m: number, d: number, weekday: string) =>
+      `${m}/${d}(${weekday})`,
+    /** 월·일 "4월 21일" */
+    monthDay: (m: number, d: number) => `${m}월 ${d}일`,
+    /** 연도 붙인 월·일 "2023년 4월 21일" */
+    withYear: (y: number, monthDay: string) => `${y}년 ${monthDay}`,
+    /** 요일 붙인 날짜 "4월 21일 (금)" */
+    withWeekday: (text: string, weekday: string) => `${text} (${weekday})`,
+    /** 같은 해 기간 "2023년 4월 20일 ~ 5월 31일" */
+    periodSameYear: (y: number, from: string, to: string) =>
+      `${y}년 ${from} ~ ${to}`,
     siteName: `${ARTIST.name.kr} FAN PAGE`,
     siteDescription: `일본 밴드 ${ARTIST.name.jp}(${ARTIST.name.en})의 비공식 팬페이지입니다. 공식 응원도구인 샤모지를 활용한 응원 가이드, 음원 DB·공연 아카이브 등 다양한 정보를 제공합니다.`,
     zutopiaTitle: "즛토피아",
@@ -47,7 +74,37 @@ export const ko = {
       add: "추가",
     },
     lang: { label: "언어" },
+    /** 메인 바닥글 — copyright는 운영자가 정한 문구 그대로(lib/seo.ts) */
+    footer: {
+      unofficial: "비공식 팬 페이지",
+      credits: "출처",
+      feedback: "건의",
+      copyright: COPYRIGHT_NOTICE,
+      officialLinks: "아티스트 공식 링크",
+      /** 공식 계정 구분(OfficialLinks) */
+      accounts: { main: "메인", staff: "스태프", mart: "mart" },
+    },
+    installApp: "앱 설치",
+    share: { button: "공유하기", copied: "링크가 복사되었습니다" },
+    /** 이미지 확대 보기(앨범·공연 포스터 등) */
+    image: {
+      zoom: "이미지 확대 보기",
+      prev: "이전 이미지",
+      next: "다음 이미지",
+      zoomIn: "확대",
+      zoomOut: "축소",
+      goTo: (alt: string) => `다음 이미지로 이동: ${alt}`,
+    },
+    backShort: "뒤로가기",
   },
+  pages: pagesKo,
+  zutopia: zutopiaKo,
+  songDb: songDbKo,
+  lives: livesKo,
+  stats: statsKo,
+  timeline: timelineKo,
+  quiz: quizKo,
+  home: homeKo,
   attendance: {
     meta: {
       title: "라이브 참전 기록",
@@ -193,6 +250,5 @@ export const ko = {
     /** 회차 이름이 없는 공연의 회차(데이터의 "N회차") */
     showNumber: (show: number) => `${show}회차`,
     /** 일요일부터 */
-    weekdays: ["일", "월", "화", "수", "목", "금", "토"],
   },
 };

@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { getDictionary } from "@/i18n/dictionaries";
+import { localizedHref, type Lang } from "@/i18n/locales";
 
 interface ZutopiaHubCardProps {
+  lang: Lang;
   /**
    * null이면 아직 열리지 않은 카드 — 누를 수 없고 "준비 중" 칩을 단다.
    * http(s)로 시작하는 바깥 주소면 새 창으로 연다.
@@ -20,12 +23,14 @@ interface ZutopiaHubCardProps {
  * 싶게 만드는 대비를 준다. 준비 중인 카드는 호버 효과 없이 어둡게 둔다.
  */
 export function ZutopiaHubCard({
+  lang,
   href,
   title,
   meta,
   imageUrl,
 }: ZutopiaHubCardProps) {
   const isReady = href !== null;
+  const text = getDictionary(lang).zutopia.hub;
   const content = (
     <>
       {imageUrl ? (
@@ -53,7 +58,7 @@ export function ZutopiaHubCard({
 
       {!isReady && (
         <span className="tablet:top-4 tablet:left-4 rounded-tag absolute top-3 left-3 border border-white/20 bg-black/50 px-1.5 py-0.5 text-xs leading-none font-semibold text-white/70">
-          준비 중
+          {text.comingSoon}
         </span>
       )}
 
@@ -100,13 +105,13 @@ export function ZutopiaHubCard({
         className={linkClass}
       >
         {content}
-        <span className="sr-only">(새 창에서 열림)</span>
+        <span className="sr-only">{text.newWindow}</span>
       </a>
     );
   }
 
   return (
-    <Link href={href} className={linkClass}>
+    <Link href={localizedHref(href, lang)} className={linkClass}>
       {content}
     </Link>
   );

@@ -27,12 +27,33 @@ describe("주소의 언어", () => {
     expect(localizedHref("/zutopia/attendance", "ja")).toBe(
       "/ja/zutopia/attendance",
     );
-    expect(localizedHref("/zutopia/songs", "ja")).toBe("/zutopia/songs");
+    expect(localizedHref("/guide", "ja")).toBe("/guide");
     expect(localizedHref("/zutopia/attendance", "ko")).toBe(
       "/zutopia/attendance",
     );
     expect(hasLocalizedPage("/zutopia/attendance/")).toBe(true);
   });
+  test("localized-prefix-paths", () => {
+    expect(hasLocalizedPage("/")).toBe(true);
+    expect(hasLocalizedPage("/zutopia")).toBe(true);
+    expect(hasLocalizedPage("/zutopia/lives/abc")).toBe(true);
+    expect(hasLocalizedPage("/zutopia/songs?song=x")).toBe(true);
+    expect(hasLocalizedPage("/guide")).toBe(false);
+    expect(hasLocalizedPage("/zutopia-old")).toBe(false);
+    expect(hasLocalizedPage("/info")).toBe(false);
+  });
+
+  test("localized-href-keeps-query-and-hash", () => {
+    expect(localizedHref("/zutopia/songs?song=x", "ja")).toBe(
+      "/ja/zutopia/songs?song=x",
+    );
+    expect(localizedHref("/zutopia/lives/a#2026-01-15", "en")).toBe(
+      "/en/zutopia/lives/a#2026-01-15",
+    );
+    expect(localizedHref("/", "ja")).toBe("/ja");
+    expect(localizedHref("/guide", "ja")).toBe("/guide");
+  });
+
   test("lang-switch-href", () => {
     expect(langSwitchHref("/zutopia/attendance", "en")).toBe(
       "/en/zutopia/attendance",
@@ -73,7 +94,7 @@ describe("langRedirectTarget", () => {
       "/en/zutopia/attendance?code=ZT1x#manage",
     );
     expect(
-      langRedirectTarget({ ...base, path: "/zutopia/songs", saved: "ja" }),
+      langRedirectTarget({ ...base, path: "/guide", saved: "ja" }),
     ).toBeNull();
     expect(
       langRedirectTarget({ ...base, saved: "ja", userAgent: "Googlebot/2.1" }),

@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 import { useKoreaToday } from "@/lib/use-korea-today";
 import { MicIcon } from "@/components/icons/MicIcon";
 import { YouTubeIcon } from "@/components/icons/YouTubeIcon";
-import { ALBUM_TYPE_SHORT_LABEL } from "@/features/zutopia/song-db/labels";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { SongDbDictionary } from "@/i18n/dictionaries/song-db/ko";
 import {
   albumTrackLabels,
   getSongCoverSrc,
@@ -22,7 +23,6 @@ import {
   type SongLiveSummary,
 } from "@/features/zutopia/live-history/summary";
 import { LiveLink } from "@/features/zutopia/live-history/components/LiveLink";
-import { DIRECTION_OPTIONS } from "@/features/zutopia/song-db/sort";
 import { parseSongMetadata } from "@/features/zutopia/song-db/song-metadata";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
 import { IconLinkButton } from "@/features/zutopia/components/IconLinkButton";
@@ -97,14 +97,18 @@ const RECENCY_TAG_CLASS: Record<LiveRecency, string> = {
  * 연도·편곡·MV 감독 묶음은 이름 + 곡 수.
  */
 function SongGroupBand({ group }: { group: SongGroup }) {
+  const { lang, t } = useI18n();
   const album = group.album;
-  const count = `${group.songs.length}곡`;
+  const count = t.songDb.songCount(group.songs.length);
   const titles = album
-    ? setlistTitles({
-        title: album.title,
-        titleKo: album.title_ko,
-        titleEn: album.title_en,
-      })
+    ? setlistTitles(
+        {
+          title: album.title,
+          titleKo: album.title_ko,
+          titleEn: album.title_en,
+        },
+        lang,
+      )
     : null;
   return (
     // 면 없이 아래 밑줄만(구역 제목 줄처럼) — 카드를 겹쳐 쌓지 않는다. 높이는 커버(56px)가
@@ -146,7 +150,10 @@ function SongGroupBand({ group }: { group: SongGroup }) {
         <div className="drop-shadow-legible-sm shrink-0 text-right font-mono text-sm leading-snug text-white/60 tabular-nums">
           <p>{formatDateFull(album.release_date)}</p>
           <p className="font-sans">
-            {ALBUM_TYPE_SHORT_LABEL[album.album_type]} {album.album_number}집
+            {t.songDb.albumOrdinal(
+              t.zutopia.albumTypeShort[album.album_type],
+              album.album_number,
+            )}
             <span className="mx-1 text-white/30">·</span>
             {count}
           </p>
@@ -163,18 +170,22 @@ function SongGroupBand({ group }: { group: SongGroup }) {
 
 type ReleaseFilter = "all" | "released" | "unreleased";
 
-const SORT_OPTIONS: { value: SongGroupBy; label: string }[] = [
-  { value: "album", label: "앨범" },
-  { value: "year", label: "발매일" },
-  // 편곡(songs.arranger)·MV 감독(songs.movie_director)별 묶음 — 사람마다 한 묶음.
-  { value: "arranger", label: "편곡" },
-  { value: "director", label: "MV 감독" },
-];
-// "마지막 라이브" 보기를 켰을 때만 정렬 옵션에 붙는다.
-const SORT_OPTIONS_WITH_LAST_LIVE: { value: SongGroupBy; label: string }[] = [
-  ...SORT_OPTIONS,
-  { value: "lastLive", label: "최근 공연일" },
-];
+// 편곡(songs.arranger)·MV 감독(songs.movie_director)별 묶음 — 사람마다 한 묶음.
+// "최근 공연일"은 "마지막 라이브" 보기를 켰을 때만 정렬 옵션에 붙는다.
+const SORT_VALUES: SongGroupBy[] = ["album", "year", "arranger", "director"];
+
+function sortOptions(
+  text: SongDbDictionary,
+  withLastLive: boolean,
+): { value: SongGroupBy; label: string }[] {
+  const values: SongGroupBy[] = withLastLive
+    ? [...SORT_VALUES, "lastLive"]
+    : SORT_VALUES;
+  return values.map((value) => ({
+    value,
+    label: text.songList.sort[value],
+  }));
+}
 
 /** URL에서 "마지막 라이브" 보기를 켜는 쿼리(참전 기록가 새 창으로 연다). */
 const LAST_LIVE_PARAM = "lastLive";
@@ -184,6 +195,8 @@ const LAST_LIVE_PARAM = "lastLive";
 const useToday = useKoreaToday;
 
 export function SongListView({ songs, liveSummaries }: SongListViewProps) {
+  const { lang, t } = useI18n();
+  const text = t.songDb;
   const [chosenGroupBy, setGroupBy] = useState<SongGroupBy>("album");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   // 곡 범위 — 전체 / 발매곡만 / 미공개곡만(예전 "미공개곡 제외" 칩을 한 줄로 합침).
@@ -219,13 +232,17 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
     (song) => parseSongMetadata(song.metadata).isUnreleased,
   );
   const releaseOptions: SortFilterOption<ReleaseFilter>[] = [
-    { value: "all", label: "전체", count: pool.length },
+    { value: "all", label: text.songList.release.all, count: pool.length },
     {
       value: "released",
-      label: "발매곡",
+      label: text.songList.release.released,
       count: pool.length - unreleasedCount,
     },
-    { value: "unreleased", label: "미공개곡", count: unreleasedCount },
+    {
+      value: "unreleased",
+      label: text.songList.release.unreleased,
+      count: unreleasedCount,
+    },
   ];
   // 드로어 선택 조회는 전체 songs로 한다 — 필터를 바꿔도 URL로 열린 곡의
   // 드로어가 갑자기 닫히지 않게.
@@ -270,9 +287,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
       scroll: false,
     });
   };
-  const directionLabel =
-    DIRECTION_OPTIONS.find((option) => option.value === sortDirection)?.label ??
-    "";
+  const directionLabel = text.direction[sortDirection];
   // 앨범 묶음이 아니면 발매일을 줄마다 보여 준다(연도·편곡·MV 감독).
   const isPeopleGroup = groupBy === "arranger" || groupBy === "director";
   const showDateColumn = groupBy === "year" || isPeopleGroup;
@@ -282,6 +297,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
     groupBy,
     sortDirection,
     liveSummaries,
+    lang,
   );
   const showToc = groupBy !== "lastLive" && groups.length > 1;
   const sectionId = (index: number) => `song-group-${index}`;
@@ -301,11 +317,9 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
         controls={
           <>
             <ToolbarSelect
-              label="그룹 기준"
+              label={text.songList.groupBy}
               value={groupBy}
-              options={
-                showLastLive ? SORT_OPTIONS_WITH_LAST_LIVE : SORT_OPTIONS
-              }
+              options={sortOptions(text, showLastLive)}
               onChange={setGroupBy}
             />
             <button
@@ -313,7 +327,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
               onClick={() =>
                 setSortDirection(sortDirection === "asc" ? "desc" : "asc")
               }
-              aria-label={`순서: ${directionLabel} (누르면 바뀜)`}
+              aria-label={text.directionAria(directionLabel)}
               className={FILTER_CHIP_CLASS}
             >
               {sortDirection === "asc" ? "↑" : "↓"} {directionLabel}
@@ -321,7 +335,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
           </>
         }
         changedCount={changedCount}
-        summary={`${visibleSongs.length}곡`}
+        summary={text.songCount(visibleSongs.length)}
         panel={
           <FilterPanel
             onReset={
@@ -338,18 +352,18 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
               <>
                 {hasUnreleased && (
                   <SortFilterBar
-                    label="곡"
-                    groupLabel="곡 범위 고르기"
+                    label={text.songList.release.label}
+                    groupLabel={text.songList.release.group}
                     options={releaseOptions}
                     value={releaseFilter}
                     onChange={setReleaseFilter}
                   />
                 )}
                 <FilterToggleRow
-                  label="MV"
+                  label={text.songList.mv.label}
                   toggles={[
                     {
-                      label: "있는 곡만",
+                      label: text.songList.mv.only,
                       active: mvOnly,
                       onToggle: () => setMvOnly(!mvOnly),
                       count: mvCount,
@@ -358,10 +372,10 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                 />
                 {hasCollab && (
                   <FilterToggleRow
-                    label="협업"
+                    label={text.songList.collab.label}
                     toggles={[
                       {
-                        label: "협업곡 빼기",
+                        label: text.songList.collab.hide,
                         active: hideCollab,
                         onToggle: () => setHideCollab(!hideCollab),
                         count: nonCollabCount,
@@ -374,10 +388,10 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
             display={
               // 결과는 그대로, 줄마다 마지막 라이브를 덧붙여 보여 주는 보기 옵션
               <FilterToggleRow
-                label="보기"
+                label={text.songList.view.label}
                 toggles={[
                   {
-                    label: "마지막 라이브",
+                    label: text.songList.view.lastLive,
                     active: showLastLive,
                     onToggle: toggleLastLive,
                   },
@@ -390,9 +404,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
 
       {visibleSongs.length === 0 ? (
         <p className={cn("text-base text-white/50", "tablet:text-lg")}>
-          {changedCount > 0
-            ? "조건에 맞는 곡이 없습니다."
-            : "아직 등록된 곡이 없습니다."}
+          {changedCount > 0 ? text.songList.noMatch : text.songList.empty}
         </p>
       ) : (
         // PC는 왼쪽에 묶음 목차(화면에 고정, 지금 보는 묶음 강조) + 오른쪽 목록. 정렬·보기를
@@ -407,7 +419,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
         >
           {showToc && (
             <nav
-              aria-label="목차"
+              aria-label={text.songList.toc}
               className={cn(
                 "surface pc:sticky pc:top-4 pc:flex hidden flex-col gap-0.5 overflow-y-auto p-1.5",
                 "max-h-[calc(100dvh-12rem)]",
@@ -450,7 +462,16 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                       ))}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
-                        {group.album?.title_ko || group.label}
+                        {group.album
+                          ? setlistTitles(
+                              {
+                                title: group.album.title,
+                                titleKo: group.album.title_ko,
+                                titleEn: group.album.title_en,
+                              },
+                              lang,
+                            ).primary
+                          : group.label}
                       </span>
                       <span
                         className={cn(
@@ -460,7 +481,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                       >
                         {group.album
                           ? group.album.release_date.slice(0, 4)
-                          : `${group.songs.length}곡`}
+                          : text.songCount(group.songs.length)}
                       </span>
                     </span>
                   </button>
@@ -537,11 +558,14 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                         liveSummary && today
                           ? liveRecency(liveSummary.last.date, today)
                           : null;
-                      const titles = setlistTitles({
-                        title: song.title,
-                        titleKo: song.title_ko,
-                        titleEn: song.title_en,
-                      });
+                      const titles = setlistTitles(
+                        {
+                          title: song.title,
+                          titleKo: song.title_ko,
+                          titleEn: song.title_en,
+                        },
+                        lang,
+                      );
 
                       return (
                         <div
@@ -563,7 +587,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                               type="button"
                               onClick={openSong}
                               aria-pressed={isSelected}
-                              aria-label={`${song.title} 상세 정보 보기`}
+                              aria-label={text.showDetailsOf(song.title)}
                               className={cn(
                                 "flex min-w-0 flex-1 cursor-help items-center gap-1 py-2 text-left",
                                 "tablet:gap-3",
@@ -639,7 +663,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                                 <IconLinkButton
                                   href={song.music_video_url}
                                   icon={YouTubeIcon}
-                                  label="뮤직비디오 보기"
+                                  label={text.watchMv}
                                   tone="youtube"
                                   size="md"
                                 />
@@ -650,7 +674,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                                 <IconLinkButton
                                   href={song.guideHref}
                                   icon={MicIcon}
-                                  label="응원 가이드 이동"
+                                  label={text.toGuide}
                                   tone="guide"
                                   size="md"
                                 />
@@ -699,6 +723,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                                         {formatLiveAgo(
                                           liveSummary.last.date,
                                           today,
+                                          lang,
                                         )}
                                       </span>
                                     )}
@@ -724,7 +749,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
                                 </>
                               ) : (
                                 <p className="text-white/40">
-                                  라이브 기록 없음
+                                  {text.songList.noLive}
                                 </p>
                               )}
                             </div>
@@ -743,7 +768,7 @@ export function SongListView({ songs, liveSummaries }: SongListViewProps) {
       <SongDbDrawer
         selected={selected}
         onClose={closeDrawer}
-        ariaLabel={selected ? `${selected.song.title} 상세 정보` : undefined}
+        ariaLabel={selected ? text.detailsOf(selected.song.title) : undefined}
         contentKey={({ song }) => song.slug}
         renderContent={({ song, contextAlbumSlug }) => (
           <SongDetailPanel

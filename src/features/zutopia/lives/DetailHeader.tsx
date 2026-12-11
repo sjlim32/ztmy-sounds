@@ -1,3 +1,5 @@
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import type { ReactNode } from "react";
 import { ARTIST } from "@/data/artist";
 import { cn } from "@/lib/utils";
@@ -18,7 +20,6 @@ import { formatVisitLabel } from "@/features/zutopia/lives/visit";
 import { TITLE_FONT_CLASS } from "@/features/zutopia/lives/title-font";
 import {
   ENTRY_TYPE_DOT,
-  ENTRY_TYPE_LABEL,
   type ZutopiaEntryType,
 } from "@/features/zutopia/types";
 import type { Json } from "@/lib/supabase/database.types";
@@ -33,6 +34,7 @@ export type DetailFact = { label: string; value: ReactNode };
  * 링크). 라벨은 한국어. 페이지 폭은 각 상세가 정한다.
  */
 export function DetailHeader({
+  lang,
   type,
   visitOrdinal,
   title,
@@ -42,9 +44,10 @@ export function DetailHeader({
   facts,
   metadata,
 }: {
+  lang: Lang;
   type: ZutopiaEntryType;
   visitOrdinal: number | null;
-  /** 한국어 제목(없으면 원제) */
+  /** 그 언어 제목(ko 한국어, ja 원제, en 영어 — 없으면 원제) */
   title: string;
   originalTitle: string;
   poster: { src: string; alt: string; slug: string } | null;
@@ -53,7 +56,8 @@ export function DetailHeader({
   facts: DetailFact[];
   metadata: Json | null;
 }) {
-  const links = streamingLinks(metadata);
+  const text = getDictionary(lang);
+  const links = streamingLinks(metadata, lang);
   return (
     <header
       className={cn(
@@ -71,12 +75,12 @@ export function DetailHeader({
                 aria-hidden
                 className={cn("size-2 rounded-full", ENTRY_TYPE_DOT[type])}
               />
-              {ENTRY_TYPE_LABEL[type]}
+              {text.zutopia.entryType[type]}
             </span>
             {visitOrdinal != null && (
               <span className="text-ztmy-pink inline-flex items-center gap-1.5 font-bold">
                 <PlaneIcon className="size-4 shrink-0" />
-                {formatVisitLabel(visitOrdinal)}
+                {formatVisitLabel(visitOrdinal, lang)}
               </span>
             )}
           </p>
@@ -124,7 +128,7 @@ export function DetailHeader({
         ))}
         {links.length > 0 && (
           <div className="flex items-center gap-1.5 pt-1">
-            <dt className="sr-only">링크</dt>
+            <dt className="sr-only">{text.lives.detail.links}</dt>
             {links.map((link) => (
               <dd key={link.label}>
                 <IconLinkButton
@@ -173,9 +177,11 @@ export function DetailLink({
  * 그리지 않는다. 투어·공연 상세가 같이 쓴다.
  */
 export function DetailExtras({
+  lang,
   metadata,
   images,
 }: {
+  lang: Lang;
   metadata: Json | null;
   images: { src: string; alt: string }[];
 }) {
@@ -183,7 +189,7 @@ export function DetailExtras({
   if (!variation && images.length === 0) return null;
   return (
     <section className="flex w-full flex-col gap-3">
-      <SectionHeader title="공연 정보" />
+      <SectionHeader title={getDictionary(lang).lives.detail.info} />
       {variation && (
         <p className="text-sm break-keep text-white/80">
           <span className="mr-2 font-mono text-sm tracking-[0.2em] text-white/50 uppercase">
@@ -214,32 +220,33 @@ export function siteLabel(url: string): string {
   }
 }
 
-function streamingLinks(metadata: Json | null) {
+function streamingLinks(metadata: Json | null, lang: Lang) {
+  const text = getDictionary(lang).lives.detail;
   const { spotify, youtubeMusic, appleMusic, twit } =
     parseStreamingMetadata(metadata);
   return [
     spotify && {
       href: spotify,
       icon: SpotifyIcon,
-      label: "Spotify에서 세트리스트 듣기",
+      label: text.spotify,
       tone: "spotify" as const,
     },
     youtubeMusic && {
       href: youtubeMusic,
       icon: YouTubeIcon,
-      label: "YouTube Music에서 세트리스트 듣기",
+      label: text.youtubeMusic,
       tone: "youtube" as const,
     },
     appleMusic && {
       href: appleMusic,
       icon: AppleMusicIcon,
-      label: "Apple Music에서 세트리스트 듣기",
+      label: text.appleMusic,
       tone: "appleMusic" as const,
     },
     twit && {
       href: twit,
       icon: XIcon,
-      label: "X에서 공연 게시물 보기",
+      label: text.x,
       tone: "x" as const,
     },
   ].filter((link) => !!link);

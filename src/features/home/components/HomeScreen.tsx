@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { visitEvent, originEvent, type Event } from "@/data/event";
-import { ARTIST } from "@/data/artist";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedHref } from "@/i18n/locales";
 import { Header } from "@/features/home/components/Header";
 import { NextEventCard } from "@/features/home/components/NextEventCard";
 import { MainNavLink } from "@/features/home/components/MainNavLink";
@@ -23,33 +24,34 @@ import {
   type EventCountdown,
 } from "@/features/home/lib/event-countdown";
 
-// 모바일 세로 목록과 태블릿 이상 오른쪽 메뉴가 같은 목록을 쓴다.
+// 모바일 세로 목록과 태블릿 이상 오른쪽 메뉴가 같은 목록을 쓴다. 이름은 사전 home.nav,
+// 주소는 언어판이 있는 곳(ZUTOPIA)만 그 언어로 — 가이드·슬램·공연 정보는 한국어 페이지.
 const NAV_LINKS = [
   {
+    id: "guide",
     href: "/guide",
     eyebrow: "Call Guide",
-    label: "응원 가이드",
     icon: MicIcon,
     accent: "purple",
   },
   {
+    id: "slam",
     href: "/slam",
     eyebrow: "Slam",
-    label: "슬램 가이드",
     icon: FlagIcon,
     accent: "magenta",
   },
   {
+    id: "info",
     href: "/info",
     eyebrow: "Info",
-    label: "공연 정보",
     icon: InfoIcon,
     accent: "pink",
   },
   {
+    id: "zutopia",
     href: "/zutopia",
     eyebrow: "Zutopia",
-    label: "즛토피아",
     icon: CalendarIcon,
     accent: "sun",
   },
@@ -92,6 +94,12 @@ export function HomeScreen({
 }: {
   practiceSongs: PracticeSong[];
 }) {
+  const { lang, t } = useI18n();
+  const navLinks = NAV_LINKS.map(({ id, href, ...link }) => ({
+    ...link,
+    href: localizedHref(href, lang),
+    label: t.home.nav[id],
+  }));
   // 모바일/데스크톱용으로 NextEventCard가 아래에서 여러 번 렌더링되는데(같은
   // 이벤트가 모바일 영역과 태블릿 이상 영역에 동시에 마운트될 수 있음), 1초
   // 타이머 하나(useNowEverySecond)로 이벤트마다 한 번만 계산해서 내려줍니다.
@@ -156,7 +164,7 @@ export function HomeScreen({
 
   return (
     <>
-      <Header artist={ARTIST} />
+      <Header />
 
       <main data-role="hero" className="flex flex-1 flex-col">
         {/* 모바일(640px): 세로 레이아웃 */}
@@ -169,7 +177,7 @@ export function HomeScreen({
             )}
           >
             <div className="flex w-full flex-col gap-2">
-              {NAV_LINKS.map((link) => (
+              {navLinks.map((link) => (
                 <MainNavLink key={link.href} {...link} />
               ))}
             </div>
@@ -276,7 +284,7 @@ export function HomeScreen({
               data-role="site-nav"
               className="short:gap-1 flex shrink-0 flex-col items-end gap-3"
             >
-              {NAV_LINKS.map((link) => (
+              {navLinks.map((link) => (
                 <MainNavLink key={link.href} {...link} />
               ))}
             </nav>

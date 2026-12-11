@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { formatVisitLabel } from "@/features/zutopia/lives/visit";
 import {
@@ -22,6 +23,7 @@ export function VisitBadge({
   /** 목록 카드처럼 그림 위에 얹을 때 위치·그림자를 더한다. */
   className?: string;
 }) {
+  const { lang } = useI18n();
   return (
     <span
       className={cn(
@@ -31,7 +33,7 @@ export function VisitBadge({
         className,
       )}
     >
-      {formatVisitLabel(ordinal)}
+      {formatVisitLabel(ordinal, lang)}
     </span>
   );
 }

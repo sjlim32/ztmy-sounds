@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { getDictionary } from "@/i18n/dictionaries";
 import { diffSetlistVersions, matchSetlists } from "./setlist-diff";
 
 const e = (songId: string, trackNumber: number, isEncore = false) => ({
@@ -16,7 +17,11 @@ const diff = (
     earlierName: "전반기",
     laterName: "후반기",
     compareWithNext,
-  }).map((note) => [note.songId, note.label, note.detail]);
+  }).map((note) => [
+    note.songId,
+    getDictionary("ko").lives.diff[note.kind],
+    note.detail,
+  ]);
 
 describe("diffSetlistVersions", () => {
   test("뒤 판: 새로 들어온 곡만 추가, 번호만 밀린 곡은 표시하지 않는다", () => {
@@ -122,5 +127,24 @@ describe("matchSetlists", () => {
       match([e("a", 1), e("e", 9, true)], [e("a", 1), e("e", 10, true)]),
     ).toEqual(none);
     expect(match([e("a", 1), e("b", 2)], [e("a", 1), e("b", 2)])).toEqual(none);
+  });
+});
+
+describe("diffSetlistVersions 언어별", () => {
+  test("setlist-diff-detail-by-lang", () => {
+    const notes = diffSetlistVersions(
+      [e("b", 1), e("a", 2)],
+      [e("a", 1), e("b", 2)],
+      { earlierName: "First half", laterName: "Second half", lang: "en" },
+    );
+    expect(notes.map((note) => [note.kind, note.detail])).toEqual([
+      ["moved", "First half #1 → Second half #2"],
+    ]);
+    const added = diffSetlistVersions([e("a", 1), e("n", 2)], [e("a", 1)], {
+      earlierName: "前半",
+      laterName: "後半",
+      lang: "ja",
+    });
+    expect(added.map((note) => note.detail)).toEqual(["後半から"]);
   });
 });

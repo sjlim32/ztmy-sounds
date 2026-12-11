@@ -1,7 +1,7 @@
-import {
-  ALBUM_TYPE_ORDER,
-  ALBUM_TYPE_SECTION_LABEL,
-} from "@/features/zutopia/song-db/labels";
+import { ALBUM_TYPE_ORDER } from "@/features/zutopia/song-db/labels";
+import { personName } from "@/features/zutopia/people-names";
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import { applySortDirection } from "@/features/zutopia/song-db/sort";
 import type {
   Album,
@@ -31,7 +31,7 @@ export interface AlbumGroup {
   albums: AlbumWithSongs[];
 }
 
-const OTHERS_KEY = "기타";
+const OTHERS_KEY = "others";
 /** groupBy === "lastLive"일 때의 유일한 그룹 키 — 목록이 그룹 헤더를 그리지 않는다. */
 export const LAST_LIVE_KEY = "lastLive";
 
@@ -119,7 +119,7 @@ function isAlbumTypeKey(
  * 그룹 내부 순서를 통째로 뒤집는다 — groupBy와 무관한 공용 옵션이라
  * 그룹핑 로직에 분기를 늘리지 않고 후처리로 뺐다(아래 groupAlbums 동일).
  */
-const NO_PEOPLE_KEY = "정보 없음";
+const NO_PEOPLE_KEY = "no-info";
 
 /**
  * 편곡·MV 감독별 묶음 — 사람마다 한 묶음(여럿이 맡은 곡은 각자 묶음에 다
@@ -129,6 +129,7 @@ const NO_PEOPLE_KEY = "정보 없음";
 function groupByPeople(
   songs: SongWithAlbums[],
   peopleOf: (song: SongWithAlbums) => string[],
+  lang: Lang,
 ): SongGroup[] {
   const byPerson = new Map<string, SongWithAlbums[]>();
   const none: SongWithAlbums[] = [];
@@ -153,14 +154,14 @@ function groupByPeople(
     .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b, "ko"))
     .map(([person, list]) => ({
       key: `person:${person}`,
-      label: person,
+      label: personName(person, lang),
       album: null,
       songs: [...list].sort(byRelease),
     }));
   if (none.length > 0)
     groups.push({
       key: NO_PEOPLE_KEY,
-      label: NO_PEOPLE_KEY,
+      label: getDictionary(lang).songDb.noInfo,
       album: null,
       songs: [...none].sort(byRelease),
     });
@@ -172,7 +173,9 @@ export function groupSongs(
   groupBy: SongGroupBy,
   direction: SortDirection,
   liveSummaries: Record<string, SongLiveSummary> = {},
+  lang: Lang = "ko",
 ): SongGroup[] {
+  const text = getDictionary(lang).songDb;
   if (groupBy === "lastLive") {
     return [
       {
@@ -191,6 +194,7 @@ export function groupSongs(
       songs,
       (song) =>
         (groupBy === "arranger" ? song.arranger : song.movie_director) ?? [],
+      lang,
     );
   } else if (groupBy === "year") {
     const byYear = new Map<string, SongWithAlbums[]>();
@@ -204,7 +208,7 @@ export function groupSongs(
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([year, list]) => ({
         key: year,
-        label: `${year}년`,
+        label: text.yearGroup(year),
         album: null,
         songs: [...list].sort((a, b) =>
           a.release_date.localeCompare(b.release_date),
@@ -245,7 +249,7 @@ export function groupSongs(
     if (others.length > 0) {
       groups.push({
         key: OTHERS_KEY,
-        label: "미분류",
+        label: text.unsorted,
         album: null,
         songs: others,
       });
@@ -280,7 +284,9 @@ export function groupAlbums(
   albums: AlbumWithSongs[],
   groupBy: AlbumGroupBy,
   direction: SortDirection,
+  lang: Lang = "ko",
 ): AlbumGroup[] {
+  const text = getDictionary(lang).songDb;
   let groups: AlbumGroup[];
 
   if (groupBy === "year") {
@@ -298,13 +304,13 @@ export function groupAlbums(
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([year, list]) => ({
         key: year,
-        label: `${year}년`,
+        label: text.yearGroup(year),
         albums: list,
       }));
   } else {
     const byType = new Map<string, AlbumWithSongs[]>();
     for (const album of albums) {
-      const key = album.album_type ?? "기타";
+      const key = album.album_type ?? OTHERS_KEY;
       const bucket = byType.get(key);
       if (bucket) {
         bucket.push(album);
@@ -318,7 +324,11 @@ export function groupAlbums(
     ];
     groups = orderedKeys.map((key) => ({
       key,
-      label: isAlbumTypeKey(key) ? ALBUM_TYPE_SECTION_LABEL[key] : key,
+      label: isAlbumTypeKey(key)
+        ? text.albumTypeSection[key]
+        : key === OTHERS_KEY
+          ? text.others
+          : key,
       albums: byType.get(key) ?? [],
     }));
   }

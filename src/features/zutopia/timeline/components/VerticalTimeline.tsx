@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
@@ -10,7 +11,6 @@ import {
 import {
   DEFAULT_ZOOM_LEVEL,
   stepZoom,
-  ZOOM_LABEL,
   ZOOM_ORDER,
 } from "@/features/zutopia/timeline/zoom";
 import {
@@ -58,6 +58,7 @@ export function VerticalTimeline({
   events: TimelineEvent[];
   attendedCounts: ReadonlyMap<string, number>;
 }) {
+  const t = useI18n().t.timeline;
   const rootRef = useRef<HTMLDivElement>(null);
   const [level, setLevel] = useState<ZoomLevel>(DEFAULT_ZOOM_LEVEL);
   // 단계를 바꾼 뒤 옮겨 갈 곳 — 그 해 머리, 달이 있으면 그 달 첫 카드.
@@ -137,7 +138,7 @@ export function VerticalTimeline({
     <div ref={rootRef} className="flex flex-col">
       <div
         role="group"
-        aria-label="확대 단계"
+        aria-label={t.zoomGroup}
         className="bg-background sticky top-0 z-20 flex h-16 items-center gap-1 pt-5 pb-1"
       >
         {ZOOM_ORDER.map((item) => (
@@ -154,7 +155,7 @@ export function VerticalTimeline({
                 : "bg-white/5 text-white/60",
             )}
           >
-            {ZOOM_LABEL[item]}
+            {t.zoom[item]}
           </button>
         ))}
       </div>
@@ -165,8 +166,11 @@ export function VerticalTimeline({
               {year}
             </span>
             <span className="text-sm text-white/55">
-              곡 {counts[year].song} · 앨범 {counts[year].album} · 공연{" "}
-              {shows[year] ?? 0}회
+              {t.yearCounts(
+                counts[year].song,
+                counts[year].album,
+                shows[year] ?? 0,
+              )}
             </span>
           </h2>
           {level === "year" && (
@@ -188,7 +192,7 @@ export function VerticalTimeline({
                   className="flex gap-3"
                 >
                   <span className="w-9 shrink-0 pt-2 text-right text-sm font-semibold text-white/60">
-                    {Number(bucket.key.slice(5, 7))}월
+                    {t.monthShort(Number(bucket.key.slice(5, 7)))}
                   </span>
                   <ClusterCard
                     events={bucket.events}
@@ -255,12 +259,13 @@ function VerticalCard({
   event: TimelineEvent;
   attended: number;
 }) {
+  const t = useI18n().t.timeline;
   const album = event.kind === "album";
-  const extras = eventExtras(event);
+  const extras = eventExtras(event, t);
   return (
     <TimelineItemLink
       href={event.href}
-      title={eventTitle(event)}
+      title={eventTitle(event, t)}
       className={cn(
         "rounded-card flex items-center gap-3 p-1.5 pr-3 transition-[filter] active:brightness-125",
         KIND_CARD_CLASS[event.kind],

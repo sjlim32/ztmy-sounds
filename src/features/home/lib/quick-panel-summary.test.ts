@@ -4,6 +4,8 @@ import { getScheduleStatus } from "@/features/info/lib/schedule-status";
 import type { ScheduleShow } from "@/features/info/schedule";
 import type { TicketScheduleRound } from "@/features/info/data/ticket-schedule";
 import type { GoodsSaleRound } from "@/features/info/data/goods";
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 
 const SHOWS: ScheduleShow[] = [
   {
@@ -11,14 +13,16 @@ const SHOWS: ScheduleShow[] = [
     time: "18:00",
     venue: "히로시마 HBG 홀",
     pref: "히로시마",
-    datesLabel: "1/15(금)",
+    venueOriginal: "広島文化学園HBGホール",
+    prefOriginal: "広島",
   },
   {
     date: "2027-01-18",
     time: "18:30",
     venue: "이치카와시 문화회관",
     pref: "치바",
-    datesLabel: "1/18(월)",
+    venueOriginal: "市川市文化会館 大ホール",
+    prefOriginal: "千葉",
   },
 ];
 
@@ -192,5 +196,48 @@ describe("getQuickPanelSummary", () => {
       ["2027-01-25T12:00:00", "2027-01-28T23:59:59"],
     );
     expect(summaryAt("2027-01-15T12:00:00", [lateRound]).tone).toBe("today");
+  });
+});
+
+// quick-panel-summary-by-lang — 문구는 사전, 공연장·현은 원어(영어는 현만 로마자), 날짜는 언어별 꼴.
+describe("getQuickPanelSummary 언어별", () => {
+  function summaryIn(lang: Lang, iso: string) {
+    const status = getScheduleStatus(Date.parse(`${iso}+09:00`), SHOWS);
+    if (status.phase === "ended") throw new Error("ended");
+    return getQuickPanelSummary(
+      status,
+      { shows: SHOWS, rounds: [], goodsRounds: [] },
+      getDictionary(lang).home.quickPanel,
+      lang,
+    );
+  }
+
+  it("다음 공연 문구가 그 언어 사전 값", () => {
+    expect(summaryIn("ja", "2026-12-20T12:00:00")).toEqual({
+      tone: "default",
+      main: "次の公演 · 1/15(金) 広島",
+      sub: "広島文化学園HBGホール · 18:00開演",
+    });
+    expect(summaryIn("en", "2026-12-20T12:00:00")).toEqual({
+      tone: "default",
+      main: "Next show · Fri, Jan 15 · Hiroshima",
+      sub: "広島文化学園HBGホール · Starts 18:00",
+    });
+    expect(summaryIn("ja", "2027-01-14T12:00:00").main).toBe(
+      "明日公演 · 1/15(金) 広島",
+    );
+  });
+
+  it("공연 당일 일정 이름도 그 언어로", () => {
+    expect(summaryIn("ja", "2027-01-15T17:30:00")).toEqual({
+      tone: "today",
+      main: "開場中",
+      sub: "次は18:00 開演 · 広島文化学園HBGホール",
+    });
+    expect(summaryIn("en", "2027-01-15T21:00:00")).toEqual({
+      tone: "today",
+      main: "Show started · 18:00 Show starts",
+      sub: "Next show Mon, Jan 18 · Chiba",
+    });
   });
 });

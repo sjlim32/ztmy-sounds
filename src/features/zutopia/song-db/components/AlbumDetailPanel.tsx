@@ -10,7 +10,8 @@ import {
   ZoomableImageGroup,
   type ZoomableImageGroupItem,
 } from "@/components/ZoomableImageGroup";
-import { ALBUM_TYPE_SHORT_LABEL } from "@/features/zutopia/song-db/labels";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { SongDbDictionary } from "@/i18n/dictionaries/song-db/ko";
 import { IconLinkButton } from "@/features/zutopia/components/IconLinkButton";
 import type { AlbumWithSongs } from "@/features/zutopia/song-db/types";
 
@@ -24,6 +25,8 @@ export function AlbumDetailPanel({
   galleryIndex,
   onGalleryIndexChange,
 }: AlbumDetailPanelProps) {
+  const { lang, t } = useI18n();
+  const text = t.songDb;
   const dragStartXRef = useRef<number | null>(null);
   /**
    * pointerup에서 드래그(스와이프)가 임계값을 넘었으면 true — 뒤이어
@@ -31,7 +34,19 @@ export function AlbumDetailPanel({
    */
   const didDragRef = useRef(false);
 
-  const galleryImages = getAlbumGalleryImages(album, showBookCover);
+  const galleryImages = getAlbumGalleryImages(album, showBookCover, text);
+  // 일본어·영어 제목 두 줄(원제 / 영어, 영어 / 원제) — 한국어는 아래에서 따로.
+  const localizedTitles =
+    lang === "ko"
+      ? null
+      : setlistTitles(
+          {
+            title: album.title,
+            titleKo: album.title_ko,
+            titleEn: album.title_en,
+          },
+          lang,
+        );
   const hasGalleryMultiple = galleryImages.length > 1;
   const imageSource = getAlbumImageSource(album);
 
@@ -82,7 +97,9 @@ export function AlbumDetailPanel({
                     }
                     open(galleryIndex);
                   }}
-                  aria-label={`${galleryImages[galleryIndex].alt} — 크게 보기`}
+                  aria-label={text.albumDetail.zoom(
+                    galleryImages[galleryIndex].alt,
+                  )}
                   className="flex h-full w-full cursor-zoom-in items-center justify-center"
                 >
                   {/* 보이는 크기(PC 약 350px)의 2배로 줄인 그림 — 확대 창은 원본. */}
@@ -103,7 +120,7 @@ export function AlbumDetailPanel({
                 <button
                   type="button"
                   onClick={goPrevImage}
-                  aria-label="이전 이미지"
+                  aria-label={text.albumDetail.prev}
                   className="absolute top-1/2 left-1 -translate-y-1/2 rounded-full bg-black/50 p-1 text-white/80 hover:text-white"
                 >
                   <ChevronLeftIcon className="h-5 w-5" />
@@ -111,7 +128,7 @@ export function AlbumDetailPanel({
                 <button
                   type="button"
                   onClick={goNextImage}
-                  aria-label="다음 이미지"
+                  aria-label={text.albumDetail.next}
                   className="absolute top-1/2 right-1 -translate-y-1/2 rounded-full bg-black/50 p-1 text-white/80 hover:text-white"
                 >
                   <ChevronLeftIcon className="h-5 w-5 rotate-180" />
@@ -133,7 +150,7 @@ export function AlbumDetailPanel({
                         key={`${previewImage.src}-${offset}`}
                         type="button"
                         onClick={() => onGalleryIndexChange(previewIndex)}
-                        aria-label={`다음 이미지로 이동: ${previewImage.alt}`}
+                        aria-label={text.albumDetail.goTo(previewImage.alt)}
                         className="rounded-card h-8 w-8 overflow-hidden opacity-80 ring-1 ring-white/50 transition-opacity hover:opacity-100"
                       >
                         <ThumbImage
@@ -157,8 +174,11 @@ export function AlbumDetailPanel({
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className={cn("text-xs text-white/60", "tablet:text-sm")}>
-              {ALBUM_TYPE_SHORT_LABEL[album.album_type]}
-              {album.album_number}집 · {album.title}
+              {text.albumOrdinal(
+                t.zutopia.albumTypeShort[album.album_type],
+                album.album_number,
+              )}
+              {!localizedTitles && ` · ${album.title}`}
             </p>
             <p
               className={cn(
@@ -166,10 +186,10 @@ export function AlbumDetailPanel({
                 "tablet:text-2xl",
               )}
             >
-              {album.title_ko}
+              {localizedTitles?.primary ?? album.title_ko}
             </p>
             <p className={cn("text-xs text-white/60", "tablet:text-sm")}>
-              {album.title_en}
+              {localizedTitles ? localizedTitles.secondary : album.title_en}
             </p>
             <p
               className={cn(
@@ -185,7 +205,7 @@ export function AlbumDetailPanel({
         <ul className="mt-4 flex flex-col gap-1">
           {album.songs.length === 0 ? (
             <li className={cn("text-base text-white/60", "tablet:text-lg")}>
-              수록곡 정보가 없습니다.
+              {text.albumDetail.noSongs}
             </li>
           ) : (
             album.songs.map((song) => (
@@ -197,11 +217,14 @@ export function AlbumDetailPanel({
                   {/* 한국어 제목이 첫 줄, 원제 · 영어는 아래 흐린 줄(곡 목록과 같게) */}
                   <span className="flex min-w-0 flex-col">
                     {(() => {
-                      const titles = setlistTitles({
-                        title: song.title,
-                        titleKo: song.title_ko,
-                        titleEn: song.title_en,
-                      });
+                      const titles = setlistTitles(
+                        {
+                          title: song.title,
+                          titleKo: song.title_ko,
+                          titleEn: song.title_en,
+                        },
+                        lang,
+                      );
                       return (
                         <>
                           <span className="break-keep">{titles.primary}</span>
@@ -218,7 +241,7 @@ export function AlbumDetailPanel({
                     <IconLinkButton
                       href={song.music_video_url}
                       icon={YouTubeIcon}
-                      label="뮤직비디오 보기"
+                      label={text.watchMv}
                       tone="youtube"
                     />
                   )}
@@ -226,20 +249,22 @@ export function AlbumDetailPanel({
                     <IconLinkButton
                       href={song.guideHref}
                       icon={MicIcon}
-                      label="응원 가이드 이동"
+                      label={text.toGuide}
                       tone="guide"
                     />
                   )}
                 </div>
 
-                <span
-                  className={cn(
-                    "-mt-0.5 pl-7 text-xs text-white/60",
-                    "tablet:text-sm",
-                  )}
-                >
-                  {song.title_ko}
-                </span>
+                {lang === "ko" && (
+                  <span
+                    className={cn(
+                      "-mt-0.5 pl-7 text-xs text-white/60",
+                      "tablet:text-sm",
+                    )}
+                  >
+                    {song.title_ko}
+                  </span>
+                )}
               </li>
             ))
           )}
@@ -247,7 +272,7 @@ export function AlbumDetailPanel({
 
         {imageSource && (
           <p className={cn("mt-4 flex gap-1 truncate text-xs text-white/40")}>
-            <span>이미지 출처 :</span>
+            <span>{text.albumDetail.imageSource}</span>
             <a
               href={imageSource}
               target="_blank"
@@ -296,6 +321,7 @@ function getAlbumImageSource(album: AlbumWithSongs): string | null {
 function getAlbumGalleryImages(
   album: AlbumWithSongs,
   showBookCover: boolean,
+  text: SongDbDictionary,
 ): ZoomableImageGroupItem[] {
   const coverImage: ZoomableImageGroupItem | null = album.cover_image_url
     ? { src: album.cover_image_url, alt: album.title }
@@ -304,7 +330,7 @@ function getAlbumGalleryImages(
     .filter((url) => url !== album.cover_image_url)
     .map((url, i) => ({
       src: url,
-      alt: `${album.title} 북클릿 ${i + 1}`,
+      alt: text.albumDetail.booklet(album.title, i + 1),
     }));
 
   if (!coverImage) return bookImages;

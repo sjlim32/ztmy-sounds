@@ -8,7 +8,11 @@ import { setlistSongCount } from "@/features/zutopia/lives/medley";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { ListIcon } from "@/components/icons/ListIcon";
 import { PlaneIcon } from "@/components/icons/PlaneIcon";
-import { formatKoreanMonthDay } from "@/lib/ymd";
+import { formatMonthDay, formatWeekdayShort } from "@/i18n/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import { isKorea } from "@/features/zutopia/place-names";
+import { displayCity } from "@/features/zutopia/lives/region";
+import { localizeShowLabel } from "@/features/zutopia/lives/shows";
 import {
   CANCELED_TEXT_CLASS,
   LIVE_SURFACE_CLASS,
@@ -42,7 +46,9 @@ export function TourDateNav({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
-  const labels = stripLabels(dates);
+  const { lang, t } = useI18n();
+  const text = t.lives;
+  const labels = stripLabels(dates, lang);
   const stripRef = useRef<HTMLDivElement>(null);
   // 탭 줄은 스크롤바를 숨겨서, 가려진 쪽 끝에 그라데이션 + 꺾쇠 버튼을 얹어 옆에
   // 더 있음을 알린다. 고른 날짜로 스스로 넘어가 중간에서 열리기도 해서 양쪽을 다 본다.
@@ -77,7 +83,7 @@ export function TourDateNav({
     <>
       {/* PC — 세로 목록 */}
       <nav
-        aria-label="공연 일정"
+        aria-label={text.tour.schedule}
         className={cn(
           LIVE_SURFACE_CLASS,
           // overflow-x-hidden: 긴 회차 표기가 와도 가로 스크롤 대신 회차만 말줄임.
@@ -106,7 +112,7 @@ export function TourDateNav({
                   selectedId === null ? "text-ztmy-pink" : "text-white",
                 )}
               >
-                공통 셋리
+                {text.tour.commonShort}
               </span>
             </span>
             {chevron(selectedId === null)}
@@ -114,7 +120,7 @@ export function TourDateNav({
         )}
         {hasCommon && (
           <p className="mt-1 border-t border-white/10 px-3 pt-2.5 text-sm text-white/45">
-            공연별
+            {text.tour.perShow}
           </p>
         )}
         {groupTourDates(dates).map((group, index) => (
@@ -135,21 +141,20 @@ export function TourDateNav({
                     : "text-white",
                 )}
               >
-                {group[0].city}
+                {displayCity(group[0].city, group[0].cityOriginal, lang)}
               </span>
               {/* 내한 — 머리의 "첫 번째 내한"과 같은 분홍 굵은 글자 + 비행기 아이콘(뱃지 없이) */}
-              {group[0].country === "한국" && (
+              {isKorea(group[0].country) && (
                 <span className="text-ztmy-pink inline-flex items-center gap-1 text-sm font-semibold">
                   <PlaneIcon className="size-3.5 shrink-0" />
-                  내한
+                  {text.koreaTag}
                 </span>
               )}
             </p>
             {group.map((date) => {
-              const md = formatKoreanMonthDay(date.startDate);
-              const weekday = formatKoreanMonthDay(date.startDate, {
-                weekday: true,
-              }).slice(md.length + 1);
+              const md = formatMonthDay(date.startDate, lang);
+              const weekday = `(${formatWeekdayShort(date.startDate, lang)})`;
+              const showLabel = localizeShowLabel(date.showLabel, lang);
               const active = date.id === selectedId;
               const muted = date.canceled
                 ? CANCELED_TEXT_CLASS
@@ -190,9 +195,9 @@ export function TourDateNav({
                       DAY {date.dayNumber}
                     </span>
                   ) : null}
-                  {date.showLabel && (
+                  {showLabel && (
                     <span className={cn("min-w-0 truncate", muted)}>
-                      {date.showLabel}
+                      {showLabel}
                     </span>
                   )}
                   {/* 오른쪽 열 — 곡 수(또는 취소 태그)를 고정폭 오른쪽 정렬로 두어 줄마다
@@ -203,7 +208,7 @@ export function TourDateNav({
                       <span
                         className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.canceled)}
                       >
-                        취소
+                        {text.canceledShort}
                       </span>
                     ) : (
                       // 세트리스트가 없는 날도 칸은 남겨(빈 칸) 오른쪽 끝이 다른 줄과 맞는다.
@@ -214,7 +219,9 @@ export function TourDateNav({
                         )}
                       >
                         {date.setlist.length > 0 &&
-                          `${setlistSongCount(date.setlist)}곡`}
+                          text.setlist.songCount(
+                            setlistSongCount(date.setlist),
+                          )}
                       </span>
                     )}
                     {date.canceled ? (
@@ -250,11 +257,11 @@ export function TourDateNav({
         <div
           ref={stripRef}
           role="group"
-          aria-label="공연 일정"
+          aria-label={text.tour.schedule}
           className="flex scrollbar-none gap-5 overflow-x-auto border-b border-white/10"
         >
           {[
-            ...(hasCommon ? [{ id: null, label: "공통 셋리" }] : []),
+            ...(hasCommon ? [{ id: null, label: text.tour.commonShort }] : []),
             ...[...labels].map(([id, label]) => ({ id, label })),
           ].map((item) => {
             const active = item.id === selectedId;

@@ -1,4 +1,6 @@
 import { addDays, weekdayIndex } from "@/lib/ymd";
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import type {
   TimelineEvent,
   TimelineKind,
@@ -115,7 +117,9 @@ export function viewLabel(
   centerDate: string,
   visibleStart: string,
   visibleEnd: string,
+  lang: Lang = "ko",
 ): string {
+  const t = getDictionary(lang).timeline;
   if (level === "year") {
     const first = visibleStart.slice(0, 4);
     const last = visibleEnd.slice(0, 4);
@@ -123,18 +127,15 @@ export function viewLabel(
   }
   const year = Number(centerDate.slice(0, 4));
   const month = Number(centerDate.slice(5, 7));
-  if (level === "month") return `${year}년 ${month}월`;
+  if (level === "month") return t.monthLabel(year, month);
   const { start } = bucketRange(centerDate, "week");
   const end = addDays(start, 6);
   const [sy, sm, sd] = start.split("-").map(Number);
   const [ey, em, ed] = end.split("-").map(Number);
-  const tail =
-    ey !== sy
-      ? `${ey}년 ${em}월 ${ed}일`
-      : em !== sm
-        ? `${em}월 ${ed}일`
-        : `${ed}일`;
-  return `${sy}년 ${sm}월 ${sd}일 – ${tail}`;
+  return t.weekLabel(
+    { year: sy, month: sm, day: sd },
+    { year: ey, month: em, day: ed },
+  );
 }
 
 /** 묶음 카드 그림 — 앨범이 있으면 앨범 커버 하나만, 없으면 대표 3개. */

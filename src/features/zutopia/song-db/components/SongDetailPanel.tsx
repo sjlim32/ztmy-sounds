@@ -4,7 +4,10 @@ import { cn } from "@/lib/utils";
 import { formatDotDate } from "@/lib/ymd";
 import { MicIcon } from "@/components/icons/MicIcon";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
-import { ALBUM_TYPE_SHORT_LABEL } from "@/features/zutopia/song-db/labels";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedHref } from "@/i18n/locales";
+import { collabText, personName } from "@/features/zutopia/people-names";
+import { setlistTitles } from "@/features/zutopia/song-db/song-title";
 import { getSongCoverSrc } from "@/features/zutopia/song-db/song-album-grouping";
 import { parseSongMetadata } from "@/features/zutopia/song-db/song-metadata";
 import {
@@ -32,6 +35,8 @@ export function SongDetailPanel({
   liveSummary,
   today,
 }: SongDetailPanelProps) {
+  const { lang, t } = useI18n();
+  const text = t.songDb;
   const coverSrc = getSongCoverSrc(song);
   const hasArranger = (song.arranger?.length ?? 0) > 0;
   const hasMovieDirector = (song.movie_director?.length ?? 0) > 0;
@@ -39,10 +44,22 @@ export function SongDetailPanel({
     song.metadata,
   );
 
-  const primaryTitle = song.title_ko.trim() || song.title;
+  // 한국어는 한국어 → 원어 → 영어 세 줄, 일본어·영어는 setlistTitles의 두 줄.
+  const localized =
+    lang === "ko"
+      ? null
+      : setlistTitles(
+          { title: song.title, titleKo: song.title_ko, titleEn: song.title_en },
+          lang,
+        );
+  const primaryTitle =
+    localized?.primary ?? (song.title_ko.trim() || song.title);
   const en = song.title_en.trim();
-  const englishTitle =
-    en && en !== song.title && en !== primaryTitle ? en : null;
+  const englishTitle = localized
+    ? localized.secondary
+    : en && en !== song.title && en !== primaryTitle
+      ? en
+      : null;
 
   return (
     <>
@@ -83,7 +100,7 @@ export function SongDetailPanel({
               {isUnreleased && <UnreleasedBadge />}
               {collab && <CollabBadge />}
             </div>
-            {primaryTitle !== song.title && (
+            {!localized && primaryTitle !== song.title && (
               <p
                 className={cn(
                   "mt-0.5 text-base text-white/80",
@@ -104,14 +121,38 @@ export function SongDetailPanel({
         <DetailTable
           className="mt-3"
           rows={[
-            { label: "발매일", value: formatDotDate(song.release_date) },
+            {
+              label: text.songDetail.releaseDate,
+              value: formatDotDate(song.release_date),
+            },
             // 협업곡의 출처(참여한 앨범·원곡 아티스트·타이업 등).
-            ...(collab ? [{ label: "협업", value: collab }] : []),
+            ...(collab
+              ? [
+                  {
+                    label: text.songDetail.collab,
+                    value: collabText(collab, lang),
+                  },
+                ]
+              : []),
             ...(hasArranger
-              ? [{ label: "편곡", value: song.arranger!.join(", ") }]
+              ? [
+                  {
+                    label: text.songDetail.arranger,
+                    value: song
+                      .arranger!.map((name) => personName(name, lang))
+                      .join(", "),
+                  },
+                ]
               : []),
             ...(hasMovieDirector
-              ? [{ label: "M/V", value: song.movie_director!.join(", ") }]
+              ? [
+                  {
+                    label: text.songDetail.mv,
+                    value: song
+                      .movie_director!.map((name) => personName(name, lang))
+                      .join(", "),
+                  },
+                ]
               : []),
           ]}
         />
@@ -143,7 +184,7 @@ export function SongDetailPanel({
             )}
           >
             <MicIcon className="h-4 w-4" />
-            응원 가이드 이동
+            {text.toGuide}
           </a>
         )}
 
@@ -161,7 +202,7 @@ export function SongDetailPanel({
                     "tablet:text-base",
                   )}
                 >
-                  MV 링크로 보기 ↗
+                  {text.songDetail.mvLink}
                 </a>
               );
             }
@@ -169,7 +210,7 @@ export function SongDetailPanel({
               <div className="rounded-card mt-3 aspect-video w-full overflow-hidden">
                 <iframe
                   src={embedUrl}
-                  title={`${song.title} 뮤직비디오`}
+                  title={text.songDetail.mvTitle(song.title)}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   className="h-full w-full"
@@ -194,6 +235,7 @@ function AlbumList({
   albums: SongAlbumRef[];
   contextAlbumSlug: string | null;
 }) {
+  const { lang, t } = useI18n();
   return (
     <div className="mt-4">
       <p
@@ -202,12 +244,12 @@ function AlbumList({
           "tablet:text-base",
         )}
       >
-        수록 앨범{" "}
+        {t.songDb.songDetail.albums}{" "}
         <span className="font-normal text-white/50">{albums.length}</span>
       </p>
       {albums.length === 0 ? (
         <p className={cn("mt-2 text-sm text-white/60", "tablet:text-base")}>
-          수록된 앨범이 없습니다.
+          {t.songDb.songDetail.noAlbums}
         </p>
       ) : (
         <ul className="-mx-2 mt-1 flex flex-col">
@@ -216,7 +258,10 @@ function AlbumList({
             return (
               <li key={album.id}>
                 <Link
-                  href={`/zutopia/albums?album=${album.slug}`}
+                  href={localizedHref(
+                    `/zutopia/albums?album=${album.slug}`,
+                    lang,
+                  )}
                   className={cn(
                     "rounded-control flex items-center gap-3 px-2 py-2 transition-colors hover:bg-white/5",
                     "focus-visible:outline-ztmy-magenta focus-visible:outline-2",
@@ -241,11 +286,15 @@ function AlbumList({
                         "tablet:text-base",
                       )}
                     >
-                      {album.title}
+                      {lang === "en"
+                        ? album.title_en || album.title
+                        : album.title}
                     </span>
                     <span className="block truncate text-sm text-white/50">
-                      {ALBUM_TYPE_SHORT_LABEL[album.album_type]}{" "}
-                      {album.album_number}집
+                      {t.songDb.albumOrdinal(
+                        t.zutopia.albumTypeShort[album.album_type],
+                        album.album_number,
+                      )}
                       {album.track_number
                         ? ` · Track ${album.track_number}`
                         : ""}{" "}
@@ -254,7 +303,7 @@ function AlbumList({
                   </span>
                   {isContext ? (
                     <span className="text-ztmy-magenta shrink-0 text-sm">
-                      보는 중
+                      {t.songDb.songDetail.viewing}
                     </span>
                   ) : (
                     <ChevronLeftIcon className="size-4 shrink-0 rotate-180 text-white/40" />
@@ -323,20 +372,27 @@ function LiveRecord({
   summary: SongLiveSummary | undefined;
   today: string | null;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.songDb.songDetail;
   const rows: DetailRow[] = summary
     ? [
-        { label: "총 횟수", value: `${summary.count}회` },
-        { label: "마지막 공연", value: <LiveValue live={summary.last} /> },
+        { label: text.totalCount, value: text.times(summary.count) },
+        { label: text.lastLive, value: <LiveValue live={summary.last} /> },
         ...(today
           ? [
               {
-                label: "지난 기간",
-                value: formatDaysAgo(summary.last.date, today),
+                label: text.sinceLast,
+                value: formatDaysAgo(summary.last.date, today, lang),
               },
             ]
           : []),
         ...(summary.count > 1
-          ? [{ label: "첫 공연", value: <LiveValue live={summary.first} /> }]
+          ? [
+              {
+                label: text.firstLive,
+                value: <LiveValue live={summary.first} />,
+              },
+            ]
           : []),
       ]
     : [];
@@ -349,13 +405,13 @@ function LiveRecord({
           "tablet:text-base",
         )}
       >
-        라이브 기록
+        {text.liveRecord}
       </p>
       {summary ? (
         <DetailTable className="mt-2" rows={rows} />
       ) : (
         <p className={cn("mt-2 text-sm text-white/60", "tablet:text-base")}>
-          라이브 기록이 없습니다.
+          {text.noLiveRecord}
         </p>
       )}
     </div>

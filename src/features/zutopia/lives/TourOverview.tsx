@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FOCUS_RING } from "@/components/button-styles";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n/I18nProvider";
 import { LIVE_SURFACE_CLASS } from "@/features/zutopia/lives/surface";
 import { SectionHeader } from "@/components/SectionHeader";
 import { setlistSongCount } from "@/features/zutopia/lives/medley";
@@ -45,6 +46,8 @@ export function TourOverview({
   /** 공통 세트리스트 제목(기본 "투어 세트리스트", 여러 날 단독 공연은 "공통 세트리스트") */
   commonTitle?: string;
 }) {
+  const { t } = useI18n();
+  const text = t.lives;
   const { dates, setlists } = tour;
   const hasCommon = setlists.length > 0;
   const [hashId, select] = useHashSelection(dates);
@@ -76,7 +79,7 @@ export function TourOverview({
       }}
       className={TEXT_BUTTON_CLASS}
     >
-      세트리스트 비교하기
+      {text.tour.compare}
     </button>
   ) : null;
 
@@ -85,10 +88,10 @@ export function TourOverview({
       {/* 제목은 왼쪽 "투어 세트리스트"와 짝, 그날 정보(날짜·도시·공연장·시각)는 카드 맨 위
       보딩 티켓 띠(TourDateTicket)에 한 번만. */}
       <SectionHeader
-        title="공연 세트리스트"
+        title={text.setlist.live}
         meta={
           selected.setlist.length > 0
-            ? `${setlistSongCount(selected.setlist)}곡`
+            ? text.setlist.songCount(setlistSongCount(selected.setlist))
             : null
         }
         action={
@@ -99,7 +102,7 @@ export function TourOverview({
               className={TEXT_BUTTON_CLASS}
             >
               <ChevronLeftIcon className="size-3.5 shrink-0" />
-              공통 셋리
+              {text.tour.commonShort}
             </button>
           )
         }
@@ -138,8 +141,10 @@ export function TourOverview({
         {/* 일정을 길게 내려도 목록이 화면에 남게(스크롤 상자는 ZutopiaScrollArea). */}
         <section className="pc:sticky pc:top-4 flex w-full min-w-0 flex-col gap-3">
           <SectionHeader
-            title="공연 일정"
-            meta={`${dates.filter((date) => !date.canceled).length}회`}
+            title={text.tour.schedule}
+            meta={text.detail.showCount(
+              dates.filter((date) => !date.canceled).length,
+            )}
             // PC 왼쪽 칸은 좁아(18rem) 비교 버튼을 목록 아래로, 그 미만은 제목 줄에.
             action={
               compareButton && (
@@ -155,9 +160,7 @@ export function TourOverview({
               onSelect={select}
             />
           ) : (
-            <p className="text-sm text-white/50">
-              세부 공연 일정이 곧 업데이트됩니다.
-            </p>
+            <p className="text-sm text-white/50">{text.tour.scheduleSoon}</p>
           )}
           {compareButton && (
             <div className="pc:block hidden">{compareButton}</div>

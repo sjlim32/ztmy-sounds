@@ -104,3 +104,24 @@ describe("versionSpan", () => {
     expect(versionSpan([date("오사카", "2023-04-20", null, true)])).toBeNull();
   });
 });
+
+describe("versionSpan 언어별", () => {
+  test("version-span-cities-by-lang", () => {
+    const dates = [
+      {
+        city: "오사카",
+        cityOriginal: "大阪",
+        startDate: "2023-04-20",
+        endDate: null,
+      },
+      {
+        city: "서울",
+        cityOriginal: null,
+        startDate: "2023-04-22",
+        endDate: null,
+      },
+    ];
+    expect(versionSpan(dates, "ja")?.cities).toEqual(["大阪", "ソウル"]);
+    expect(versionSpan(dates)?.cities).toEqual(["오사카", "서울"]);
+  });
+});

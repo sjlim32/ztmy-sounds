@@ -6,6 +6,7 @@ import { EMPTY_AT_DAYS } from "@/features/home/lib/event-countdown";
 import type { Event } from "@/data/event";
 import { cn } from "@/lib/utils";
 import { MoonPhase } from "@/features/home/components/MoonPhase";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface CountdownProps {
   remaining: Remaining | null;
@@ -29,6 +30,8 @@ export function Countdown({
   isDone,
   accent,
 }: CountdownProps) {
+  const { t } = useI18n();
+  const text = t.home.countdown;
   // 남은 시간은 마운트 후 첫 계산 때 정해진다. 그 전에도 같은 크기의 빈 상자를
   // 둬서, 카운트다운이 뒤늦게 나타나며 주변을 밀어내지 않게 한다.
   if (!remaining) {
@@ -83,25 +86,19 @@ export function Countdown({
         {isDone ? (
           // 모든 공연이 끝나면 마지막 공연일로부터 지난 시간을 센다.
           <>
-            <p className={EYEBROW_CLASS}>
-              {accent === "home"
-                ? "마지막 내한으로부터"
-                : "마지막 원정으로부터"}
-            </p>
+            <p className={EYEBROW_CLASS}>{text.sinceLast[accent]}</p>
             <Clock remaining={remaining} muted />
             <p className="tablet:text-sm text-xs text-white/70">
-              {accent === "home"
-                ? "다음 내한을 기다려주세요"
-                : "다음 원정을 기다려주세요"}
+              {text.waitNext[accent]}
             </p>
           </>
         ) : remaining.isPast ? (
           <p className="tablet:text-sm text-xs font-medium text-white">
-            공연이 시작되었습니다!
+            {text.started}
           </p>
         ) : (
           <>
-            <p className={EYEBROW_CLASS}>공연까지</p>
+            <p className={EYEBROW_CLASS}>{text.until}</p>
             <Clock remaining={remaining} />
             {/* 남은 시간을 날 없이 시:분:초로 환산해 작게(1059:12:30). 하루
             미만이면 위 03:12:30과 같아서 뺀다. 글자 세 줄이 왼쪽 원 높이 안에
@@ -141,6 +138,7 @@ function Clock({
   remaining: Remaining;
   muted?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <p
       className={cn(
@@ -153,7 +151,7 @@ function Clock({
         <span className="tablet:gap-1 inline-flex items-baseline gap-0.5">
           <span>{remaining.days}</span>
           <span className="font-sans text-xs font-normal text-white/55">
-            일
+            {t.home.countdown.days}
           </span>
         </span>
       )}

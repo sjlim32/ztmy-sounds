@@ -1,7 +1,10 @@
+import { getDictionary } from "@/i18n/dictionaries";
+import type { Lang } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/components/SectionHeader";
-import { splitParenSuffix } from "@/lib/split-paren-suffix";
+import { venueText } from "@/features/zutopia/place-names";
 import {
+  displayCity,
   displayVenue,
   isOnlineText,
   splitRegion,
@@ -32,7 +35,14 @@ import { parseVisitOrdinal } from "@/features/zutopia/lives/visit";
  *   머리 정보 카드에 이미 있어 세트리스트 카드에 다시 두지 않는다.
  * 나중에 이 공연의 content.mdx를 만들면 CONTENT_BY_KEY에 등록해 이 기본 뷰를 덮어쓰면 된다.
  */
-export function DefaultLiveContent({ live }: { live: LiveDetail }) {
+export function DefaultLiveContent({
+  live,
+  lang,
+}: {
+  live: LiveDetail;
+  lang: Lang;
+}) {
+  const text = getDictionary(lang).lives;
   const days = splitLiveDays(live);
   // 대표 그림 — 포스터가 없으면 아이콘(목록 카드 그림)으로 대신한다.
   const heroImageUrl = live.poster_image_url ?? live.icon_image_url;
@@ -44,29 +54,29 @@ export function DefaultLiveContent({ live }: { live: LiveDetail }) {
     !live.additional_image_urls?.includes(live.icon_image_url);
   const extraImages = [
     ...(showIcon && live.icon_image_url
-      ? [{ src: live.icon_image_url, alt: `${live.title} 아이콘 이미지` }]
+      ? [{ src: live.icon_image_url, alt: text.detail.iconAlt(live.title) }]
       : []),
     ...(live.additional_image_urls ?? []).map((url, i) => ({
       src: url,
-      alt: `${live.title} 추가 이미지 ${i + 1}`,
+      alt: text.detail.extraAlt(live.title, i + 1),
     })),
   ];
 
   // 정보 카드 — 날짜(출연일이 있으면 그날 하루), 장소(한국어 이름, 지도 링크), 지역, 공식 사이트.
   const online = isOnlineText(live.live_venue);
-  const { main: venueMain, suffix: venueKo } = splitParenSuffix(
-    displayVenue(live.live_venue),
-  );
-  const venue = venueKo ?? venueMain;
+  // 한국어는 한국어 이름, 일본어·영어는 원어 이름(온라인이면 그 언어 "온라인 라이브")
+  const venue = online
+    ? text.online
+    : venueText(displayVenue(live.live_venue), lang);
   const facts: DetailFact[] = [
     {
-      label: "날짜",
+      label: text.detail.date,
       value: live.live_date
-        ? formatTourPeriod(live.live_date, null)
-        : formatTourPeriod(live.start_date, live.end_date),
+        ? formatTourPeriod(live.live_date, null, lang)
+        : formatTourPeriod(live.start_date, live.end_date, lang),
     },
     {
-      label: "장소",
+      label: text.detail.venue,
       value:
         !online && live.venue_url ? (
           <DetailLink href={live.venue_url}>{venue}</DetailLink>
@@ -75,12 +85,19 @@ export function DefaultLiveContent({ live }: { live: LiveDetail }) {
         ),
     },
     ...(live.region && !isOnlineText(live.region)
-      ? [{ label: "지역", value: splitRegion(live.region).city }]
+      ? [
+          {
+            label: text.detail.region,
+            value: (({ city, original }) => displayCity(city, original, lang))(
+              splitRegion(live.region),
+            ),
+          },
+        ]
       : []),
     ...(live.official_url
       ? [
           {
-            label: "공식",
+            label: text.detail.official,
             value: (
               <DetailLink href={live.official_url}>
                 {siteLabel(live.official_url)}
@@ -101,9 +118,16 @@ export function DefaultLiveContent({ live }: { live: LiveDetail }) {
       )}
     >
       <DetailHeader
+        lang={lang}
         type={live.type === "FESTIVAL" ? "festival" : "concert"}
         visitOrdinal={parseVisitOrdinal(live.metadata)}
-        title={live.title_ko || live.title}
+        title={
+          lang === "ja"
+            ? live.title
+            : lang === "en"
+              ? live.title_en || live.title
+              : live.title_ko || live.title
+        }
         originalTitle={live.title}
         poster={
           heroImageUrl
@@ -132,21 +156,21 @@ export function DefaultLiveContent({ live }: { live: LiveDetail }) {
                   ]
                 : [],
           }}
-          commonTitle="공통 세트리스트"
+          commonTitle={text.setlist.common}
         />
       ) : (
         live.setlist.length > 0 && (
           <section className="flex w-full flex-col gap-3">
             <SectionHeader
-              title="공연 세트리스트"
-              meta={`${setlistSongCount(live.setlist)}곡`}
+              title={text.setlist.live}
+              meta={text.setlist.songCount(setlistSongCount(live.setlist))}
             />
             <Setlist entries={live.setlist} showHeading={false} dense />
           </section>
         )
       )}
 
-      <DetailExtras metadata={live.metadata} images={extraImages} />
+      <DetailExtras lang={lang} metadata={live.metadata} images={extraImages} />
     </div>
   );
 }

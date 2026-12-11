@@ -10,8 +10,8 @@ import { parseSongMetadata } from "@/features/zutopia/song-db/song-metadata";
 import { AttendanceView } from "@/features/zutopia/attendance/components/AttendanceView";
 import type { AttendanceSong } from "@/features/zutopia/attendance/summarize";
 import { getDictionary } from "@/i18n/dictionaries";
-import { langSwitchHref, type Lang } from "@/i18n/locales";
-import { FEED_ALTERNATE_TYPES } from "@/lib/seo";
+import type { Lang } from "@/i18n/locales";
+import { pageAlternates } from "@/lib/seo";
 
 const PATH = "/zutopia/attendance";
 
@@ -21,16 +21,7 @@ export function attendanceMetadata(lang: Lang): Metadata {
   return {
     title: meta.title,
     description: meta.description,
-    alternates: {
-      canonical: langSwitchHref(PATH, lang),
-      languages: {
-        ko: PATH,
-        ja: langSwitchHref(PATH, "ja"),
-        en: langSwitchHref(PATH, "en"),
-        "x-default": PATH,
-      },
-      types: FEED_ALTERNATE_TYPES,
-    },
+    alternates: pageAlternates(PATH, lang),
   };
 }
 

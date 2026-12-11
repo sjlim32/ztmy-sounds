@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FilterChip, FilterRow } from "@/components/FilterChips";
@@ -12,12 +13,7 @@ import {
 } from "@/features/zutopia/timeline/events";
 import { HorizontalTimeline } from "./HorizontalTimeline";
 import { VerticalTimeline } from "./VerticalTimeline";
-import {
-  ATTENDED_CLASS,
-  KIND_DOT_CLASS,
-  KIND_LABEL,
-  KIND_ORDER,
-} from "./kind-style";
+import { ATTENDED_CLASS, KIND_DOT_CLASS, KIND_ORDER } from "./kind-style";
 
 /**
  * 활동 연혁 — 곡·앨범 발매와 공연을 실제 시간 간격대로 한 줄 축에 놓는다.
@@ -27,6 +23,7 @@ import {
  * 축 범위는 전체 일정 기준이라 종류를 꺼도 위치가 바뀌지 않는다.
  */
 export function TimelineView({ events }: { events: TimelineEvent[] }) {
+  const t = useI18n().t.timeline;
   const [hidden, setHidden] = useState<ReadonlySet<TimelineKind>>(
     () => new Set(),
   );
@@ -71,7 +68,7 @@ export function TimelineView({ events }: { events: TimelineEvent[] }) {
     });
 
   if (!range) {
-    return <p className="text-base text-white/60">표시할 일정이 없어요.</p>;
+    return <p className="text-base text-white/60">{t.empty}</p>;
   }
 
   return (
@@ -80,7 +77,11 @@ export function TimelineView({ events }: { events: TimelineEvent[] }) {
           내가 간 공연, 아래 총 공연 내역. 배경 위에서 읽히게 글자 그림자. */}
       <div className="drop-shadow-legible-sm flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <FilterRow role="group" aria-label="종류 필터" label="종류">
+          <FilterRow
+            role="group"
+            aria-label={t.kindFilter}
+            label={t.kindFilterLabel}
+          >
             {KIND_ORDER.map((kind) => (
               <FilterChip
                 key={kind}
@@ -96,7 +97,7 @@ export function TimelineView({ events }: { events: TimelineEvent[] }) {
                     hidden.has(kind) && "opacity-30",
                   )}
                 />
-                {KIND_LABEL[kind]}
+                {t.kind[kind]}
               </FilterChip>
             ))}
           </FilterRow>
@@ -106,16 +107,12 @@ export function TimelineView({ events }: { events: TimelineEvent[] }) {
                 aria-hidden
                 className={cn("size-3", KIND_DOT_CLASS.live, ATTENDED_CLASS)}
               />
-              내가 간 공연 {attendedShows}회
+              {t.attendedShows(attendedShows)}
             </span>
           )}
         </div>
         {/* 총 공연 횟수의 묶음별 내역 — 단콘 = 투어 + 단독 콘서트 */}
-        <p className="text-sm text-white/60">
-          총 공연 {lives.total}회 · 단콘 {lives.concert} · 페스티벌{" "}
-          {lives.festival} · 이벤트 {lives.event}
-          {lives.upcoming > 0 && ` · 예정 ${lives.upcoming}회`}
-        </p>
+        <p className="text-sm text-white/60">{t.liveBreakdown(lives)}</p>
       </div>
 
       <div className="tablet:block hidden">

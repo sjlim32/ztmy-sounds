@@ -1,5 +1,9 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedHref } from "@/i18n/locales";
+import type { LivesDictionary } from "@/i18n/dictionaries/lives/ko";
+import { displayCity } from "@/features/zutopia/lives/region";
 import { useEffect, useMemo, useRef, useState, ViewTransition } from "react";
 import { ThumbImage } from "@/components/ThumbImage";
 import type { MouseEvent, ReactNode } from "react";
@@ -31,7 +35,7 @@ import { posterTransitionName } from "@/features/zutopia/lives/poster-transition
 import {
   ENTRY_TYPE_DOT,
   ENTRY_TYPE_TAG,
-  ENTRY_TYPE_LABEL,
+  liveEntryTitle,
   ENTRY_TYPE_ORDER,
   type ZutopiaEntry,
   type ZutopiaEntryType,
@@ -40,10 +44,7 @@ import {
 type SortBy = "year" | "format";
 type FormatFilter = "all" | ZutopiaEntryType;
 
-const SORT_OPTIONS: { value: SortBy; label: string }[] = [
-  { value: "year", label: "연도별" },
-  { value: "format", label: "형식별" },
-];
+const SORT_VALUES: SortBy[] = ["year", "format"];
 
 // 고른 형식 칩은 마젠타 대신 그 종류 색으로 옅게 칠한다 — 포스터 위 종류
 // 태그와 같은 색이라 필터와 목록이 같은 색으로 읽힌다(마젠타는 내한 전용).
@@ -55,20 +56,24 @@ const FORMAT_ACTIVE_CLASS: Record<ZutopiaEntryType, string> = {
     "border-ztmy-pink/80 bg-ztmy-pink/15 text-white hover:border-ztmy-pink",
 };
 
-const VIEW_OPTIONS: SortFilterOption<ListViewMode>[] = [
-  {
-    value: "card",
-    label: "카드로 보기",
-    icon: <GridIcon className="h-4 w-4" />,
-  },
-  {
-    value: "list",
-    label: "리스트로 보기",
-    icon: <ListIcon className="h-4 w-4" />,
-  },
-];
+function viewOptions(text: LivesDictionary): SortFilterOption<ListViewMode>[] {
+  return [
+    {
+      value: "card",
+      label: text.list.card,
+      icon: <GridIcon className="h-4 w-4" />,
+    },
+    {
+      value: "list",
+      label: text.list.list,
+      icon: <ListIcon className="h-4 w-4" />,
+    },
+  ];
+}
 
 const ALL_YEAR = "all";
+// 연도를 모르는 공연 묶음의 키(이름은 사전 lives.list.others).
+const OTHERS_KEY = "others";
 
 function entryYear(entry: ZutopiaEntry): string | null {
   return entry.startDate ? entry.startDate.slice(0, 4) : null;
@@ -156,6 +161,8 @@ export function LiveListView({
   categorySlug: string;
   entries: ZutopiaEntry[];
 }) {
+  const { lang, t } = useI18n();
+  const text = t.lives;
   // useState 초기값은 StrictMode에서 두 번 호출될 수 있어 읽기만 하고,
   // 한 번만 소비되도록 지우는 건 아래 마운트 effect에서 한다.
   const [initialSnapshot] = useState(() =>
@@ -269,7 +276,7 @@ export function LiveListView({
     () =>
       (["all", ...ENTRY_TYPE_ORDER] as const).map((option) => ({
         value: option,
-        label: option === "all" ? "전체" : ENTRY_TYPE_LABEL[option],
+        label: option === "all" ? text.list.all : t.zutopia.entryType[option],
         count: formatCounts[option],
         disabled: formatCounts[option] === 0,
         ...(option !== "all" && {
@@ -277,19 +284,19 @@ export function LiveListView({
           activeClassName: FORMAT_ACTIVE_CLASS[option],
         }),
       })),
-    [formatCounts],
+    [formatCounts, text, t],
   );
 
   const yearOptions = useMemo<SortFilterOption<string>[]>(
     () => [
-      { value: ALL_YEAR, label: "전체" },
+      { value: ALL_YEAR, label: text.list.all },
       ...years.map(({ year, empty }) => ({
         value: year,
         label: year,
         disabled: empty,
       })),
     ],
-    [years],
+    [years, text],
   );
 
   const isFiltered =
@@ -309,14 +316,14 @@ export function LiveListView({
     if (sortBy === "format") {
       return ENTRY_TYPE_ORDER.map((type) => ({
         key: type,
-        label: ENTRY_TYPE_LABEL[type],
+        label: t.zutopia.entryType[type],
         entries: filtered.filter((entry) => entry.type === type),
       })).filter((group) => group.entries.length > 0);
     }
 
     const byYear = new Map<string, ZutopiaEntry[]>();
     for (const entry of filtered) {
-      const year = entryYear(entry) ?? "기타";
+      const year = entryYear(entry) ?? OTHERS_KEY;
       const bucket = byYear.get(year) ?? [];
       bucket.push(entry);
       byYear.set(year, bucket);
@@ -325,10 +332,11 @@ export function LiveListView({
       .sort(([a], [b]) => b.localeCompare(a))
       .map(([year, yearEntries]) => ({
         key: year,
-        label: year === "기타" ? year : `${year}년`,
+        label:
+          year === OTHERS_KEY ? text.list.others : text.list.yearGroup(year),
         entries: yearEntries,
       }));
-  }, [filtered, sortBy]);
+  }, [filtered, sortBy, text, t]);
 
   return (
     <div ref={rootRef} className="flex flex-col gap-6">
@@ -337,15 +345,18 @@ export function LiveListView({
         controls={
           <>
             <ToolbarSelect
-              label="묶기"
+              label={text.list.groupBy}
               value={sortBy}
-              options={SORT_OPTIONS}
+              options={SORT_VALUES.map((value) => ({
+                value,
+                label: text.list.group[value],
+              }))}
               onChange={setSortBy}
             />
             <SortFilterBar
-              label="보기"
-              groupLabel="보기 방식"
-              options={VIEW_OPTIONS}
+              label={text.list.view}
+              groupLabel={text.list.viewGroup}
+              options={viewOptions(text)}
               value={viewMode}
               onChange={setViewMode}
             />
@@ -356,7 +367,7 @@ export function LiveListView({
           Number(yearFilter !== ALL_YEAR) +
           Number(hideOnline)
         }
-        summary={`${filtered.length}개`}
+        summary={text.list.count(filtered.length)}
         panel={
           <FilterPanel
             onReset={
@@ -371,14 +382,14 @@ export function LiveListView({
             filters={
               <>
                 <SortFilterBar
-                  label="형식"
+                  label={text.list.format}
                   options={formatOptions}
                   value={formatFilter}
                   onChange={setFormatFilter}
                   compact
                 />
                 <SortFilterBar
-                  label="연도"
+                  label={text.list.year}
                   options={yearOptions}
                   value={yearFilter}
                   onChange={setYearFilter}
@@ -387,10 +398,10 @@ export function LiveListView({
                 {onlineCount > 0 && (
                   // 누르면 온라인 공연을 결과에서 뺀다(형식·연도 개수도).
                   <FilterToggleRow
-                    label="온라인"
+                    label={text.list.online}
                     toggles={[
                       {
-                        label: "제외",
+                        label: text.list.exclude,
                         active: hideOnline,
                         onToggle: () => setHideOnline(!hideOnline),
                         count: onlineCount,
@@ -406,7 +417,7 @@ export function LiveListView({
 
       {groups.length === 0 ? (
         <p className={cn("text-base text-white/50", "tablet:text-lg")}>
-          조건에 맞는 항목이 없습니다.
+          {text.list.noMatch}
         </p>
       ) : (
         // 그룹 사이는 카드 사이보다 훨씬 넓게 띄워, 연도가 바뀌는 지점이 바로 보이게 한다.
@@ -437,7 +448,7 @@ export function LiveListView({
                   {group.label}
                 </h2>
                 <span className="text-sm text-white/50 tabular-nums">
-                  {group.entries.length}개
+                  {text.list.count(group.entries.length)}
                 </span>
                 <span
                   aria-hidden
@@ -455,7 +466,10 @@ export function LiveListView({
                     >
                       <LiveRow
                         entry={entry}
-                        href={`/zutopia/${categorySlug}/${entry.slug}`}
+                        href={localizedHref(
+                          `/zutopia/${categorySlug}/${entry.slug}`,
+                          lang,
+                        )}
                         onClick={handleEntryClick}
                       />
                     </li>
@@ -476,7 +490,10 @@ export function LiveListView({
                     <li key={entry.slug}>
                       <LiveCard
                         entry={entry}
-                        href={`/zutopia/${categorySlug}/${entry.slug}`}
+                        href={localizedHref(
+                          `/zutopia/${categorySlug}/${entry.slug}`,
+                          lang,
+                        )}
                         onClick={handleEntryClick}
                       />
                     </li>
@@ -505,9 +522,10 @@ function EntryTypeTag({
   type: ZutopiaEntryType;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <span className={cn(LIVE_TAG_CLASS, ENTRY_TYPE_TAG[type], className)}>
-      {ENTRY_TYPE_LABEL[type]}
+      {t.zutopia.entryType[type]}
     </span>
   );
 }
@@ -517,20 +535,22 @@ function EntryTypeTag({
  * 않게 해(sun) 색 면. 온라인 공연은 종류 태그(콘서트·페스티벌) 대신 이것만 단다.
  */
 function OnlineTag({ className }: { className?: string }) {
+  const { t } = useI18n();
   return (
     <span
       className={cn(LIVE_TAG_CLASS, "bg-ztmy-sun text-black/85", className)}
     >
-      온라인
+      {t.lives.list.onlineTag}
     </span>
   );
 }
 
 /** 공연 취소 태그 — 취소선과 같은 빨강(화면 읽기는 취소선을 못 읽어 글자로도 알린다). */
 function CanceledTag({ className }: { className?: string }) {
+  const { t } = useI18n();
   return (
     <span className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.canceled, className)}>
-      공연 취소
+      {t.lives.canceled}
     </span>
   );
 }
@@ -557,8 +577,21 @@ function ItemShell({
 }
 
 /** 카드 보기 한 장 — 포스터가 주인공, 글자는 그 아래 세 줄. */
+/**
+ * 카드·행 제목 두 줄 — ko 한국어 제목 / 원제, ja 원제 하나, en 영어 제목 / 원제(다를 때만).
+ */
+function useEntryTitles(entry: ZutopiaEntry): {
+  primary: string;
+  secondary: string | null;
+} {
+  const { lang } = useI18n();
+  const primary = liveEntryTitle(entry, lang);
+  return { primary, secondary: primary !== entry.name ? entry.name : null };
+}
+
 function LiveCard({ entry, href, onClick }: LiveItemProps) {
   const canceled = !!entry.canceled;
+  const { primary, secondary } = useEntryTitles(entry);
   return (
     <ItemShell
       entry={entry}
@@ -648,9 +681,9 @@ function LiveCard({ entry, href, onClick }: LiveItemProps) {
               : "group-hover:text-ztmy-pink text-white",
           )}
         >
-          {entry.label}
+          {primary}
         </span>
-        {entry.label !== entry.name && (
+        {secondary && (
           <span
             className={cn(
               "truncate text-xs",
@@ -658,7 +691,7 @@ function LiveCard({ entry, href, onClick }: LiveItemProps) {
               canceled ? CANCELED_TEXT_CLASS : "text-white/55",
             )}
           >
-            {entry.name}
+            {secondary}
           </span>
         )}
         {/* 날짜는 숫자 폭을 맞춰 또렷하게, 도시는 자리가 모자라면
@@ -677,6 +710,7 @@ function EntryDateLine({
   entry: ZutopiaEntry;
   className: string;
 }) {
+  const { lang } = useI18n();
   const canceled = !!entry.canceled;
   return (
     <span
@@ -697,7 +731,7 @@ function EntryDateLine({
         <>
           <span className="text-white/30">·</span>
           <span className={cn("truncate", canceled && CANCELED_TEXT_CLASS)}>
-            {entry.city}
+            {displayCity(entry.city, entry.cityOriginal, lang)}
           </span>
         </>
       )}
@@ -712,6 +746,7 @@ function EntryDateLine({
  */
 function LiveRow({ entry, href, onClick }: LiveItemProps) {
   const canceled = !!entry.canceled;
+  const { primary, secondary } = useEntryTitles(entry);
   return (
     <ItemShell
       entry={entry}
@@ -755,9 +790,9 @@ function LiveRow({ entry, href, onClick }: LiveItemProps) {
               : "group-hover:text-ztmy-pink text-white",
           )}
         >
-          {entry.label}
+          {primary}
         </span>
-        {entry.label !== entry.name && (
+        {secondary && (
           <span
             className={cn(
               "truncate text-xs",
@@ -765,7 +800,7 @@ function LiveRow({ entry, href, onClick }: LiveItemProps) {
               canceled ? CANCELED_TEXT_CLASS : "text-white/55",
             )}
           >
-            {entry.name}
+            {secondary}
           </span>
         )}
         <EntryDateLine entry={entry} className="text-xs" />

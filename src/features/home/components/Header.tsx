@@ -1,9 +1,12 @@
-import Image from "next/image";
-import { artist } from "@/data/artist";
-import { cn } from "@/lib/utils";
-import { LOGO, SITE_TAGLINE } from "@/lib/seo";
+"use client";
 
-export function Header({ artist }: { artist: artist }) {
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+import { LOGO } from "@/lib/seo";
+import { useI18n } from "@/i18n/I18nProvider";
+
+export function Header() {
+  const { t } = useI18n();
   return (
     // 모바일에선 로고를 MobileHeader가 보여주므로 헤더 전체(로고·소개 문구)를
     // 화면에서만 감추고 h1은 남긴다 — hidden(display: none)이면 접근성
@@ -38,9 +41,7 @@ export function Header({ artist }: { artist: artist }) {
             )}
           />
           {/* 로고에 없는 아티스트명을 h1 텍스트에 포함시켜 검색 키워드로 잡히게 한다. */}
-          <span className="sr-only">
-            {` — ${artist.name.jp}(${artist.name.kr}) 비공식 팬페이지`}
-          </span>
+          <span className="sr-only">{t.home.heading}</span>
         </h1>
 
         {/* 처음 온 사람에게 사이트가 뭘 하는 곳인지 알려주는 한 줄 — 로고의
@@ -55,7 +56,7 @@ export function Header({ artist }: { artist: artist }) {
             "[text-shadow:0_0_2px_#1d1a55,0_2px_8px_rgba(0,0,0,0.8)]",
           )}
         >
-          {SITE_TAGLINE}
+          {t.home.tagline}
         </p>
       </div>
     </header>

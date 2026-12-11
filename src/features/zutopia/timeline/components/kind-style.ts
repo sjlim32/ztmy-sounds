@@ -3,14 +3,12 @@ import type {
   TimelineKind,
 } from "@/features/zutopia/timeline/events";
 import { formatDotDate } from "@/lib/ymd";
+import {
+  timelineKo,
+  type TimelineDictionary,
+} from "@/i18n/dictionaries/timeline/ko";
 
 export const KIND_ORDER: readonly TimelineKind[] = ["song", "album", "live"];
-
-export const KIND_LABEL: Record<TimelineKind, string> = {
-  song: "곡 발매",
-  album: "앨범 발매",
-  live: "공연",
-};
 
 /**
  * 축 위 표시 점 — 곡 하늘 동그라미, 앨범 해 네모, 공연 보라 네모. 모양도 달리 해
@@ -45,22 +43,28 @@ export function eventDateText(event: TimelineEvent): string {
 }
 
 /** 카드에 덧붙이는 정보 — 예정, 앨범 신곡 수, 여러 날 공연의 공연 횟수. */
-export function eventExtras(event: TimelineEvent): string[] {
+export function eventExtras(
+  event: TimelineEvent,
+  t: TimelineDictionary = timelineKo,
+): string[] {
   const extras: string[] = [];
-  if (event.upcoming) extras.push("예정");
-  if (event.newSongCount > 0) extras.push(`신곡 ${event.newSongCount}곡`);
+  if (event.upcoming) extras.push(t.upcoming);
+  if (event.newSongCount > 0) extras.push(t.newSongs(event.newSongCount));
   if (event.kind === "live" && event.unitIds.length > 1)
-    extras.push(`${event.unitIds.length}회`);
+    extras.push(t.showCount(event.unitIds.length));
   return extras;
 }
 
-export function eventTitle(event: TimelineEvent) {
+export function eventTitle(
+  event: TimelineEvent,
+  t: TimelineDictionary = timelineKo,
+) {
   return [
     event.tag,
     event.label,
     event.subLabel,
     eventDateText(event),
-    ...eventExtras(event),
+    ...eventExtras(event, t),
   ]
     .filter(Boolean)
     .join(" · ");

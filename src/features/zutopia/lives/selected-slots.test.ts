@@ -87,3 +87,33 @@ describe("빈 번호보다 선택곡이 많은 날", () => {
     ]);
   });
 });
+
+describe("선택곡 자리 언어별", () => {
+  test("selected-slots-by-lang", () => {
+    const common = [1, 3].map((n) => entry(`c${n}`, n, null));
+    const date = {
+      id: "D",
+      city: "오사카",
+      cityOriginal: "大阪",
+      setlist: [
+        { ...entry("c1", 1, null) },
+        {
+          ...entry("x", 2, null),
+          title: "秒針を噛む",
+          titleKo: "초침을 깨물다",
+          titleEn: "Byoushin wo Kamu",
+          isSelected: true,
+        },
+        { ...entry("c3", 3, null) },
+      ],
+    } as unknown as TourDateEntry;
+    const [ja] = collectSelectedSlots(common, [date], "ja");
+    expect(ja.songs.map((s) => [s.title, s.places])).toEqual([
+      ["秒針を噛む", ["大阪"]],
+    ]);
+    const [ko] = collectSelectedSlots(common, [date]);
+    expect(ko.songs.map((s) => [s.title, s.places])).toEqual([
+      ["초침을 깨물다", ["오사카"]],
+    ]);
+  });
+});

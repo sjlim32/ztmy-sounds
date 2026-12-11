@@ -33,7 +33,7 @@ export function MobileHeader() {
   const pathname = usePathname();
   // 이름·뒤로가기는 언어 접두어(/ja 등)를 뗀 경로로 고른다.
   const sitePath = stripLangPrefix(pathname);
-  const isHome = pathname === "/";
+  const isHome = sitePath === "/";
   const isSongDetail = /^\/(guide|slam)\/[^/]+/.test(sitePath);
   const sitePage = isHome ? undefined : findSitePage(sitePath);
   const pageLabel = sitePage ? sitePageLabel(sitePage, t.common) : null;

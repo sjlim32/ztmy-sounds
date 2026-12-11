@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { searchZutopia } from "@/features/zutopia/search/search";
+import {
+  searchLiveTitle,
+  searchZutopia,
+} from "@/features/zutopia/search/search";
 import type {
   SearchAlbum,
   SearchLive,
@@ -70,5 +73,20 @@ describe("별명 검색", () => {
 
   test("별명과 제목을 섞어 쳐도", () => {
     expect(searchZutopia(index, "니와 秒針").songs).toHaveLength(1);
+  });
+});
+
+describe("searchLiveTitle", () => {
+  test("search-live-title-by-lang", () => {
+    const item: SearchLive = {
+      ...live("l1"),
+      label: "좀크라",
+      name: "ZOMCRA",
+      titleEn: "Zombie Craft",
+    };
+    expect(searchLiveTitle(item, "ko")).toBe("좀크라");
+    expect(searchLiveTitle(item, "ja")).toBe("ZOMCRA");
+    expect(searchLiveTitle(item, "en")).toBe("Zombie Craft");
+    expect(searchLiveTitle({ ...item, titleEn: null }, "en")).toBe("ZOMCRA");
   });
 });

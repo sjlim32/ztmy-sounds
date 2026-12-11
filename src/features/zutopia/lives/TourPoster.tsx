@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { ViewTransition } from "react";
 import { ThumbImage } from "@/components/ThumbImage";
 import { ZoomableImageGroup } from "@/components/ZoomableImageGroup";
@@ -24,6 +25,7 @@ export function TourPoster({
   slug: string;
   size?: "md" | "lg";
 }) {
+  const { t } = useI18n();
   return (
     <ZoomableImageGroup
       images={[{ src, alt }]}
@@ -32,7 +34,7 @@ export function TourPoster({
         <button
           type="button"
           onClick={() => open(0)}
-          aria-label={`${alt} 포스터 크게 보기`}
+          aria-label={t.lives.detail.posterZoom(alt)}
           className={cn(
             "rounded-card relative block aspect-[3/4] shrink-0 cursor-zoom-in overflow-hidden bg-white/5",
             size === "lg" ? "pc:w-32 w-28" : "pc:w-24 w-21",

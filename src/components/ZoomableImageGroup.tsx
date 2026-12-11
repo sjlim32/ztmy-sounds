@@ -7,6 +7,7 @@ import { CloseIcon } from "@/components/icons/CloseIcon";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { SiteLink } from "@/components/SiteLink";
 import { ThumbImage } from "@/components/ThumbImage";
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   THUMBNAIL_CROP_CLASS,
   DEFAULT_THUMBNAIL_SIZE,
@@ -58,6 +59,8 @@ export function ZoomableImageGroup({
   hideThumbnails = false,
   renderTrigger,
 }: ZoomableImageGroupProps) {
+  const { t } = useI18n();
+  const image = t.common.image;
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [isZoomedIn, setZoomedIn] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -210,7 +213,7 @@ export function ZoomableImageGroup({
               triggerRef.current = event.currentTarget;
               setOpenIndex(index);
             }}
-            className="inline-block cursor-zoom-in rounded-card"
+            className="rounded-card inline-block cursor-zoom-in"
           >
             {/* 원본(포스터·지도 수백 KB) 대신 줄인 이미지 — 크롭(object-cover)하면
                 가로로 긴 그림은 칸보다 넓게 그려지므로 긴 변의 4배 폭으로 받는다(위 thumbnailRequestWidth). */}
@@ -241,7 +244,7 @@ export function ZoomableImageGroup({
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={current.alt || "이미지 확대 보기"}
+            aria-label={current.alt || image.zoom}
             tabIndex={-1}
             onClick={closeModal}
             className="fixed inset-0 z-50 flex flex-col overflow-auto bg-black/80 p-6 focus:outline-none"
@@ -251,7 +254,7 @@ export function ZoomableImageGroup({
             <button
               type="button"
               onClick={closeModal}
-              aria-label="닫기"
+              aria-label={t.common.close}
               className="fixed top-4 right-4 text-white/60 hover:text-white"
             >
               <CloseIcon className="h-6 w-6" />
@@ -266,7 +269,7 @@ export function ZoomableImageGroup({
                     event.stopPropagation();
                     goPrev();
                   }}
-                  aria-label="이전 이미지"
+                  aria-label={image.prev}
                   className="tablet:flex fixed top-1/2 left-4 hidden -translate-y-1/2 p-2 text-white/60 hover:text-white"
                 >
                   <ChevronLeftIcon className="h-8 w-8" />
@@ -277,7 +280,7 @@ export function ZoomableImageGroup({
                     event.stopPropagation();
                     goNext();
                   }}
-                  aria-label="다음 이미지"
+                  aria-label={image.next}
                   className="tablet:flex fixed top-1/2 right-4 hidden -translate-y-1/2 p-2 text-white/60 hover:text-white"
                 >
                   <ChevronLeftIcon className="h-8 w-8 rotate-180" />
@@ -295,7 +298,7 @@ export function ZoomableImageGroup({
                   <button
                     type="button"
                     onClick={goPrev}
-                    aria-label="이전 이미지"
+                    aria-label={image.prev}
                     className="p-2 text-white/60 hover:text-white"
                   >
                     <ChevronLeftIcon className="h-6 w-6" />
@@ -306,7 +309,7 @@ export function ZoomableImageGroup({
                   <button
                     type="button"
                     onClick={goNext}
-                    aria-label="다음 이미지"
+                    aria-label={image.next}
                     className="p-2 text-white/60 hover:text-white"
                   >
                     <ChevronLeftIcon className="h-6 w-6 rotate-180" />
@@ -341,7 +344,7 @@ export function ZoomableImageGroup({
                   }
                   setZoomedIn((prev) => !prev);
                 }}
-                aria-label={`${current.alt} — ${isZoomedIn ? "축소" : "확대"}`}
+                aria-label={`${current.alt} — ${isZoomedIn ? image.zoomOut : image.zoomIn}`}
                 // 평소엔 스와이프 넘기기(JS)가 제스처를 온전히 받아야 해서
                 // 브라우저 네이티브 처리를 끈다. 확대 중엔 반대로 — 넘기기
                 // 로직은 이미 꺼져 있고(handleImagePointerDown 참고), 오히려
@@ -349,7 +352,7 @@ export function ZoomableImageGroup({
                 // 부모(다이얼로그)의 overflow-auto가 실제로 스크롤하도록
                 // 네이티브 터치/휠 처리를 그대로 둔다.
                 style={{ touchAction: isZoomedIn ? "auto" : "none" }}
-                className="block rounded-card border-0 bg-transparent p-0"
+                className="rounded-card block border-0 bg-transparent p-0"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- width/height가 없으면 이미지 자체의 크기를 그대로 써야 해서 next/image의 필수 width/height 제약을 피함 (어차피 output:export라 next/image 최적화는 꺼져있음) */}
                 <img
@@ -401,8 +404,8 @@ export function ZoomableImageGroup({
                           setZoomedIn(false);
                           setOpenIndex(previewIndex);
                         }}
-                        aria-label={`다음 이미지로 이동: ${previewImage.alt}`}
-                        className="overflow-hidden rounded-card opacity-60 ring-1 ring-white/20 transition-opacity hover:opacity-100"
+                        aria-label={image.goTo(previewImage.alt)}
+                        className="rounded-card overflow-hidden opacity-60 ring-1 ring-white/20 transition-opacity hover:opacity-100"
                       >
                         <ThumbImage
                           src={previewImage.src}

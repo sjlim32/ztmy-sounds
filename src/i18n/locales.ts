@@ -1,7 +1,8 @@
 /**
  * 사이트 언어와 주소 규칙. 한국어는 접두어 없는 지금 주소, 일본어·영어는 `/ja`·`/en`
- * 접두어(app/[lang]). 번역된 페이지는 LOCALIZED_PATHS에만 — 나머지 페이지는 어느 언어에서
- * 눌러도 한국어 페이지로 간다(다국어 1단계, docs/CONVENTIONS.md "다국어").
+ * 접두어(app/[lang]). 번역된 페이지는 LOCALIZED_PATHS(정확한 경로)와 LOCALIZED_PREFIXES(그
+ * 경로와 그 아래 전부)로만 — 나머지 페이지는 어느 언어에서 눌러도 한국어 페이지로 간다
+ * (docs/CONVENTIONS.md "다국어").
  */
 export type Lang = "ko" | "ja" | "en";
 export type PrefixedLang = Exclude<Lang, "ko">;
@@ -12,8 +13,10 @@ export const PREFIXED_LANGS: readonly PrefixedLang[] = ["ja", "en"];
 /** 언어 고르기로 고른 값(ko·ja·en) — 한국어 페이지의 자동 이동이 읽는다. */
 export const LANG_STORAGE_KEY = "ztmy-sounds:lang";
 
-/** 일본어·영어판이 있는 페이지(접두어 없는 경로). */
-export const LOCALIZED_PATHS: readonly string[] = ["/zutopia/attendance"];
+/** 일본어·영어판이 있는 페이지(접두어 없는 경로) — 이 경로 정확히. */
+export const LOCALIZED_PATHS: readonly string[] = ["/"];
+/** 일본어·영어판이 있는 구역 — 이 경로와 그 아래 경로 전부. */
+export const LOCALIZED_PREFIXES: readonly string[] = ["/zutopia"];
 
 /** 언어 고르기에 보이는 이름 — 각 언어로 쓴다. */
 export const LANG_LABEL: Readonly<Record<Lang, string>> = {
@@ -43,8 +46,21 @@ function trimTrailingSlash(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }
 
+/** "/a/b?x=1#h" → ["/a/b", "?x=1#h"] — 경로와 그 뒤(쿼리·해시)를 나눈다. */
+function splitPathSuffix(href: string): [string, string] {
+  const index = href.search(/[?#]/);
+  return index < 0 ? [href, ""] : [href.slice(0, index), href.slice(index)];
+}
+
+/** 접두어 없는 경로(쿼리·해시·끝 "/"는 무시)에 일본어·영어판이 있는지. */
 export function hasLocalizedPage(path: string): boolean {
-  return LOCALIZED_PATHS.includes(trimTrailingSlash(path));
+  const bare = trimTrailingSlash(splitPathSuffix(path)[0]);
+  return (
+    LOCALIZED_PATHS.includes(bare) ||
+    LOCALIZED_PREFIXES.some(
+      (prefix) => bare === prefix || bare.startsWith(`${prefix}/`),
+    )
+  );
 }
 
 /** 언어 고르기용 — 접두어 없는 경로에 그 언어 접두어(ko면 그대로). */
@@ -55,7 +71,9 @@ export function langSwitchHref(path: string, lang: Lang): string {
 
 /** 메뉴 링크용 — 그 언어판이 있는 페이지만 그 언어로, 나머지는 한국어 페이지. */
 export function localizedHref(href: string, lang: Lang): string {
-  return hasLocalizedPage(href) ? langSwitchHref(href, lang) : href;
+  if (!hasLocalizedPage(href)) return href;
+  const [path, suffix] = splitPathSuffix(href);
+  return `${langSwitchHref(path, lang)}${suffix}`;
 }
 
 /**

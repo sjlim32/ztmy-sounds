@@ -1,9 +1,28 @@
 import { ARTIST } from "@/data/artist";
+import { pagesJa } from "./pages/ja";
+import { zutopiaJa } from "./zutopia/ja";
+import { songDbJa } from "./song-db/ja";
+import { livesJa } from "./lives/ja";
+import { statsJa } from "./stats/ja";
+import { timelineJa } from "./timeline/ja";
+import { quizJa } from "./quiz/ja";
+import { homeJa } from "./home/ja";
 import type { Dictionary } from "./index";
 
 /** 日本語 사전 — 키는 ko.ts와 같다. */
 export const ja: Dictionary = {
   common: {
+    /** 요일 짧은 이름(일요일부터) */
+    weekdays: ["日", "月", "火", "水", "木", "金", "土"],
+    longDate: (y: number, m: number, d: number) => `${y}年${m}月${d}日`,
+    dateRange: (from: string, to: string) => `${from}〜${to}`,
+    monthDayWeekday: (m: number, d: number, weekday: string) =>
+      `${m}/${d}(${weekday})`,
+    monthDay: (m: number, d: number) => `${m}月${d}日`,
+    withYear: (y: number, monthDay: string) => `${y}年${monthDay}`,
+    withWeekday: (text: string, weekday: string) => `${text} (${weekday})`,
+    periodSameYear: (y: number, from: string, to: string) =>
+      `${y}年${from}〜${to}`,
     siteName: `${ARTIST.name.jp} FAN PAGE`,
     siteDescription: `${ARTIST.name.jp}（${ARTIST.name.en}）の非公式ファンページです。ライブ参戦記録、楽曲DB、ライブアーカイブなどをまとめています。`,
     zutopiaTitle: "ZUTOPIA",
@@ -45,7 +64,35 @@ export const ja: Dictionary = {
       add: "追加",
     },
     lang: { label: "言語" },
+    footer: {
+      unofficial: "非公式ファンページ",
+      credits: "出典",
+      feedback: "ご意見",
+      copyright: `当サイトは非公式ファンページです。特記のない映像・画像の著作権はアーティストに帰属します。© 2026 ${ARTIST.name.jp}`,
+      officialLinks: "アーティスト公式リンク",
+      /** 공식 계정 구분(OfficialLinks) */
+      accounts: { main: "メイン", staff: "スタッフ", mart: "mart" },
+    },
+    installApp: "アプリをインストール",
+    share: { button: "共有", copied: "リンクをコピーしました" },
+    image: {
+      zoom: "画像を拡大表示",
+      prev: "前の画像",
+      next: "次の画像",
+      zoomIn: "拡大",
+      zoomOut: "縮小",
+      goTo: (alt: string) => `次の画像へ: ${alt}`,
+    },
+    backShort: "戻る",
   },
+  pages: pagesJa,
+  zutopia: zutopiaJa,
+  songDb: songDbJa,
+  lives: livesJa,
+  stats: statsJa,
+  timeline: timelineJa,
+  quiz: quizJa,
+  home: homeJa,
   attendance: {
     meta: {
       title: "ライブ参戦記録",
@@ -193,6 +240,5 @@ export const ja: Dictionary = {
     /** 회차 이름이 없는 공연의 회차(데이터의 "N회차") */
     showNumber: (show: number) => `${show}回目`,
     /** 일요일부터 */
-    weekdays: ["日", "月", "火", "水", "木", "金", "土"],
   },
 };

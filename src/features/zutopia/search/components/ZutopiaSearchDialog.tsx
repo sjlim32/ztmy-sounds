@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   useCallback,
   useDeferredValue,
@@ -61,6 +62,7 @@ export function ZutopiaSearchDialog() {
 }
 
 function DialogPanel({ open }: { open: boolean }) {
+  const { common, zutopia: t } = useI18n().t;
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<ZutopiaSearchIndex | null>(null);
   const [failed, setFailed] = useState(false);
@@ -116,7 +118,7 @@ function DialogPanel({ open }: { open: boolean }) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="통합 검색"
+        aria-label={common.search.label}
         // 창 안의 글자·여백을 눌러도 포커스가 창에 남게(body로 빠지면 창이 둘 열렸을 때
         // 키가 엉뚱한 창으로 간다 — use-dialog-focus).
         tabIndex={-1}
@@ -143,7 +145,7 @@ function DialogPanel({ open }: { open: boolean }) {
             onClick={closeSearchDialog}
             className={cn(GHOST_BUTTON_CLASS, "h-14 shrink-0")}
           >
-            닫기
+            {common.close}
           </button>
         </div>
         {/* 아이폰 홈 표시줄에 겹치지 않게 아래 여백을 넉넉히(RULES.md). */}
@@ -153,7 +155,7 @@ function DialogPanel({ open }: { open: boolean }) {
               role="status"
               className="py-10 text-center text-sm text-white/60"
             >
-              검색 데이터를 불러오지 못했어요.{" "}
+              {t.search.loadError}{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -165,19 +167,19 @@ function DialogPanel({ open }: { open: boolean }) {
                   FOCUS_RING,
                 )}
               >
-                다시 시도
+                {t.search.retry}
               </button>
             </p>
           ) : !isSearching ? (
             <p className="py-10 text-center text-sm text-white/55">
-              곡을 찾으면 그 곡이 실린 앨범과 부른 공연도 함께 나와요.
+              {t.search.hint}
             </p>
           ) : !result ? (
             <p
               role="status"
               className="py-10 text-center text-sm text-white/55"
             >
-              불러오는 중…
+              {t.search.loading}
             </p>
           ) : (
             <SearchResults

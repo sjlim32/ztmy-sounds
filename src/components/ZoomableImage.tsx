@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { CloseIcon } from "@/components/icons/CloseIcon";
 import { SiteLink } from "@/components/SiteLink";
 import { ThumbImage } from "@/components/ThumbImage";
+import { useI18n } from "@/i18n/I18nProvider";
 
 export type ThumbnailCrop = "center" | "top" | "bottom";
 
@@ -80,6 +81,7 @@ export function ZoomableImage({
   loading = "lazy",
   resized = false,
 }: ZoomableImageProps) {
+  const { t } = useI18n();
   const [isOpen, setOpen] = useState(false);
   const [isZoomedIn, setZoomedIn] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -187,7 +189,7 @@ export function ZoomableImage({
             <button
               type="button"
               onClick={closeModal}
-              aria-label="닫기"
+              aria-label={t.common.close}
               className="fixed top-4 right-4 text-white/60 hover:text-white"
             >
               <CloseIcon className="h-6 w-6" />

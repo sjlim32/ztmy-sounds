@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { ExternalLinkIcon } from "@/components/icons/ExternalLinkIcon";
 import type { LiveRef } from "@/features/zutopia/live-history/summary";
@@ -18,6 +19,7 @@ export function LiveLink({
   wrap?: boolean;
   className?: string;
 }) {
+  const { t } = useI18n();
   if (!live.href) {
     return (
       <span
@@ -55,7 +57,7 @@ export function LiveLink({
     >
       {wrap ? live.title : <span className="truncate">{live.title}</span>}
       {icon}
-      <span className="sr-only">(새 창)</span>
+      <span className="sr-only">{t.songDb.newWindow}</span>
     </a>
   );
 }

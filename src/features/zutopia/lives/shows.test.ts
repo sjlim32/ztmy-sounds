@@ -1,5 +1,6 @@
+import { getDictionary } from "@/i18n/dictionaries";
 import { describe, expect, test } from "vitest";
-import { formatDayShow, showsForDay } from "./shows";
+import { formatDayShow, localizeShowLabel, showsForDay } from "./shows";
 
 describe("showsForDay", () => {
   test("metadata가 없어도 세트리스트의 show_number로 나눈다(이름은 N회차)", () => {
@@ -71,5 +72,15 @@ describe("formatDayShow", () => {
     expect(formatDayShow(1, "昼の部")).toBe("DAY 1 昼の部");
     expect(formatDayShow(null, "夜の部")).toBe("夜の部");
     expect(formatDayShow(null, null)).toBeNull();
+  });
+});
+
+describe("localizeShowLabel", () => {
+  test("localize-show-label", () => {
+    expect(localizeShowLabel("2회차", "ja")).toBe(
+      getDictionary("ja").attendance.showNumber(2),
+    );
+    expect(localizeShowLabel("昼の部", "en")).toBe("昼の部");
+    expect(localizeShowLabel("2회차", "ko")).toBe("2회차");
   });
 });

@@ -7,7 +7,16 @@ import { ZoomableImageGroup } from "@/components/ZoomableImageGroup";
 import { Setlist, type SetlistSlot } from "@/features/zutopia/lives/Setlist";
 import { SectionHeader } from "@/components/SectionHeader";
 import { TourSpanTicket } from "@/features/zutopia/lives/TourDateTicket";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
+import {
+  formatDayShow,
+  localizeShowLabel,
+} from "@/features/zutopia/lives/shows";
+import { displayCity } from "@/features/zutopia/lives/region";
+import { setlistTitles } from "@/features/zutopia/song-db/song-title";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatLongDate } from "@/i18n/format";
+import type { Lang } from "@/i18n/locales";
+import { venueText } from "@/features/zutopia/place-names";
 import { setlistSongCount } from "@/features/zutopia/lives/medley";
 import {
   diffSetlistVersions,
@@ -31,7 +40,7 @@ import type {
 export function TourCommonSetlist({
   entries,
   dates,
-  title = "투어 세트리스트",
+  title: titleProp,
   toolbar = null,
   ticket = null,
   changes,
@@ -45,13 +54,17 @@ export function TourCommonSetlist({
   ticket?: ReactNode;
   changes?: SetlistChangeNote[];
 }) {
+  const { lang, t } = useI18n();
   if (entries.length === 0) return null;
-  const slots = collectSelectedSlots(entries, dates);
+  const title = titleProp ?? t.lives.setlist.tour;
+  const slots = collectSelectedSlots(entries, dates, lang);
   return (
     <section className="flex w-full flex-col gap-3">
       <SectionHeader
         title={title}
-        meta={`${setlistSongCount(entries) + slots.length}곡`}
+        meta={t.lives.setlist.songCount(
+          setlistSongCount(entries) + slots.length,
+        )}
       />
       {toolbar}
       <Setlist
@@ -90,6 +103,7 @@ export function TourSetlistVersions({
   /** 제목 줄 문구(기본 "투어 세트리스트") */
   title?: string;
 }) {
+  const { lang, t } = useI18n();
   const [ownSelectedId, setOwnSelectedId] = useState(versions[0]?.id ?? null);
   const selectedId =
     selectedVersionId !== undefined ? selectedVersionId : ownSelectedId;
@@ -112,23 +126,26 @@ export function TourSetlistVersions({
   const previous = versions[selectedIndex - 1];
   const next = versions[selectedIndex + 1];
   const nameOf = (version: TourSetlistVersion) =>
-    version.label ?? versionName(versions.indexOf(version), versions.length);
+    version.label ??
+    t.lives.setlist.periodName(versions.indexOf(version), versions.length);
   const changes = previous
     ? diffSetlistVersions(selected.entries, previous.entries, {
         earlierName: nameOf(previous),
         laterName: nameOf(selected),
+        lang,
       })
     : diffSetlistVersions(selected.entries, next.entries, {
         earlierName: nameOf(selected),
         laterName: nameOf(next),
         compareWithNext: true,
+        lang,
       });
 
   const versionDates = dates.filter((date) => date.versionId === selected.id);
   const tabs = (
     <div
       role="group"
-      aria-label="세트리스트 시기 고르기"
+      aria-label={t.lives.setlist.periodPicker}
       className="flex flex-wrap gap-x-5 border-b border-white/10"
     >
       {versions.map((version) => {
@@ -167,13 +184,6 @@ export function TourSetlistVersions({
   );
 }
 
-/** 판의 기본 이름 — 둘이면 전반기·후반기, 셋이면 전반기·중반기·후반기, 그 이상은 "1기"부터. */
-function versionName(index: number, count: number) {
-  if (count === 2) return ["전반기", "후반기"][index];
-  if (count === 3) return ["전반기", "중반기", "후반기"][index];
-  return `${index + 1}기`;
-}
-
 // 공연일들의 선택곡을 투어 공통 세트리스트의 "선택곡 자리"별로 모은다. 곡마다
 // 불린 곳(도시 + 일차)을 함께 모으고, 같은 곡·같은 곳은 한 번만, 처음 나온
 // 순서대로.
@@ -187,6 +197,7 @@ function versionName(index: number, count: number) {
 export function collectSelectedSlots(
   common: LiveSetlistEntry[],
   dates: TourDateEntry[],
+  lang: Lang = "ko",
 ): SetlistSlot[] {
   const commonNumberBySong = new Map(
     common.map((entry) => [entry.songId, entry.trackNumber]),
@@ -259,18 +270,25 @@ export function collectSelectedSlots(
           songs: [],
         };
         slots.set(label, slot);
-        let song = slot.songs.find((item) => item.title === entry.titleKo);
+        // 곡 이름 — ko 한국어 제목, ja·en은 세트리스트 첫 줄(원제·영어)
+        const songTitle =
+          lang === "ko" ? entry.titleKo : setlistTitles(entry, lang).primary;
+        let song = slot.songs.find((item) => item.title === songTitle);
         if (!song) {
           song = {
-            title: entry.titleKo,
+            title: songTitle,
             places: [],
             unreleased: entry.unreleased,
             cover: entry.cover,
           };
           slot.songs.push(song);
         }
-        const dayShow = formatDayShow(entry.dayNumber, entry.showLabel);
-        const place = dayShow ? `${date.city} ${dayShow}` : date.city;
+        const dayShow = formatDayShow(
+          entry.dayNumber,
+          localizeShowLabel(entry.showLabel, lang),
+        );
+        const city = displayCity(date.city, date.cityOriginal, lang);
+        const place = dayShow ? `${city} ${dayShow}` : city;
         if (!song.places.includes(place)) song.places.push(place);
       }
     }
@@ -297,25 +315,32 @@ export function TourDatePanelBody({
   /** 촘촘한 세트리스트(커버 없이 — 투어 상세) */
   dense?: boolean;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.lives.detail;
+  // 그림 설명 — "2023년 4월 20일 일본무도관 (…)", ja·en은 그 언어 날짜 + 원어 공연장
+  const name =
+    lang === "ko"
+      ? `${date.date} ${date.venue}`
+      : `${formatLongDate(date.startDate, lang)} ${venueText(date.venue, lang)}`;
   const showIcon =
     !!date.iconImageUrl &&
     date.iconImageUrl !== date.posterImageUrl &&
     !date.additionalImageUrls.includes(date.iconImageUrl);
   const images = [
     ...(thumbnails && date.posterImageUrl
-      ? [{ src: date.posterImageUrl, alt: `${date.date} ${date.venue} 포스터` }]
+      ? [{ src: date.posterImageUrl, alt: text.posterAlt(name) }]
       : []),
     ...(showIcon && date.iconImageUrl
       ? [
           {
             src: date.iconImageUrl,
-            alt: `${date.date} ${date.venue} 아이콘 이미지`,
+            alt: text.iconAlt(name),
           },
         ]
       : []),
     ...date.additionalImageUrls.map((url, i) => ({
       src: url,
-      alt: `${date.date} ${date.venue} 추가 이미지 ${i + 1}`,
+      alt: text.extraAlt(name, i + 1),
     })),
   ];
 
@@ -327,7 +352,7 @@ export function TourDatePanelBody({
           src={date.posterImageUrl}
           displayWidth={800}
           sizes={"(max-width: 49.99rem) 100vw, 800px"}
-          alt={`${date.date} ${date.venue} 포스터`}
+          alt={text.posterAlt(name)}
           loading="lazy"
           className="rounded-card max-h-[50vh] max-w-full self-center object-contain"
         />
@@ -364,7 +389,7 @@ export function TourDatePanelBody({
             thumbnails && "tablet:px-4 px-3 py-3",
           )}
         >
-          세트리스트가 곧 업데이트됩니다.
+          {t.lives.setlist.comingSoon}
         </p>
       )}
     </>

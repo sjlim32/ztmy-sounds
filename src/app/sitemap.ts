@@ -4,6 +4,7 @@ import { getSongsWithTag } from "@/features/guide/lib/song-call-tags";
 import { getSongGitDates } from "@/features/guide/lib/song-history-git";
 import { ZUTOPIA_CATEGORIES } from "@/features/zutopia/registry";
 import { SITE_URL } from "@/lib/seo";
+import { withLanguageAlternates } from "./sitemap-entries";
 
 export const dynamic = "force-static";
 
@@ -73,12 +74,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /zutopia/attendance는 넣지 않는다 — 기록이 브라우저(localStorage)에만 있어 정적
     // HTML이 거의 비어 있다(개인용 도구, 링크로만 찾게 둔다).
     "/credits",
-  ].map((path) => ({
-    url: `${SITE_URL}${path}`,
-    lastModified: listModified[path],
-    changeFrequency: "weekly" as const,
-    priority: PRIORITY[path],
-  }));
+  ].flatMap((path) =>
+    // 일본어·영어판이 있는 주소(메인·즛토피아)는 /ja·/en 항목과 hreflang을 같이 싣는다.
+    withLanguageAlternates(
+      {
+        url: `${SITE_URL}${path}`,
+        lastModified: listModified[path],
+        changeFrequency: "weekly" as const,
+        priority: PRIORITY[path],
+      },
+      path,
+    ),
+  );
 
   const zutopiaRoutes = await Promise.all(
     ZUTOPIA_CATEGORIES.map(async (category) => {
@@ -89,20 +96,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const toDate = (iso: string | undefined) =>
         iso ? new Date(iso) : undefined;
       return {
-        categoryRoute: {
-          url: `${SITE_URL}/zutopia/${category.slug}`,
-          // 목록엔 취소된 공연도 보이므로(상세가 없어 entries엔 없음) 항목만이 아니라
-          // getLastModified가 준 값 전체의 최댓값.
-          lastModified: latest([...modified.values()].map(toDate)),
-          changeFrequency: "weekly" as const,
-          priority: 0.4,
-        },
-        entryRoutes: entries.map((entry) => ({
-          url: `${SITE_URL}/zutopia/${category.slug}/${entry.slug}`,
-          lastModified: toDate(modified.get(entry.slug)),
-          changeFrequency: "monthly" as const,
-          priority: 0.4,
-        })),
+        categoryRoutes: withLanguageAlternates(
+          {
+            url: `${SITE_URL}/zutopia/${category.slug}`,
+            // 목록엔 취소된 공연도 보이므로(상세가 없어 entries엔 없음) 항목만이 아니라
+            // getLastModified가 준 값 전체의 최댓값.
+            lastModified: latest([...modified.values()].map(toDate)),
+            changeFrequency: "weekly" as const,
+            priority: 0.4,
+          },
+          `/zutopia/${category.slug}`,
+        ),
+        entryRoutes: entries.flatMap((entry) =>
+          withLanguageAlternates(
+            {
+              url: `${SITE_URL}/zutopia/${category.slug}/${entry.slug}`,
+              lastModified: toDate(modified.get(entry.slug)),
+              changeFrequency: "monthly" as const,
+              priority: 0.4,
+            },
+            `/zutopia/${category.slug}/${entry.slug}`,
+          ),
+        ),
       };
     }),
   );
@@ -111,7 +126,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticRoutes,
     ...songRoutes,
     ...slamSongRoutes,
-    ...zutopiaRoutes.map((r) => r.categoryRoute),
+    ...zutopiaRoutes.flatMap((r) => r.categoryRoutes),
     ...zutopiaRoutes.flatMap((r) => r.entryRoutes),
   ];
 }

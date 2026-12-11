@@ -10,11 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { cn } from "@/lib/utils";
-import {
-  SCHEDULE_DAYS_LABEL,
-  SCHEDULE_NOTES,
-  SCHEDULE_SHOWS,
-} from "@/features/info/schedule";
+import { SCHEDULE_DAYS_LABEL, SCHEDULE_SHOWS } from "@/features/info/schedule";
 import {
   getVenueNow,
   type ScheduleStatus,
@@ -25,12 +21,19 @@ import { TicketRoundList } from "@/features/info/components/TicketRoundList";
 import { GoodsRoundList } from "@/features/info/components/GoodsRoundList";
 import { isGoodsScheduleOngoing } from "@/features/info/data/goods";
 import { ConcertLinks } from "@/features/info/components/ConcertLinks";
+import { TourShowList } from "@/features/home/components/TourShowList";
+import { eventText, originEvent } from "@/data/event";
+import { performancePlace } from "@/data/tour-performances";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatMonthDayWithWeekday } from "@/i18n/format";
 import {
   FOCUS_RING,
   GHOST_ICON_BUTTON_CLASS,
+  LINK_BUTTON_CLASS,
 } from "@/components/button-styles";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
 import { CloseIcon } from "@/components/icons/CloseIcon";
+import { ExternalLinkIcon } from "@/components/icons/ExternalLinkIcon";
 
 // 태블릿 이상 패널 — 버튼 아래끝에서 위로 자라므로, 화면 위쪽 가장자리에서
 // 이만큼(px)은 띄운다.
@@ -95,6 +98,8 @@ export function ConcertQuickPanelDialog({
   ticketOngoing: boolean;
   onClose: () => void;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.home.quickPanel;
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useFitAboveAnchor(panelRef);
@@ -114,7 +119,7 @@ export function ConcertQuickPanelDialog({
         ref={panelRef}
         id={panelId}
         role="dialog"
-        aria-label="공연 안내"
+        aria-label={text.title}
         className={cn(
           "bg-background/95 rounded-t-card fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col border-t border-white/15 pb-4 backdrop-blur-md",
           // 태블릿 이상: 왼쪽 열을 가리지 않게 버튼 오른쪽으로, 버튼 아래끝에 맞춰 위로 자란다.
@@ -123,15 +128,17 @@ export function ConcertQuickPanelDialog({
       >
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
           <h2 className="font-bold">
-            공연 안내
+            {text.title}
             <span className="ml-2 text-sm font-normal text-white/60">
-              {SCHEDULE_DAYS_LABEL}
+              {lang === "ko"
+                ? SCHEDULE_DAYS_LABEL
+                : eventText(originEvent, lang).dateDisplay}
             </span>
           </h2>
           <button
             ref={closeRef}
             type="button"
-            aria-label="닫기"
+            aria-label={t.common.close}
             onClick={onClose}
             className={cn(GHOST_ICON_BUTTON_CLASS, "h-8 w-8")}
           >
@@ -150,7 +157,20 @@ export function ConcertQuickPanelDialog({
             ticketOngoing={ticketOngoing}
           />
           <div className="border-t border-white/10 px-1 pt-3">
-            <ConcertLinks />
+            {/* 링크 모음은 /info(한국어 페이지) 안내라, 다른 언어는 공식 투어 페이지 하나만. */}
+            {lang === "ko" ? (
+              <ConcertLinks />
+            ) : (
+              <a
+                href={originEvent.tourUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(LINK_BUTTON_CLASS, "text-sm")}
+              >
+                {text.officialTour}
+                <ExternalLinkIcon className="h-3.5 w-3.5 opacity-60" />
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -176,6 +196,8 @@ function PanelBody({
   isTimetableSoon: boolean;
   ticketOngoing: boolean;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.home.quickPanel;
   const tableId = useId();
   const [isTableOpen, setTableOpen] = useState(false);
   const tableToggleRef = useRef<HTMLButtonElement>(null);
@@ -199,26 +221,33 @@ function PanelBody({
   }, [isTableOpen]);
   const nextShow = SCHEDULE_SHOWS[status.showIndex];
   const venueToday = getVenueNow(status.nowMs).date;
-  const table = (
-    <TourScheduleTable
-      today={venueToday}
-      nextDate={nextShow.date}
-      collapsePast
-    />
-  );
+  // 일정표: 한국어는 /info와 같은 표, 다른 언어는 원어 이름 목록(TourShowList).
+  const table =
+    lang === "ko" ? (
+      <TourScheduleTable
+        today={venueToday}
+        nextDate={nextShow.date}
+        collapsePast
+      />
+    ) : (
+      <TourShowList today={venueToday} nextDate={nextShow.date} />
+    );
 
   return (
     <>
       {isTimetableSoon && (
         <PanelSection
           title={
-            status.phase === "today" ? "오늘 공연 시간표" : "다음 공연 시간표"
+            status.phase === "today" ? text.timetableToday : text.timetableNext
           }
-          meta={`${status.phase === "today" ? "D-DAY" : `D-${status.daysUntil}`} · ${nextShow.datesLabel ?? nextShow.date} ${nextShow.venue ?? ""}`}
+          meta={`${status.phase === "today" ? "D-DAY" : `D-${status.daysUntil}`} · ${formatMonthDayWithWeekday(nextShow.date, lang)} ${performancePlace(nextShow, lang).venue ?? ""}`}
         >
-          <ScheduleTimeline status={status} />
+          <ScheduleTimeline
+            status={status}
+            text={lang === "ko" ? undefined : text}
+          />
           <ul className="flex flex-col gap-0.5 px-1 text-xs text-white/60">
-            {SCHEDULE_NOTES.map((note) => (
+            {text.notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ul>
@@ -226,13 +255,13 @@ function PanelBody({
       )}
 
       {ticketOngoing && !isTimetableSoon && (
-        <PanelSection title="티켓 접수 일정">
+        <PanelSection title={text.tickets}>
           <TicketRoundList nowMs={status.nowMs} />
         </PanelSection>
       )}
 
-      {isGoodsScheduleOngoing(status.nowMs) && (
-        <PanelSection title="굿즈 판매 일정">
+      {lang === "ko" && isGoodsScheduleOngoing(status.nowMs) && (
+        <PanelSection title={text.goods}>
           <GoodsRoundList nowMs={status.nowMs} />
         </PanelSection>
       )}
@@ -250,7 +279,7 @@ function PanelBody({
               FOCUS_RING,
             )}
           >
-            투어 일정표 {isTableOpen ? "접기" : "보기"}
+            {text.tableToggle(isTableOpen)}
             <ChevronDownIcon
               className={cn(
                 "h-3 w-3 transition-transform",
@@ -265,7 +294,7 @@ function PanelBody({
           )}
         </div>
       ) : (
-        <PanelSection title="투어 일정">
+        <PanelSection title={text.tourSchedule}>
           <div className="px-1">{table}</div>
         </PanelSection>
       )}

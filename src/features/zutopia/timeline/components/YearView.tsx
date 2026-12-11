@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { bucketEvents } from "@/features/zutopia/timeline/buckets";
 import { showsByYear } from "@/features/zutopia/timeline/events";
 import type { TimelineEvent } from "@/features/zutopia/timeline/events";
@@ -24,6 +25,7 @@ export function YearView({
   attendedCounts: ReadonlyMap<string, number>;
   onOpen: (midDate: string) => void;
 }) {
+  const t = useI18n().t.timeline;
   const buckets = new Map(
     bucketEvents(events, "year").map((bucket) => [bucket.key, bucket]),
   );
@@ -43,7 +45,7 @@ export function YearView({
             {/* 그 해에 시작한 일정이 없어도 앞 해에서 넘어온 투어 공연일이 있으면 요약을 그린다. */}
             {list.length === 0 && !shows[year] ? (
               <p className="w-full text-center text-sm text-white/55">
-                일정 없음
+                {t.noEvents}
               </p>
             ) : (
               <YearSummaryCard

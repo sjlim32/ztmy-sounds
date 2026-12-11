@@ -15,8 +15,8 @@ export async function GET() {
   // Route Handler에선 React cache가 묶이지 않아 입력을 한 번만 받아 두 계산에 넘긴다.
   const input = await getStatInput();
   const [sections, summary] = [
-    buildStatSections(input),
-    buildStatSummary(input),
+    buildStatSections(input, "ko"),
+    buildStatSummary(input, "ko"),
   ];
   return Response.json({
     ...fullTables(sections),

@@ -1,12 +1,18 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ThumbImage } from "@/components/ThumbImage";
 import { cn } from "@/lib/utils";
 import { LIST_ITEM_CLASS } from "@/components/button-styles";
-import { findMatchRanges } from "@/features/zutopia/search/search";
+import {
+  findMatchRanges,
+  searchLiveTitle,
+} from "@/features/zutopia/search/search";
+import { localizedHref, type Lang } from "@/i18n/locales";
+import type { ZutopiaDictionary } from "@/i18n/dictionaries/zutopia/ko";
 import type {
   SearchHit,
   ZutopiaSearchResult,
@@ -28,6 +34,8 @@ export function SearchResults({
   result: ZutopiaSearchResult;
   onNavigate?: () => void;
 }) {
+  const { lang, t: dictionary } = useI18n();
+  const t = dictionary.zutopia;
   // 결과 수 안내 — 결과가 있든 없든 같은 자리(role="status")에서 글만 바꿔 화면
   // 읽기 도구가 바뀔 때마다 읽게 한다.
   const status = (
@@ -39,8 +47,8 @@ export function SearchResults({
       )}
     >
       {result.total === 0
-        ? `「${query.trim()}」 검색 결과가 없어요.`
-        : `「${query.trim()}」 검색 결과 ${result.total}개`}
+        ? t.search.noResults(query.trim())
+        : t.search.resultCount(query.trim(), result.total)}
     </p>
   );
   if (result.total === 0) return status;
@@ -49,50 +57,66 @@ export function SearchResults({
     <div className="flex flex-col gap-6">
       {status}
       <ResultGroup
-        title="곡"
+        title={t.search.songs}
         hits={result.songs}
         render={({ item }) => (
           <ResultRow
             query={query}
             onNavigate={onNavigate}
-            href={`/zutopia/songs?song=${item.slug}`}
+            href={localizedHref(`/zutopia/songs?song=${item.slug}`, lang)}
             image={item.cover}
             title={item.title}
-            subtitle={`${item.titleKo} · ${item.releaseYear}`}
+            subtitle={
+              lang === "ko"
+                ? `${item.titleKo} · ${item.releaseYear}`
+                : item.releaseYear
+            }
             englishTitle={item.titleEn}
           />
         )}
       />
       <ResultGroup
-        title="앨범"
+        title={t.search.albums}
         hits={result.albums}
         render={(hit) => (
           <ResultRow
             query={query}
             onNavigate={onNavigate}
-            href={`/zutopia/albums?album=${hit.item.slug}`}
+            href={localizedHref(`/zutopia/albums?album=${hit.item.slug}`, lang)}
             image={hit.item.cover}
             title={hit.item.title}
-            subtitle={`${hit.item.titleKo} · ${hit.item.releaseYear}`}
+            subtitle={
+              lang === "ko"
+                ? `${hit.item.titleKo} · ${hit.item.releaseYear}`
+                : hit.item.releaseYear
+            }
             englishTitle={hit.item.titleEn}
-            reason={hit.related ? `${songList(hit.viaSongs)} 수록` : null}
+            reason={
+              hit.related
+                ? t.search.includedIn(songList(hit.viaSongs, lang, t))
+                : null
+            }
           />
         )}
       />
       <ResultGroup
-        title="공연"
+        title={t.search.lives}
         hits={result.lives}
         groupBy={(hit) => hit.item.year}
         render={(hit) => (
           <ResultRow
             query={query}
             onNavigate={onNavigate}
-            href={`/zutopia/lives/${hit.item.slug}`}
+            href={localizedHref(`/zutopia/lives/${hit.item.slug}`, lang)}
             image={hit.item.thumbnail || null}
-            title={hit.item.label}
+            title={searchLiveTitle(hit.item, lang)}
             subtitle={hit.item.date}
             englishTitle={hit.item.titleEn}
-            reason={hit.related ? `${songList(hit.viaSongs)} 세트리스트` : null}
+            reason={
+              hit.related
+                ? t.search.inSetlist(songList(hit.viaSongs, lang, t))
+                : null
+            }
           />
         )}
       />
@@ -100,10 +124,14 @@ export function SearchResults({
   );
 }
 
-// 「초침을 깨물다」, 여러 곡이면 「초침을 깨물다」 외 2곡.
-function songList(songs: SearchSong[]): string {
-  const first = `「${songs[0].titleKo}」`;
-  return songs.length > 1 ? `${first} 외 ${songs.length - 1}곡` : first;
+// 걸린 곡 이름(첫 곡 + 나머지 수) — ko는 한글 제목, ja·en은 원제.
+function songList(
+  songs: SearchSong[],
+  lang: Lang,
+  t: ZutopiaDictionary,
+): string {
+  const first = lang === "ko" ? songs[0].titleKo : songs[0].title;
+  return t.search.songList(first, songs.length - 1);
 }
 
 function ResultGroup<T extends { slug: string }>({

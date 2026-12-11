@@ -10,10 +10,10 @@ function leaves(value: unknown, path = ""): [string, unknown][] {
     : [[path, value]];
 }
 
-/** 함수 값은 숫자 3을 넣어 본 결과로 본다. */
+/** 함수 값은 숫자 3을 넣어 본 결과로 본다(인자가 가장 많은 함수가 5개). */
 const text = (value: unknown) =>
   typeof value === "function"
-    ? String((value as (...args: unknown[]) => unknown)(3, 3, 3))
+    ? String((value as (...args: unknown[]) => unknown)(3, 3, 3, 3, 3))
     : value;
 
 describe("사전", () => {

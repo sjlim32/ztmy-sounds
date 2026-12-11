@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   useEffect,
   useId,
@@ -31,7 +32,6 @@ import {
   stepZoom,
   WEEK_PX_PER_DAY,
   yearPxPerDay,
-  ZOOM_LABEL,
   ZOOM_ORDER,
 } from "@/features/zutopia/timeline/zoom";
 import { MonthView } from "./MonthView";
@@ -76,6 +76,8 @@ export function HorizontalTimeline({
   range: { start: string; end: string; years: string[] };
   attendedCounts: ReadonlyMap<string, number>;
 }) {
+  const { lang, t: dictionary } = useI18n();
+  const t = dictionary.timeline;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollerId = useId();
@@ -112,7 +114,13 @@ export function HorizontalTimeline({
       const at = (screenX: number) =>
         clamp(daysAt(el.scrollLeft, screenX, pxPerDay, PAD));
       setViewText(
-        viewLabel(level, at(el.clientWidth / 2), at(0), at(el.clientWidth)),
+        viewLabel(
+          level,
+          at(el.clientWidth / 2),
+          at(0),
+          at(el.clientWidth),
+          lang,
+        ),
       );
     };
     const onScroll = () => {
@@ -124,11 +132,11 @@ export function HorizontalTimeline({
       el.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [level, pxPerDay, range.start, totalDays, size.width]);
+  }, [level, pxPerDay, range.start, totalDays, size.width, lang]);
 
   const week = useMemo(
-    () => (level === "week" ? weekLayout(events, WEEK_PX_PER_DAY) : null),
-    [events, level],
+    () => (level === "week" ? weekLayout(events, WEEK_PX_PER_DAY, t) : null),
+    [events, level, t],
   );
 
   useDragScroll(scrollRef);
@@ -301,7 +309,7 @@ export function HorizontalTimeline({
         </p>
         <div
           role="group"
-          aria-label="확대 단계"
+          aria-label={t.zoomGroup}
           className="rounded-card shadow-card flex items-center gap-1 border border-white/10 bg-black/60 p-1"
         >
           {ZOOM_ORDER.map((item) => (
@@ -318,11 +326,11 @@ export function HorizontalTimeline({
                   : "text-white/60 hover:bg-white/10 hover:text-white",
               )}
             >
-              {ZOOM_LABEL[item]}
+              {t.zoom[item]}
             </button>
           ))}
           <span className="wide:inline hidden px-1.5 text-sm text-white/45">
-            Ctrl + 휠
+            {t.zoomHint}
           </span>
         </div>
       </div>
@@ -355,7 +363,7 @@ export function HorizontalTimeline({
               style={{ left: x(tick.date), top: 40 }}
             >
               <span className="absolute top-0 left-1.5 text-sm whitespace-nowrap text-white/55">
-                {Number(tick.date.slice(5, 7))}월
+                {t.monthShort(Number(tick.date.slice(5, 7)))}
               </span>
             </div>
           ))}

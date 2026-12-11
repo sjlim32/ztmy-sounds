@@ -27,6 +27,18 @@ describe("cellSortKey", () => {
   });
 });
 
+describe("cellSortKey 언어별", () => {
+  test("sort-key-by-lang", () => {
+    expect(cellSortKey("発売3日前", "ja")).toBe(-3);
+    expect(cellSortKey("発売当日", "ja")).toBe(0);
+    expect(cellSortKey("なし", "ja")).toBeNull();
+    expect(cellSortKey("3 days before release", "en")).toBe(-3);
+    expect(cellSortKey("Release day", "en")).toBe(0);
+    expect(cellSortKey("12 days after", "en")).toBe(12);
+    expect(cellSortKey("None", "en")).toBeNull();
+  });
+});
+
 describe("sortRows", () => {
   const rows = [
     row("가", 1, ["10회", "–"]),

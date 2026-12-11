@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { buildPastLiveJsonLd } from "@/features/zutopia/lives/json-ld";
 import { MUSIC_GROUP_ID } from "@/lib/structured-data";
+import { getDictionary } from "@/i18n/dictionaries";
 
 const base = {
   title: "LEGACY ZOMBIE LABO",
@@ -52,5 +53,16 @@ describe("buildPastLiveJsonLd", () => {
       null,
     );
     expect(buildPastLiveJsonLd({ ...base, region: "Online" }, URL)).toBe(null);
+  });
+});
+
+describe("buildPastLiveJsonLd 언어별", () => {
+  test("json-ld-description-by-lang", () => {
+    const ja = buildPastLiveJsonLd(base, URL, "ja");
+    expect(ja).toMatchObject({
+      inLanguage: "ja",
+      description: getDictionary("ja").pages.lives.liveDescription(base.title),
+    });
+    expect(buildPastLiveJsonLd(base, URL)).toMatchObject({ inLanguage: "ko" });
   });
 });

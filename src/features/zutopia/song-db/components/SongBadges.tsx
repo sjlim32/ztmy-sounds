@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 const BADGE_CLASS = cn(
@@ -7,20 +8,22 @@ const BADGE_CLASS = cn(
 
 /** metadata.unrelease가 켜진 곡에 붙는 "미공개 곡" 칩 — 곡 목록과 상세 패널 공용. */
 export function UnreleasedBadge() {
+  const { t } = useI18n();
   return (
     <span className={cn(BADGE_CLASS, "border-ztmy-pink/40 bg-ztmy-pink/15")}>
-      미공개 곡
+      {t.songDb.unreleasedBadge}
     </span>
   );
 }
 
 /** metadata.collab이 있는 곡(피처링·트리뷰트·타이업 등)에 붙는 "협업" 칩 — 곡 목록과 상세 패널 공용. */
 export function CollabBadge() {
+  const { t } = useI18n();
   return (
     <span
       className={cn(BADGE_CLASS, "border-ztmy-purple/40 bg-ztmy-purple/15")}
     >
-      협업
+      {t.songDb.collabBadge}
     </span>
   );
 }
