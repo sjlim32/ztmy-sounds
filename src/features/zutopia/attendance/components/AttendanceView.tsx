@@ -118,8 +118,11 @@ export function AttendanceView({
   upcoming,
   songs,
   liveCounts,
+  firstUnitIds,
 }: {
   liveCounts: Readonly<Record<string, number>>;
+  /** 원곡 id → 라이브에서 처음 불린 공연일 id(영수증 FIRST PLAYED LIVE) */
+  firstUnitIds: Readonly<Record<string, string>>;
   units: LiveUnit[];
   /** 빌드 때 예정이던 공연일 — 브라우저 날짜로 지났으면 체크 대상에 넣는다. */
   upcoming: LiveUnit[];
@@ -303,7 +306,12 @@ export function AttendanceView({
           label="참전 기록 이미지 저장"
           className="tablet:left-auto tablet:w-96 left-0"
         >
-          <ImageMaker summary={summary} />
+          <ImageMaker
+            summary={summary}
+            units={units}
+            attended={attended}
+            firstUnitIds={firstUnitIds}
+          />
         </Popover>
         <Popover
           open={panel === "share"}

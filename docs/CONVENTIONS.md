@@ -927,9 +927,33 @@ src/
   (`attendance/storage.ts`). 백업 파일도 같은 형식입니다. 형식을 바꾸면
   `version`을 올리고 이전 버전을 읽는 코드를 남기세요.
 - 공유 코드(`attendance/share-code.ts`)는 `ZT1` + base64url, 공연(lives 행)마다 id 앞 4바이트 + 날짜 비트 1바이트입니다(8일 넘는 공연은 같은 id 블록을 이어 붙여 9~16일째…를 담음 — 나온 순서가 몇째 8일 묶음). 공연 순번이 아니라 id로 가리켜서 공연이 추가돼도 퍼진 코드가 깨지지 않습니다. 형식을 바꾸면 `ZT2`처럼 접두사를 올리고 `ZT1` 읽기는 남기세요.
-- 이미지 닉네임은 `ztmy-sounds:attendance-nickname` 키에 따로 저장합니다.
+- 이미지 닉네임은 `ztmy-sounds:attendance-nickname` 키에, 마지막에 고른 이미지 형식(정사각형/영수증)은
+  `ztmy-sounds:attendance-image-format` 키에 따로 저장합니다.
 - 읽기는 `useAttendedUnits`(`useSyncExternalStore`)로만 — 정적 HTML 단계에선
   `ready`가 false라 체크 상태를 그리지 않습니다.
+
+### 참전 기록: 영수증 이미지
+
+- 이미지 만들기(`share/ImageMaker.tsx`)는 정사각형(`ShareImage`)과 영수증(`share/receipt/ReceiptImage.tsx`)
+  두 형식입니다. 영수증은 폭 600(저장 1200px), 높이는 내용만큼 — 캡처 높이를 그려진 노드의
+  `offsetHeight`로 재므로 영수증 안에 고정 높이·`overflow: hidden`·`nowrap`을 쓰지 마세요.
+- 내용은 순수 함수 `buildReceipt`(`share/receipt/receipt-data.ts`)가 언어(EN/한국어/日本語)별 문자열까지
+  정합니다. 품목은 투어 공연일은 `tourId`, 투어 밖 공연은 `liveId`로 묶고 처음 간 날 오래된 것 먼저.
+  ONE-MAN은 `type === "CONCERT"`, 나머지(FESTIVAL·EVENT)는 FES / EVENT. 지역 수는 region 원문
+  (`LiveUnit.regionOriginal`, 괄호 없는 한글 값이면 `city`) 기준. SONGS HEARD는 누적 횟수,
+  PAID는 서로 다른 곡 수(협업곡 제외). NO.는 공유 코드 해시 6자리.
+- 지역 영어 표기는 `share/receipt/receipt-regions.ts` — 표에 없는 새 region 값은 원문 그대로
+  나오니 공연을 추가하면 여기에도 더하세요. 항목 이름은 `receipt-labels.ts`.
+- 글꼴: PixelMplus12(`ReceiptPixel`)와 Galmuri11(`ReceiptHangul`, 한글 범위만)을 unicode-range
+  조각 woff2로 나눠 `src/fonts/receipt/`에 둡니다(git에 올림, 빌드 때 다시 만들지 않음). 원본
+  (`src/fonts/PixelMplus12-Regular.ttf`·`Galmuri11.woff2`, 라이선스는 `src/fonts/licenses/`)이
+  바뀌면 `node scripts/receipt-fonts.mjs`. CSS는 영수증 컴포넌트에서만 import해서 사이트 첫
+  로딩에 실리지 않고, font-embed가 쓰인 글자의 조각만 이미지에 넣습니다.
+- 즛토마요 문자 줄(①「ずっとまよなかでいいのに」·⑦「またらいぶでおあいしましょう」)은 공식 배포
+  글꼴(ZTMY_MOJI, 상업 이용 금지)을 path로 바꾼 `share/receipt/ztmy-moji-paths.ts`로 그립니다.
+  **글꼴 파일은 저장소·사이트에 넣지 않습니다**(`receipt-fonts.test.ts`가 확인). 문구를 바꾸면 PC에
+  받은 글꼴로 `node scripts/ztmy-moji-paths.mjs <ZTMY_MOJI-R.otf 경로>`.
+- 로고는 공식 로고를 보라(#6f2add) 한 색으로 바꾼 `public/assets/logo/zutomayo-logo-jp-purple.svg`.
 
 ### 활동 연혁: 위치 계산 · 확대 단계
 

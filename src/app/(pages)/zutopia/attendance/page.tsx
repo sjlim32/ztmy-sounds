@@ -56,6 +56,12 @@ export default async function ZutopiaAttendancePage() {
             stat.count,
           ]),
         )}
+        firstUnitIds={Object.fromEntries(
+          Object.entries(history.statsBySongId).map(([id, stat]) => [
+            id,
+            stat.firstUnitId,
+          ]),
+        )}
       />
     </div>
   );

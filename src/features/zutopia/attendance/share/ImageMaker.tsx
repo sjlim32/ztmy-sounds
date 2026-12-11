@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import {
@@ -10,6 +10,7 @@ import {
 import { DownloadIcon } from "@/components/icons/DownloadIcon";
 import { ShareIcon } from "@/components/icons/ShareIcon";
 import { CopyIcon } from "@/components/icons/CopyIcon";
+import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import type { AttendanceSummary } from "@/features/zutopia/attendance/summarize";
 import {
   NICKNAME_MAX_LENGTH,
@@ -19,8 +20,22 @@ import { pickShareLayout, SHARE_PIXEL_RATIO, SHARE_SIZE } from "./layout";
 import { buildFontEmbedCss } from "./font-embed";
 import { saveActions } from "./save-actions";
 import { ShareImage } from "./ShareImage";
+import { imageFileName, type ImageFormat } from "./image-format";
+import { useImageFormat } from "./useImageFormat";
+import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
+import { ReceiptImage, RECEIPT_WIDTH } from "./receipt/ReceiptImage";
 
-const FILE_NAME = "ztmy-live-attendance.png";
+const FORMAT_OPTIONS: { value: ImageFormat; label: string }[] = [
+  { value: "square", label: "정사각형" },
+  { value: "receipt", label: "영수증" },
+];
+const LANG_OPTIONS: { value: ReceiptLang; label: string }[] = [
+  { value: "en", label: "EN" },
+  { value: "ko", label: "한국어" },
+  { value: "ja", label: "日本語" },
+];
+/** 영수증 글꼴 — 쓰인 글자의 조각을 캡처 전에 확실히 받는다. */
+const RECEIPT_FONTS = ["ReceiptPixel", "ReceiptHangul"];
 const SHARE_TEXT =
   "나의 ZUTOMAYO 라이브 참전 기록 #ずとまよ #즛토마요\nhttps://ztmy-sounds.fans/zutopia/attendance";
 
@@ -42,14 +57,64 @@ async function waitForImages(node: HTMLElement, timeoutMs = 4000) {
 interface Result {
   blob: Blob;
   url: string;
+  format: ImageFormat;
+}
+
+/** 두세 칸 토글(aria-pressed 버튼 묶음) */
+function Toggle<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  /** 만드는 동안 잠근다(형식·언어가 바뀌면 그리는 중인 그림과 캡처 크기가 어긋난다) */
+  disabled?: boolean;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-1.5">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          disabled={disabled}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            value === option.value
+              ? SOFT_PRIMARY_BUTTON_CLASS
+              : SOFT_BUTTON_CLASS,
+            "flex-1",
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /**
  * 이미지 만들기 모달의 내용 — 닉네임 입력 → 만들기 → 같은 모달 안에서 완성
- * 이미지 미리보기 + 저장·공유·다시 만들기. 만드는 동안만 1080 배치의 이미지를
- * 화면 밖에 그려 2160×2160 PNG로 만든다.
+ * 이미지 미리보기 + 저장·공유·다시 만들기. 형식은 정사각형(1080 배치 → 2160×2160)과
+ * 영수증(폭 RECEIPT_WIDTH, 높이는 내용만큼, EN/한국어/日本語) 두 가지. 만드는 동안만
+ * 화면 밖에 그려 PNG로 만든다.
  */
-export function ImageMaker({ summary }: { summary: AttendanceSummary }) {
+export function ImageMaker({
+  summary,
+  units,
+  attended,
+  firstUnitIds,
+}: {
+  summary: AttendanceSummary;
+  units: LiveUnit[];
+  attended: ReadonlySet<string>;
+  firstUnitIds: Readonly<Record<string, string>>;
+}) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [nickname, setNickname] = useNickname();
   const [createdAt, setCreatedAt] = useState<Date | null>(null);
@@ -57,6 +122,12 @@ export function ImageMaker({ summary }: { summary: AttendanceSummary }) {
   const [error, setError] = useState<string | null>(null);
   const rendering = createdAt !== null;
   const layout = pickShareLayout(summary.heard.length);
+  const [format, chooseFormat] = useImageFormat();
+  const [lang, setLang] = useState<ReceiptLang>("en");
+  const receipt = useMemo(
+    () => buildReceipt({ units, attended, summary, firstUnitIds, lang }),
+    [units, attended, summary, firstUnitIds, lang],
+  );
   // 만드는 도중 창이 닫히면 결과를 버린다(만든 그림 메모리가 새지 않게).
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -82,6 +153,12 @@ export function ImageMaker({ summary }: { summary: AttendanceSummary }) {
     try {
       const node = nodeRef.current;
       if (!node) throw new Error("image node missing");
+      if (format === "receipt")
+        await Promise.all(
+          RECEIPT_FONTS.map((family) =>
+            document.fonts.load(`24px "${family}"`, node.textContent ?? ""),
+          ),
+        );
       await document.fonts.ready;
       await waitForImages(node);
       // 라이브러리는 누를 때 불러온다(페이지 첫 로딩에 싣지 않게).
@@ -89,16 +166,18 @@ export function ImageMaker({ summary }: { summary: AttendanceSummary }) {
         import("html-to-image"),
         buildFontEmbedCss(node),
       ]);
+      const receiptMode = format === "receipt";
       const blob = await toBlob(node, {
-        width: SHARE_SIZE,
-        height: SHARE_SIZE,
+        // 영수증은 높이가 내용만큼 — 그려진 노드의 실제 높이로 잰다.
+        width: receiptMode ? RECEIPT_WIDTH : SHARE_SIZE,
+        height: receiptMode ? node.offsetHeight : SHARE_SIZE,
         pixelRatio: SHARE_PIXEL_RATIO,
         // 필요한 글꼴 서브셋만(안 넘기면 글꼴 파일 수백 개, 약 10MB를 받는다).
         fontEmbedCSS,
       });
       if (!blob) throw new Error("empty image");
       if (!mountedRef.current) return;
-      setResult({ blob, url: URL.createObjectURL(blob) });
+      setResult({ blob, url: URL.createObjectURL(blob), format });
     } catch {
       if (mountedRef.current)
         setError("이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -113,6 +192,22 @@ export function ImageMaker({ summary }: { summary: AttendanceSummary }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <Toggle
+        label="이미지 형식"
+        options={FORMAT_OPTIONS}
+        value={format}
+        onChange={chooseFormat}
+        disabled={rendering}
+      />
+      {format === "receipt" && (
+        <Toggle
+          label="영수증 언어"
+          options={LANG_OPTIONS}
+          value={lang}
+          onChange={setLang}
+          disabled={rendering}
+        />
+      )}
       <label className="flex flex-col gap-1.5">
         <span className="text-sm text-white/70">닉네임</span>
         <input
@@ -125,8 +220,14 @@ export function ImageMaker({ summary }: { summary: AttendanceSummary }) {
         />
       </label>
       <p className="text-sm text-white/60">
-        제목: {nickname.trim() ? `${nickname.trim()}의` : "나의"} ZUTOMAYO
-        라이브 참전 기록
+        {format === "receipt" ? (
+          "닉네임은 NAME 줄에 들어가요(비우면 생략)"
+        ) : (
+          <>
+            제목: {nickname.trim() ? `${nickname.trim()}의` : "나의"} ZUTOMAYO
+            라이브 참전 기록
+          </>
+        )}
       </p>
       <button
         type="button"
@@ -150,13 +251,23 @@ export function ImageMaker({ summary }: { summary: AttendanceSummary }) {
           // 화면 밖에 그린다 — 캡처는 안쪽 이미지 요소만 하므로 위치 값은
           // 결과에 영향이 없다.
           <div aria-hidden style={{ position: "fixed", left: -100000, top: 0 }}>
-            <ShareImage
-              ref={nodeRef}
-              summary={summary}
-              layout={layout}
-              nickname={nickname}
-              createdAt={createdAt}
-            />
+            {format === "receipt" ? (
+              <ReceiptImage
+                ref={nodeRef}
+                receipt={receipt}
+                lang={lang}
+                nickname={nickname}
+                createdAt={createdAt}
+              />
+            ) : (
+              <ShareImage
+                ref={nodeRef}
+                summary={summary}
+                layout={layout}
+                nickname={nickname}
+                createdAt={createdAt}
+              />
+            )}
           </div>,
           document.body,
         )}
@@ -173,7 +284,8 @@ function ResultView({
   onRemake: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const file = new File([result.blob], FILE_NAME, { type: "image/png" });
+  const fileName = imageFileName(result.format);
+  const file = new File([result.blob], fileName, { type: "image/png" });
   const canShare =
     typeof navigator !== "undefined" &&
     !!navigator.canShare?.({ files: [file] });
@@ -190,7 +302,7 @@ function ResultView({
   const download = () => {
     const link = document.createElement("a");
     link.href = result.url;
-    link.download = FILE_NAME;
+    link.download = fileName;
     link.click();
   };
 
@@ -228,12 +340,24 @@ function ResultView({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={result.url}
-        alt="참전 기록 이미지"
-        className="rounded-card aspect-square w-full object-contain"
-      />
+      {result.format === "receipt" ? (
+        // 영수증은 세로로 길다 — 이미지 비율대로, 창 안에서 스크롤
+        <div className="rounded-card max-h-[60vh] overflow-y-auto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={result.url}
+            alt="참전 기록 영수증 이미지"
+            className="h-auto w-full"
+          />
+        </div>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={result.url}
+          alt="참전 기록 이미지"
+          className="rounded-card aspect-square w-full object-contain"
+        />
+      )}
       {touch && (
         <p className="text-sm text-white/60">
           {canShare

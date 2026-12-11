@@ -1,0 +1,227 @@
+/* scripts/receipt-fonts.mjs가 만든 파일 — 직접 고치지 않는다. */
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-base.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range:
+    U+1-7F, U+A0-FF, U+391-3A1, U+3A3-3A9, U+3B1-3C1, U+3C3-3C9, U+401,
+    U+410-44F, U+451, U+2010, U+2015, U+2018-2019, U+201C-201D, U+2020-2021,
+    U+2025-2026, U+2030, U+2032-2033, U+203B, U+203E, U+2103, U+2116, U+2121,
+    U+212B, U+2160-2169, U+2190-2193, U+21D2, U+21D4, U+2200, U+2202-2203,
+    U+2207-2208, U+220B, U+2211, U+221A, U+221D-2220, U+2225, U+2227-222C,
+    U+222E, U+2234-2235, U+223D, U+2252, U+2260-2261, U+2266-2267, U+226A-226B,
+    U+2282-2283, U+2286-2287, U+22A5, U+22BF, U+2312, U+2460-2473, U+2500-2503,
+    U+250C, U+250F-2510, U+2513-2514, U+2517-2518, U+251B-251D, U+2520,
+    U+2523-2525, U+2528, U+252B-252C, U+252F-2530, U+2533-2534, U+2537-2538,
+    U+253B-253C, U+253F, U+2542, U+254B, U+25A0-25A1, U+25B2-25B3, U+25B6-25B7,
+    U+25BC-25BD, U+25C0-25C1, U+25C6-25C7, U+25CB, U+25CE-25CF, U+25EF, U+2600,
+    U+2602, U+2605-2606, U+2640, U+2642, U+2660-2668, U+266A, U+266D, U+266F,
+    U+3000-3003, U+3005-3015, U+301D, U+301F-3020, U+303C, U+3041-3094,
+    U+309B-309E, U+30A1-30F6, U+30FB-30FF, U+3231-3232, U+3239, U+32A4-32A8,
+    U+3303, U+330D, U+3314, U+3318, U+3322-3323, U+3326-3327, U+332B, U+3336,
+    U+333B, U+3349-334A, U+334D, U+3351, U+3357, U+337B-337E, U+338E-338F,
+    U+339C-339E, U+33A1, U+33C4, U+33CD, U+FF01, U+FF03-FF06, U+FF08-FF5E,
+    U+FF61-FF9F, U+FFE0-FFE3, U+FFE5;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-4c00.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+4C00-4FFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-5000.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+5000-53FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-5400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+5400-57FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-5800.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+5800-5BFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-5c00.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+5C00-5FFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-6000.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+6000-63FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-6400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+6400-67FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-6800.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+6800-6BFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-6c00.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+6C00-6FFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-7000.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+7000-73FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-7400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+7400-77FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-7800.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+7800-7BFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-7c00.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+7C00-7FFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-8000.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+8000-83FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-8400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+8400-87FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-8800.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+8800-8BFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-8c00.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+8C00-8FFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-9000.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+9000-93FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-9400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+9400-97FF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-9800.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+9800-9BFF;
+}
+@font-face {
+  font-family: "ReceiptPixel";
+  src: url("./pixel-cjk-9c00.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+9C00-9FFF;
+}
+@font-face {
+  font-family: "ReceiptHangul";
+  src: url("./hangul-1.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-B5E0;
+}
+@font-face {
+  font-family: "ReceiptHangul";
+  src: url("./hangul-2.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+B5E1-C121;
+}
+@font-face {
+  font-family: "ReceiptHangul";
+  src: url("./hangul-3.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+C122-CC62;
+}
+@font-face {
+  font-family: "ReceiptHangul";
+  src: url("./hangul-4.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+CC63-D7A3;
+}

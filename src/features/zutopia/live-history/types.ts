@@ -16,8 +16,12 @@ export interface LiveUnit {
   /** 투어 공연일이면 투어 제목, 아니면 lives.title */
   title: string;
   titleKo: string | null;
+  /** 영어 제목 — 투어 공연일이면 tours.title_en, 아니면 lives.title_en(영수증 EN 모드) */
+  titleEn?: string | null;
   /** region에서 뽑은 한글 도시명 */
   city: string;
+  /** region의 괄호 앞 원문("大阪 (오사카)" → "大阪"), 괄호 없는 값이면 null(영수증 지역 표기) */
+  regionOriginal?: string | null;
   tourId: string | null;
   /** 이틀 이상 공연일 때 1부터, 하루 공연·페스티벌이면 null */
   dayNumber: number | null;
@@ -92,6 +96,7 @@ export interface RawLive {
   tour_id: string | null;
   title: string;
   title_ko: string | null;
+  title_en?: string | null;
   type: LiveUnitType;
   start_date: string;
   end_date: string | null;
@@ -121,6 +126,7 @@ export interface RawTour {
   slug: string;
   title: string;
   title_ko: string;
+  title_en?: string | null;
   poster_image_url: string | null;
 }
 

@@ -2,6 +2,7 @@ import { addDays, diffDays } from "@/lib/ymd";
 import {
   extractKoreanCity,
   isOnlineLive,
+  splitRegion,
 } from "@/features/zutopia/lives/region";
 import { showsForDay } from "@/features/zutopia/lives/shows";
 import { parseSetlistNote } from "@/features/zutopia/lives/setlist-note";
@@ -108,7 +109,9 @@ function buildAllUnits(input: {
       type: live.type,
       title: tour?.title ?? live.title,
       titleKo: tour?.title_ko ?? live.title_ko,
+      titleEn: tour ? (tour.title_en ?? null) : (live.title_en ?? null),
       city: extractKoreanCity(live.region),
+      regionOriginal: splitRegion(live.region).original,
       tourId: tour?.id ?? null,
       href: slug ? `/zutopia/lives/${slug}` : null,
       imageUrl:

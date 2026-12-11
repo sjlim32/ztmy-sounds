@@ -705,3 +705,44 @@ describe("hasTrackGap", () => {
     expect(hasTrackGap([])).toBe(true);
   });
 });
+
+describe("영수증용 영어 제목·지역 원문", () => {
+  test("titleEn은 투어면 투어 영어 제목, 아니면 공연 영어 제목", () => {
+    const tours: RawTour[] = [
+      {
+        id: "t1",
+        slug: "t1",
+        title: "T",
+        title_ko: "T",
+        title_en: "Tour EN",
+        poster_image_url: null,
+      },
+    ];
+    const units = build(
+      [
+        live({ id: "A", tour_id: "t1", start_date: "2026-04-17" }),
+        live({ id: "B", title_en: "Live EN", start_date: "2026-05-01" }),
+      ],
+      [row("s1", { tour_id: "t1" }), row("s1", { live_id: "B" })],
+      tours,
+    );
+    const byLive = Object.fromEntries(units.map((u) => [u.liveId, u]));
+    expect(byLive.A.titleEn).toBe("Tour EN");
+    expect(byLive.B.titleEn).toBe("Live EN");
+  });
+
+  test("regionOriginal은 괄호 앞 원문, 괄호 없는 값이면 null", () => {
+    const units = build(
+      [
+        live({ id: "A", region: "大阪 (오사카)", start_date: "2026-04-17" }),
+        live({ id: "B", region: "서울", start_date: "2026-05-01" }),
+      ],
+      [row("s1", { live_id: "A" }), row("s1", { live_id: "B" })],
+    );
+    const byLive = Object.fromEntries(units.map((u) => [u.liveId, u]));
+    expect(byLive.A.regionOriginal).toBe("大阪");
+    expect(byLive.A.city).toBe("오사카");
+    expect(byLive.B.regionOriginal).toBeNull();
+    expect(byLive.B.city).toBe("서울");
+  });
+});

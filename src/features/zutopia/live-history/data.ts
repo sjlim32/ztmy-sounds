@@ -58,12 +58,12 @@ export const getLiveHistory = cache(async (): Promise<LiveHistory> => {
     supabase
       .from("lives")
       .select(
-        "id, slug, tour_id, title, title_ko, type, start_date, end_date, live_date, setlist_version_id, region, country, live_venue, icon_image_url, poster_image_url, metadata",
+        "id, slug, tour_id, title, title_ko, title_en, type, start_date, end_date, live_date, setlist_version_id, region, country, live_venue, icon_image_url, poster_image_url, metadata",
       )
       .eq("status", "ACTIVE"),
     supabase
       .from("tours")
-      .select("id, slug, title, title_ko, poster_image_url")
+      .select("id, slug, title, title_ko, title_en, poster_image_url")
       .eq("status", "ACTIVE"),
     // 세트리스트는 1000행(max_rows)을 넘을 수 있어(지금 약 800행) 끝까지 나눠 받는다(fetchAllRows).
     fetchAllRows((from, to) =>
