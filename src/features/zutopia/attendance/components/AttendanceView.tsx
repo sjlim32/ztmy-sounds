@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import {
   FOCUS_RING,
@@ -10,8 +9,6 @@ import {
   SOFT_PRIMARY_BUTTON_CLASS,
   SOFT_PURPLE_BUTTON_CLASS,
 } from "@/components/button-styles";
-import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
-import { Popover } from "@/components/Popover";
 import { SidePanel } from "@/components/SidePanel";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
@@ -30,87 +27,71 @@ import {
 } from "@/features/zutopia/attendance/share-code";
 import { AttendPicker } from "./AttendPicker";
 import { AttendanceResult } from "./AttendanceResult";
-import { SharePanel, type PendingImport } from "./SharePanel";
+import { type PendingImport } from "./SharePanel";
+import { ManageScreen } from "./ManageScreen";
+import { useAttendanceScreen } from "@/features/zutopia/attendance/useAttendanceScreen";
+import { screenTrail } from "@/features/zutopia/attendance/screen";
 
-// 이미지 만들기(html-to-image·QR·이미지 배치)는 버튼을 눌러 창을 열 때 불러온다.
-const ImageMaker = dynamic(
+// 이미지 화면(html-to-image·QR·이미지 배치·영수증 글꼴)은 그 화면에 갈 때 불러온다.
+const ImageChooser = dynamic(
   () =>
-    import("@/features/zutopia/attendance/share/ImageMaker").then(
-      (module) => module.ImageMaker,
+    import("@/features/zutopia/attendance/share/ImageChooser").then(
+      (module) => module.ImageChooser,
+    ),
+  { ssr: false },
+);
+const ImageResultScreen = dynamic(
+  () =>
+    import("@/features/zutopia/attendance/share/ImageResultScreen").then(
+      (module) => module.ImageResultScreen,
     ),
   { ssr: false },
 );
 
-type Panel = "image" | "share" | null;
+function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>) {
+  return a.size === b.size && [...a].every((id) => b.has(id));
+}
 
-/**
- * 막대 오른쪽 동작의 모양 — 주 동작(공연 체크)은 보라 버튼, 그 밖(저장·백업)은
- * 밑줄 글자 링크로 둬서 한눈에 구분되게.
- */
-const TONE_CLASS = {
-  plain: SOFT_BUTTON_CLASS,
-  pink: SOFT_PRIMARY_BUTTON_CLASS,
-  purple: SOFT_PURPLE_BUTTON_CLASS,
-  link: `inline-flex items-center rounded-control text-sm font-medium whitespace-nowrap text-white/80 underline decoration-white/35 underline-offset-4 transition-colors hover:text-white hover:decoration-white disabled:pointer-events-none disabled:opacity-40 ${FOCUS_RING}`,
-};
-/** 열려 있으면 한 단계 진하게(링크는 글자·밑줄을 흰색으로). */
-const ACTIVE_TONE_CLASS = {
-  plain: "border-white/20 bg-white/15 text-white",
-  pink: "border-ztmy-magenta/50 bg-ztmy-magenta/30",
-  purple: "border-ztmy-purple/70 bg-ztmy-purple/40",
-  link: "text-white decoration-white",
-};
-
-/** 현황 막대 오른쪽의 작은 버튼. chevron이면 누를 때 바로 밑에 작은 창이 열린다. */
-function BarButton({
-  active,
-  tone = "plain",
+/** 첫 화면의 메뉴 버튼 — 이름 + 무엇을 하는 곳인지 한 줄. */
+function MenuButton({
+  title,
+  note,
   disabled,
-  chevron = true,
   onClick,
-  children,
 }: {
-  active: boolean;
-  tone?: keyof typeof TONE_CLASS;
+  title: string;
+  note: string;
   disabled?: boolean;
-  chevron?: boolean;
   onClick: () => void;
-  children: ReactNode;
 }) {
   return (
     <button
       type="button"
-      data-popover-trigger
-      aria-expanded={active}
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        TONE_CLASS[tone],
-        tone === "link"
-          ? "h-9 flex-none gap-0.5 px-1"
-          : "tablet:flex-none tablet:gap-1.5 tablet:px-3 h-9 min-w-0 flex-auto gap-1 px-2 py-0",
-        active && ACTIVE_TONE_CLASS[tone],
+        SOFT_BUTTON_CLASS,
+        "justify-between gap-3 px-4 py-3 text-left whitespace-normal",
       )}
     >
-      {children}
-      {chevron && (
-        <ChevronDownIcon
-          className={cn(
-            "size-3.5 transition-transform",
-            active && "rotate-180",
-          )}
-        />
-      )}
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-base font-semibold text-white">{title}</span>
+        <span className="text-sm font-normal text-white/60">{note}</span>
+      </span>
+      <span aria-hidden className="text-lg text-white/60">
+        →
+      </span>
     </button>
   );
 }
 
 /**
- * 라이브 참전 기록 — 참전 기록(성불 / 성불 대기 곡 목록)이 페이지의 주인공이고,
- * 공연 체크는 "공연 체크" 버튼으로 여는 옆 창(모바일은 아래 시트)에서 한다.
- * 체크는 처음 한 번 하는 일이라 화면을 계속 차지하지 않게 꺼내 쓰는 쪽으로
- * 뒀다. 체크가 하나도 없으면(첫 방문) 체크 창이 열린 채로 시작한다.
- * 위쪽 현황 막대에 숫자와 이미지 만들기 · 공유 버튼(버튼 밑 작은 창).
+ * 라이브 참전 기록 — 화면을 주소 해시로 나눈다(screen.ts). 첫 화면은 카드 하나에
+ * 숫자 요약 + "참전 이력 관리" / "참전 이력 보기" 메뉴 + 백업 안내를 모으고, 나머지
+ * 화면은 위에 경로 줄(참전 기록 › … › 지금 화면)과 그 화면의 주 동작 버튼 하나만 둔다:
+ * 관리(공연 체크·백업·불러오기) / 보기(이미지 만들기 + 곡 목록) / ② 형식 고르기
+ * (미리보기) / ③ 완성 이미지. 처음 온 사람(체크 0개)은 체크 창이 열린
+ * 채로 시작하고, "완료"를 누르면 ②로 이어진다. 공연 체크는 옆 창(모바일은 아래 시트).
  * 체크 내역은 브라우저에만 저장된다(useAttendedUnits).
  */
 export function AttendanceView({
@@ -133,7 +114,6 @@ export function AttendanceView({
     () => withArrivedUnits(pastUnits, upcoming, today),
     [pastUnits, upcoming, today],
   );
-  const [panel, setPanel] = useState<Panel>(null);
   const [incoming, setIncoming] = useState<PendingImport | null>(null);
   // null = 사용자가 아직 안 건드림 → 체크가 없으면 열린 채로 시작
   const [pickerChoice, setPickerChoice] = useState<boolean | null>(null);
@@ -154,29 +134,68 @@ export function AttendanceView({
     [units, attended, songs],
   );
   const pickerOpen = pickerChoice ?? (ready && attended.size === 0);
-  const closePicker = useCallback(() => setPickerChoice(false), []);
+  // 닫기(X·바깥·Esc)로 닫으면 처음 흐름도 끝 — 다음에 연 창의 "완료"는 창만 닫는다.
+  // 처음 온 사람인지(체크 0개, 공유 링크 아님) — 아래 effect가 저장값을 읽은 뒤 정한다.
+  const firstVisitRef = useRef<boolean | null>(null);
+  const closePicker = useCallback(() => {
+    setPickerChoice(false);
+    firstVisitRef.current = false;
+  }, []);
   // 불러오기 직후 "되돌리기" — 창을 닫아도 남도록 페이지에 둔다(다음 체크 전까지).
   const [undo, setUndo] = useState<{ previous: string[]; text: string } | null>(
     null,
   );
   const inApp = useInAppBrowser();
-  // 받은 기록 확인을 끝냈으면(불러오기·닫기) 주소의 코드도 그때 지운다 — 미리 지우면
-  // 앱 안 브라우저에서 "다른 브라우저로 열기"를 눌렀을 때 코드가 사라진다.
+  const { screen, code, go, replace } = useAttendanceScreen({
+    // 오늘 날짜가 정해지기 전엔 빌드 뒤 지난 공연일이 목록에 없어 체크 수가 모자랄 수 있다.
+    ready: ready && today !== null,
+    attendedCount: summary.attendedCount,
+    heardCount: summary.heard.length,
+  });
+  // 받은 기록 확인을 끝냈으면(불러오기·취소) 주소의 코드도 그때 지운다 — 미리 지우면
+  // 앱 안 브라우저에서 "다른 브라우저로 열기"를 눌렀을 때 코드가 사라진다. 관리 화면은
+  // 그대로 둔다(#manage&code=… → #manage).
   const finishIncoming = useCallback(() => {
     setIncoming(null);
-    if (/[#?&]code=/.test(window.location.href))
-      history.replaceState(null, "", window.location.pathname);
-  }, []);
-  const closePanel = useCallback(() => {
-    setPanel(null);
-    finishIncoming();
-  }, [finishIncoming]);
-  // 버튼으로 창을 바꾸거나 닫으면 받은 기록(공유 링크) 확인도 끝낸다 — 남겨 두면
-  // 다시 열 때마다 같은 확인이 또 떠서, 그사이 체크한 것을 덮어쓸 수 있다.
-  const togglePanel = (next: Exclude<Panel, null>) => {
-    setPanel((current) => (current === next ? null : next));
-    finishIncoming();
+    if (/[?&]code=/.test(window.location.search))
+      history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.hash,
+      );
+    if (/[#&]code=/.test(window.location.hash)) replace("manage");
+  }, [replace]);
+  // 처음 온 사람인지(체크 0개, 공유 링크 아님) — "완료"를 누르면 ② 형식 고르기로
+  // 이어 주고, 거기서만 "홈페이지에서 보기"를 보인다. 저장값을 읽은 뒤 한 번 정한다.
+  const [firstFlow, setFirstFlow] = useState(false);
+  useEffect(() => {
+    if (!ready || firstVisitRef.current !== null) return;
+    firstVisitRef.current =
+      attended.size === 0 && !/code=/.test(window.location.href);
+  }, [ready, attended]);
+  const finishPicker = () => {
+    setPickerChoice(false);
+    if (firstVisitRef.current) {
+      firstVisitRef.current = false;
+      setFirstFlow(true);
+      go("make");
+    }
   };
+  // 관리 화면에 들어온 뒤로 체크가 바뀌었는지 — 들어올 때의 체크를 기억해 둔다
+  // (렌더 중에 맞추는 상태 — effect를 거치지 않고 같은 렌더에서 바로 반영).
+  const [manageBase, setManageBase] = useState<ReadonlySet<string> | null>(
+    null,
+  );
+  if (screen === "manage" && ready && manageBase === null)
+    setManageBase(attended);
+  if (screen !== "manage" && manageBase !== null) setManageBase(null);
+  const manageChanged = manageBase !== null && !sameSet(manageBase, attended);
+  // ② 형식 고르기를 떠나면 처음 흐름 표시도 끝낸다.
+  if (firstFlow && screen !== "make" && !screen.startsWith("make-"))
+    setFirstFlow(false);
+  const trail = screenTrail(screen);
+  const hasRecords = ready && summary.attendedCount > 0;
+
   // 첫 방문(체크 0개)에 자동으로 열린 체크 창은 첫 체크 뒤에도 열어 둔다 —
   // 체크하는 순간 "체크 0개" 조건이 풀려 창이 닫히지 않게 선택을 고정한다.
   const toggleUnit = (id: string) => {
@@ -185,25 +204,25 @@ export function AttendanceView({
     toggle(id);
   };
 
-  // 공유 링크(#code=… 또는 ?code=…)로 들어온 경우 — 주소의 코드를 읽어 공유 창을
-  // 연다(주소는 확인을 끝낼 때 비운다). 받은 기록을 먼저 보여주려고 체크 창은 닫아 둔다.
+  // 공유 링크(#code=… 또는 ?code=…)로 들어온 경우 — 코드를 읽어 관리 화면에서 받은
+  // 기록 확인을 띄운다(해시 코드는 parseScreenHash가 이미 관리 화면으로 읽는다). 주소의
+  // 코드는 확인을 끝낼 때 지운다. 받은 기록을 먼저 보여주려고 체크 창은 닫아 둔다.
   // 오늘 날짜가 정해진 뒤에 읽는다 — 그 전엔 빌드 뒤 지난 공연일이 목록에 없어
   // 그 날 체크가 빠진다.
-  const readCodeRef = useRef(false);
+  const readCodeRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!today || readCodeRef.current) return;
-    readCodeRef.current = true;
-    // #code=(공유 링크 기본)와 ?code=(직접 붙인 주소) 둘 다 읽는다.
-    const code =
-      extractCode(window.location.hash) ?? extractCode(window.location.search);
-    if (!code) return;
-    const ids = decodeAttendance(code, units);
+    if (!today) return;
+    const searchCode = extractCode(window.location.search);
+    const incomingCode = code ?? searchCode;
+    if (!incomingCode || readCodeRef.current === incomingCode) return;
+    readCodeRef.current = incomingCode;
+    if (searchCode && !code) replace("manage");
+    const ids = decodeAttendance(incomingCode, units);
     if (!ids) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소(hash)는 브라우저에서만 읽을 수 있다(정적 HTML과 첫 렌더를 맞추려 effect에서 한 번).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소는 브라우저에서만 읽을 수 있다(정적 HTML과 첫 렌더를 맞추려 effect에서).
     setIncoming({ ids, source: "공유 링크" });
-    setPanel("share");
     setPickerChoice(false);
-  }, [units, today]);
+  }, [code, today, units, replace]);
 
   // 성불·성불 대기 곡 수는 아래 목록 카드 탭에 있어서 여기선 겹치지 않게
   // 참전 횟수와 성불률(전체 곡 중 들은 곡 비율)만. 협업곡은 들은 곡 목록엔 들어가도
@@ -229,111 +248,144 @@ export function AttendanceView({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 현황 + 버튼 — 태블릿 이상은 한 줄 막대(왼쪽 숫자, 오른쪽 버튼). 모바일은
-          숫자를 따로 카드로 세우고 그 아래에 버튼을 배경 없이 한 줄로 나열한다.
-          작은 창은 이 묶음 전체 폭 기준(모바일은 폭만큼 펼침). */}
-      {/* 면은 곡·공연 목록 필터 카드와 같은 어두운 면(ZUTOPIA_SURFACE_CLASS). z-10은
-          흐림(backdrop) 면끼리 겹칠 때 작은 창이 아래 목록 카드에 가리지 않게. */}
-      <div
-        className={cn(
-          "relative z-10 flex flex-col gap-3",
-          "tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-5 tablet:px-4 tablet:py-2.5",
-          "tablet:rounded-card tablet:border tablet:border-white/10 tablet:bg-black/60 tablet:shadow-card tablet:backdrop-blur-md",
-        )}
-      >
-        <dl
+      {/* 첫 화면 — 숫자 요약·메뉴·백업 안내를 카드 하나에. 기록이 없으면 카드 대신
+          아래 빈 안내(공연 체크 버튼)만. */}
+      {screen === "home" && (!ready || hasRecords) && (
+        <section
+          aria-label="참전 기록 요약"
           className={cn(
-            "grid grid-cols-2 py-3",
+            "tablet:gap-5 tablet:p-5 flex flex-col gap-4 p-4",
             ZUTOPIA_SURFACE_CLASS,
-            "tablet:flex tablet:gap-6 tablet:border-0 tablet:bg-transparent tablet:p-0 tablet:shadow-none tablet:backdrop-blur-none",
           )}
         >
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="tablet:flex-row tablet:items-baseline tablet:gap-1.5 flex flex-col items-center gap-0.5"
-            >
-              {/* 읽는 순서는 이름 → 숫자(dt 먼저), 보이는 순서는 숫자 → 이름 */}
-              <dt className="order-last text-sm text-white/60">{stat.label}</dt>
-              <dd
+          <dl className="flex items-baseline gap-6">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex items-baseline gap-1.5">
+                {/* 읽는 순서는 이름 → 숫자(dt 먼저), 보이는 순서는 숫자 → 이름 */}
+                <dt className="order-last text-sm text-white/60">
+                  {stat.label}
+                </dt>
+                <dd
+                  className={cn(
+                    "text-3xl font-bold tabular-nums",
+                    stat.highlight ? "text-ztmy-magenta" : "text-white",
+                  )}
+                >
+                  {ready ? stat.value : "–"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="tablet:grid-cols-2 grid grid-cols-1 gap-3">
+            <MenuButton
+              title="참전 이력 관리"
+              note="공연 체크 · 백업 · 불러오기"
+              onClick={() => go("manage")}
+            />
+            <MenuButton
+              title="참전 이력 보기"
+              note="들은 곡 · 성불 대기 · 이미지 만들기"
+              disabled={!hasRecords}
+              onClick={() => go("view")}
+            />
+          </div>
+          {hasRecords && (
+            <p className="text-sm text-white/60">
+              참전 기록은 이 브라우저에만 유지됩니다.{" "}
+              <button
+                type="button"
+                onClick={() => go("manage")}
                 className={cn(
-                  "text-2xl font-bold tabular-nums",
-                  stat.highlight ? "text-ztmy-magenta" : "text-white",
+                  "rounded-control text-white/85 underline decoration-white/30 underline-offset-4 hover:text-white",
+                  FOCUS_RING,
                 )}
               >
-                {ready ? stat.value : "–"}
-              </dd>
+                백업
+              </button>
+              을 생활화 해주세요.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* 나머지 화면 — 경로 줄(앞 단계는 누르면 그 화면으로) + 이 화면의 주 동작 */}
+      {trail.length > 0 && (
+        <div className="tablet:flex-row tablet:items-center tablet:justify-between flex flex-col gap-3">
+          <nav aria-label="참전 기록 경로">
+            <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              {trail.map((step, index) =>
+                index < trail.length - 1 ? (
+                  <li key={step.screen} className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => go(step.screen)}
+                      className={cn(
+                        "rounded-control text-sm text-white/75 underline decoration-white/0 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60",
+                        FOCUS_RING,
+                      )}
+                    >
+                      {step.label}
+                    </button>
+                    <span aria-hidden className="text-sm text-white/40">
+                      ›
+                    </span>
+                  </li>
+                ) : (
+                  <li key={step.screen} aria-current="page">
+                    <h2 className="text-lg font-bold text-white">
+                      {step.label}
+                    </h2>
+                  </li>
+                ),
+              )}
+            </ol>
+          </nav>
+          {screen === "view" && (
+            // 주 동작(이미지 만들기) 옆에 관리로 가는 보조 동작 — 배경 없이 밑줄 글자만
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => go("manage")}
+                className={cn(
+                  "rounded-control flex-none px-1 py-2.5 text-base font-medium text-white/80 underline decoration-white/35 underline-offset-4 transition-colors hover:text-white hover:decoration-white",
+                  FOCUS_RING,
+                )}
+              >
+                관리
+              </button>
+              <button
+                type="button"
+                onClick={() => go("make")}
+                className={cn(
+                  SOFT_PRIMARY_BUTTON_CLASS,
+                  "tablet:flex-none flex-auto px-5 py-2.5 text-base",
+                )}
+              >
+                이미지 만들기
+              </button>
             </div>
-          ))}
-        </dl>
-        <div className="tablet:ml-auto tablet:gap-4 flex items-center gap-3">
-          <BarButton
-            tone="purple"
-            active={pickerOpen}
-            chevron={false}
-            onClick={() => setPickerChoice(!pickerOpen)}
-          >
-            공연 체크
-            {ready && (
-              <span className="text-white/70 tabular-nums">
-                {summary.attendedCount}
-              </span>
-            )}
-          </BarButton>
-          <BarButton
-            tone="link"
-            active={panel === "image"}
-            // 영수증은 들은 곡이 0곡이어도 만든다 — 형식은 창 안에서 고른다(canMakeImage).
-            disabled={!ready || summary.attendedCount === 0}
-            onClick={() => togglePanel("image")}
-          >
-            저장
-          </BarButton>
-          <BarButton
-            tone="link"
-            active={panel === "share"}
-            disabled={!ready}
-            onClick={() => togglePanel("share")}
-          >
-            백업
-          </BarButton>
+          )}
+          {screen === "manage" && (
+            <button
+              type="button"
+              onClick={() => setPickerChoice(true)}
+              className={cn(
+                SOFT_PURPLE_BUTTON_CLASS,
+                "tablet:w-auto w-full px-5 py-2.5 text-base",
+              )}
+            >
+              공연 체크
+              {ready && (
+                <span className="text-white/70 tabular-nums">
+                  {summary.attendedCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
+      )}
 
-        <Popover
-          open={panel === "image"}
-          onClose={closePanel}
-          // 만드는 중·다 만든 이미지가 실수로 한 번 건드려 사라지지 않게
-          closeOnOutside={false}
-          label="참전 기록 이미지 저장"
-          className="tablet:left-auto tablet:w-96 left-0"
-        >
-          <ImageMaker
-            summary={summary}
-            units={units}
-            attended={attended}
-            firstUnitIds={firstUnitIds}
-          />
-        </Popover>
-        <Popover
-          open={panel === "share"}
-          onClose={closePanel}
-          closeOnOutside={!incoming}
-          label="백업 · 공유 · 불러오기"
-          className="tablet:left-auto tablet:w-[26rem] left-0"
-        >
-          <SharePanel
-            units={units}
-            attended={attended}
-            ready={ready}
-            onReplace={replaceAll}
-            onImported={(previous, text) => setUndo({ previous, text })}
-            onPendingDone={finishIncoming}
-            initialPending={incoming}
-          />
-        </Popover>
-      </div>
-
-      {/* 알림 줄 — 앱 안 브라우저 경고, 불러오기 되돌리기, 백업 안내(하나씩) */}
+      {/* 알림 줄 — 앱 안 브라우저 경고 또는 불러오기 되돌리기(어느 화면에서나) */}
       {inApp ? (
         <p className="rounded-card bg-black/60 px-3 py-2.5 text-sm text-white/80">
           {inApp} 안에서 열린 페이지예요. 여기서 체크한 기록은 {inApp} 안에만
@@ -352,53 +404,90 @@ export function AttendanceView({
             "오른쪽 위 메뉴의 \u201c다른 브라우저로 열기\u201d로 Safari·Chrome에서 여는 걸 권해요."
           )}
         </p>
-      ) : undo ? (
-        <p
-          role="status"
-          className="rounded-card bg-black/60 px-3 py-2.5 text-sm text-white/80"
-        >
-          {undo.text}{" "}
-          <button
-            type="button"
-            onClick={() => {
-              replaceAll(undo.previous);
-              setUndo(null);
-            }}
-            className={cn(
-              "rounded-control text-white underline decoration-white/40 underline-offset-4",
-              FOCUS_RING,
-            )}
-          >
-            되돌리기
-          </button>
-        </p>
       ) : (
-        ready &&
-        attended.size > 0 && (
-          <p className="text-sm text-white/60">
-            참전 기록은 이 브라우저에만 유지됩니다.{" "}
+        undo && (
+          <p
+            role="status"
+            className="rounded-card bg-black/60 px-3 py-2.5 text-sm text-white/80"
+          >
+            {undo.text}{" "}
             <button
               type="button"
-              onClick={() => setPanel("share")}
+              onClick={() => {
+                replaceAll(undo.previous);
+                setUndo(null);
+              }}
               className={cn(
-                "rounded-control text-white/85 underline decoration-white/30 underline-offset-4 hover:text-white",
+                "rounded-control text-white underline decoration-white/40 underline-offset-4",
                 FOCUS_RING,
               )}
             >
-              백업
+              되돌리기
             </button>
-            을 생활화 해주세요.
           </p>
         )
       )}
 
-      <AttendanceResult
-        summary={summary}
-        units={units}
-        liveCounts={liveCounts}
-        ready={ready}
-        onOpenPicker={() => setPickerChoice(true)}
-      />
+      {screen === "manage" && (
+        <ManageScreen
+          units={units}
+          attended={attended}
+          ready={ready}
+          checkedCount={summary.attendedCount}
+          pending={incoming}
+          changed={manageChanged}
+          onReplace={replaceAll}
+          onImported={(previous, text) => setUndo({ previous, text })}
+          onPendingDone={finishIncoming}
+          onRemake={() => go("make")}
+        />
+      )}
+
+      {screen === "home" && ready && summary.attendedCount === 0 && (
+        <AttendanceResult
+          summary={summary}
+          units={units}
+          liveCounts={liveCounts}
+          ready={ready}
+          onOpenPicker={() => setPickerChoice(true)}
+        />
+      )}
+
+      {screen === "view" && (
+        <AttendanceResult
+          summary={summary}
+          units={units}
+          liveCounts={liveCounts}
+          ready={ready}
+          onOpenPicker={() => setPickerChoice(true)}
+        />
+      )}
+
+      {screen === "make" && ready && (
+        <ImageChooser
+          summary={summary}
+          units={units}
+          attended={attended}
+          firstUnitIds={firstUnitIds}
+          showSiteOption={firstFlow}
+          onChoose={(format) =>
+            go(format === "square" ? "make-square" : "make-receipt")
+          }
+          onViewSite={() => go("view")}
+        />
+      )}
+
+      {(screen === "make-square" || screen === "make-receipt") && ready && (
+        <ImageResultScreen
+          // 형식이 바뀌면 새로 만든다
+          key={screen}
+          format={screen === "make-square" ? "square" : "receipt"}
+          summary={summary}
+          units={units}
+          attended={attended}
+          firstUnitIds={firstUnitIds}
+        />
+      )}
 
       <SidePanel
         open={pickerOpen}
@@ -418,8 +507,9 @@ export function AttendanceView({
           onSetMany={setMany}
           onOpenImport={() => {
             setPickerChoice(false);
-            setPanel("share");
+            go("manage");
           }}
+          onDone={finishPicker}
         />
       </SidePanel>
     </div>

@@ -10,49 +10,28 @@ import {
 import { DownloadIcon } from "@/components/icons/DownloadIcon";
 import { ShareIcon } from "@/components/icons/ShareIcon";
 import { CopyIcon } from "@/components/icons/CopyIcon";
+import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import type { AttendanceSummary } from "@/features/zutopia/attendance/summarize";
 import {
   NICKNAME_MAX_LENGTH,
   useNickname,
 } from "@/features/zutopia/attendance/useNickname";
-import { pickShareLayout, SHARE_PIXEL_RATIO, SHARE_SIZE } from "./layout";
-import { buildFontEmbedCss } from "./font-embed";
+import { pickShareLayout } from "./layout";
 import { saveActions } from "./save-actions";
 import { ShareImage } from "./ShareImage";
-import { canMakeImage, imageFileName, type ImageFormat } from "./image-format";
-import { useImageFormat } from "./useImageFormat";
+import { imageFileName, type ImageFormat } from "./image-format";
+import { captureImage } from "./capture";
 import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
-import { ReceiptImage, RECEIPT_WIDTH } from "./receipt/ReceiptImage";
+import { ReceiptImage } from "./receipt/ReceiptImage";
 
-const FORMAT_OPTIONS: { value: ImageFormat; label: string }[] = [
-  { value: "square", label: "정사각형" },
-  { value: "receipt", label: "영수증" },
-];
 const LANG_OPTIONS: { value: ReceiptLang; label: string }[] = [
   { value: "en", label: "EN" },
   { value: "ko", label: "한국어" },
   { value: "ja", label: "日本語" },
 ];
-/** 영수증 글꼴 — 쓰인 글자의 조각을 캡처 전에 확실히 받는다. */
-const RECEIPT_FONTS = ["ReceiptPixel", "ReceiptHangul"];
 const SHARE_TEXT =
   "나의 ZUTOMAYO 라이브 참전 기록 #ずとまよ #즛토마요\nhttps://ztmy-sounds.fans/zutopia/attendance";
-
-/** 화면 밖 이미지 안의 그림(로고·커버)이 다 받아질 때까지 기다린다(최대 4초). */
-async function waitForImages(node: HTMLElement, timeoutMs = 4000) {
-  const waitAll = Promise.all(
-    [...node.querySelectorAll("img")].map((img) =>
-      img.complete && img.naturalWidth > 0
-        ? Promise.resolve()
-        : img.decode().catch(() => undefined),
-    ),
-  );
-  await Promise.race([
-    waitAll,
-    new Promise((resolve) => setTimeout(resolve, timeoutMs)),
-  ]);
-}
 
 interface Result {
   blob: Blob;
@@ -60,56 +39,26 @@ interface Result {
   format: ImageFormat;
 }
 
-/** 두세 칸 토글(aria-pressed 버튼 묶음) */
-function Toggle<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  /** 만드는 동안 잠근다(형식·언어가 바뀌면 그리는 중인 그림과 캡처 크기가 어긋난다) */
-  disabled?: boolean;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-1.5">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            value === option.value
-              ? SOFT_PRIMARY_BUTTON_CLASS
-              : SOFT_BUTTON_CLASS,
-            "flex-1",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
+/** 만들 때 쓴 값 — 바뀌면 "다시 만들기"를 켠다. */
+interface MadeWith {
+  nickname: string;
+  lang: ReceiptLang;
 }
 
 /**
- * 이미지 만들기 모달의 내용 — 닉네임 입력 → 만들기 → 같은 모달 안에서 완성
- * 이미지 미리보기 + 저장·공유·다시 만들기. 형식은 정사각형(1080 배치 → 2160×2160)과
- * 영수증(폭 RECEIPT_WIDTH, 높이는 내용만큼, EN/한국어/日本語) 두 가지. 만드는 동안만
- * 화면 밖에 그려 PNG로 만든다.
+ * ③ 완성 화면 — 들어오면 고른 형식으로 바로 한 번 만들어(화면 밖에 그려 PNG)
+ * 미리보기 + 저장·공유·복사를 띄운다. 닉네임·(영수증이면) 언어를 바꾸면 "다시
+ * 만들기"가 켜진다(입력할 때마다 만들지 않는다 — 한 번에 1~2초). 만드는 동안
+ * 입력은 잠근다(그리는 중인 그림과 캡처가 어긋나지 않게).
  */
-export function ImageMaker({
+export function ImageResultScreen({
+  format,
   summary,
   units,
   attended,
   firstUnitIds,
 }: {
+  format: ImageFormat;
   summary: AttendanceSummary;
   units: LiveUnit[];
   attended: ReadonlySet<string>;
@@ -117,22 +66,23 @@ export function ImageMaker({
 }) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [nickname, setNickname] = useNickname();
+  const [lang, setLang] = useState<ReceiptLang>("en");
   const [createdAt, setCreatedAt] = useState<Date | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [madeWith, setMadeWith] = useState<MadeWith | null>(null);
   const [error, setError] = useState<string | null>(null);
   const rendering = createdAt !== null;
   const layout = pickShareLayout(summary.heard.length);
-  const [format, chooseFormat] = useImageFormat();
-  const [lang, setLang] = useState<ReceiptLang>("en");
-  const makeable = canMakeImage(format, {
-    attendedCount: summary.attendedCount,
-    heardCount: summary.heard.length,
-  });
   const receipt = useMemo(
     () => buildReceipt({ units, attended, summary, firstUnitIds, lang }),
     [units, attended, summary, firstUnitIds, lang],
   );
-  // 만드는 도중 창이 닫히면 결과를 버린다(만든 그림 메모리가 새지 않게).
+  const dirty =
+    madeWith !== null &&
+    (madeWith.nickname !== nickname ||
+      (format === "receipt" && madeWith.lang !== lang));
+
+  // 만드는 도중 화면을 떠나면 결과를 버린다(만든 그림 메모리가 새지 않게).
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -141,7 +91,7 @@ export function ImageMaker({
     };
   }, []);
 
-  // 결과를 버리거나 모달을 닫으면 만든 그림의 메모리를 돌려준다.
+  // 결과를 바꾸거나 화면을 떠나면 만든 그림의 메모리를 돌려준다.
   useEffect(() => {
     if (!result) return;
     return () => URL.revokeObjectURL(result.url);
@@ -150,38 +100,18 @@ export function ImageMaker({
   const make = async () => {
     setError(null);
     setCreatedAt(new Date());
-    // 화면 밖 이미지가 그려지고 레이아웃/스타일 계산이 완료될 때까지 두 프레임 기다린다.
+    const used = { nickname, lang };
+    // 화면 밖 이미지가 그려지고 레이아웃/스타일 계산이 끝날 때까지 두 프레임 기다린다.
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
     try {
       const node = nodeRef.current;
       if (!node) throw new Error("image node missing");
-      if (format === "receipt")
-        await Promise.all(
-          RECEIPT_FONTS.map((family) =>
-            document.fonts.load(`24px "${family}"`, node.textContent ?? ""),
-          ),
-        );
-      await document.fonts.ready;
-      await waitForImages(node);
-      // 라이브러리는 누를 때 불러온다(페이지 첫 로딩에 싣지 않게).
-      const [{ toBlob }, fontEmbedCSS] = await Promise.all([
-        import("html-to-image"),
-        buildFontEmbedCss(node),
-      ]);
-      const receiptMode = format === "receipt";
-      const blob = await toBlob(node, {
-        // 영수증은 높이가 내용만큼 — 그려진 노드의 실제 높이로 잰다.
-        width: receiptMode ? RECEIPT_WIDTH : SHARE_SIZE,
-        height: receiptMode ? node.offsetHeight : SHARE_SIZE,
-        pixelRatio: SHARE_PIXEL_RATIO,
-        // 필요한 글꼴 서브셋만(안 넘기면 글꼴 파일 수백 개, 약 10MB를 받는다).
-        fontEmbedCSS,
-      });
-      if (!blob) throw new Error("empty image");
+      const blob = await captureImage(node, format);
       if (!mountedRef.current) return;
       setResult({ blob, url: URL.createObjectURL(blob), format });
+      setMadeWith(used);
     } catch {
       if (mountedRef.current)
         setError("이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -190,71 +120,88 @@ export function ImageMaker({
     }
   };
 
-  if (result) {
-    return <ResultView result={result} onRemake={() => setResult(null)} />;
-  }
+  // 들어오면 한 번 만든다(개발 모드에서 effect가 두 번 돌아도 한 번만).
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    void make();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 들어올 때 한 번만
+  }, []);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Toggle
-        label="이미지 형식"
-        options={FORMAT_OPTIONS}
-        value={format}
-        onChange={chooseFormat}
-        disabled={rendering}
-      />
-      {format === "receipt" && (
-        <Toggle
-          label="영수증 언어"
-          options={LANG_OPTIONS}
-          value={lang}
-          onChange={setLang}
-          disabled={rendering}
-        />
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+      {result ? (
+        <ResultView result={result} />
+      ) : (
+        <div
+          className={cn(
+            "flex aspect-square items-center justify-center text-sm text-white/70",
+            ZUTOPIA_SURFACE_CLASS,
+          )}
+        >
+          {error ?? "이미지 만드는 중…"}
+        </div>
       )}
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm text-white/70">닉네임</span>
-        <input
-          type="text"
-          value={nickname}
-          maxLength={NICKNAME_MAX_LENGTH}
-          onChange={(event) => setNickname(event.target.value)}
-          placeholder="나의"
-          className="focus-visible:outline-ztmy-magenta rounded-control h-11 border border-white/15 bg-black/30 px-3 text-base text-white placeholder:text-white/35 focus-visible:outline-2"
-        />
-      </label>
-      <p className="text-sm text-white/60">
-        {format === "receipt" ? (
-          "닉네임은 NAME 줄에 들어가요(비우면 생략)"
-        ) : (
-          <>
-            제목: {nickname.trim() ? `${nickname.trim()}의` : "나의"} ZUTOMAYO
-            라이브 참전 기록
-          </>
+
+      <div className={cn("flex flex-col gap-3 p-4", ZUTOPIA_SURFACE_CLASS)}>
+        {format === "receipt" && (
+          <div role="group" aria-label="영수증 언어" className="flex gap-1.5">
+            {LANG_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={lang === option.value}
+                disabled={rendering}
+                onClick={() => setLang(option.value)}
+                className={cn(
+                  lang === option.value
+                    ? SOFT_PRIMARY_BUTTON_CLASS
+                    : SOFT_BUTTON_CLASS,
+                  "flex-1",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         )}
-      </p>
-      <button
-        type="button"
-        onClick={make}
-        disabled={rendering || !makeable}
-        className={cn(
-          SOFT_PRIMARY_BUTTON_CLASS,
-          "w-full px-4 py-3 text-base disabled:opacity-50",
-        )}
-      >
-        {rendering ? "이미지 만드는 중…" : "이미지 만들기"}
-      </button>
-      {!makeable && format === "square" && summary.attendedCount > 0 && (
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm text-white/70">닉네임</span>
+          <input
+            type="text"
+            value={nickname}
+            maxLength={NICKNAME_MAX_LENGTH}
+            disabled={rendering}
+            onChange={(event) => setNickname(event.target.value)}
+            placeholder="나의"
+            className="focus-visible:outline-ztmy-magenta rounded-control h-11 border border-white/15 bg-black/30 px-3 text-base text-white placeholder:text-white/35 focus-visible:outline-2 disabled:opacity-60"
+          />
+        </label>
         <p className="text-sm text-white/60">
-          체크한 공연의 세트리스트가 아직 없어 정사각형은 만들 수 없어요.
-          영수증은 만들 수 있어요.
+          {format === "receipt" ? (
+            "닉네임은 NAME 줄에 들어가요(비우면 생략)"
+          ) : (
+            <>
+              제목: {nickname.trim() ? `${nickname.trim()}의` : "나의"} ZUTOMAYO
+              라이브 참전 기록
+            </>
+          )}
         </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-white/70">
-          {error}
-        </p>
-      )}
+        <button
+          type="button"
+          onClick={make}
+          disabled={rendering || (!dirty && !error)}
+          className={cn(SOFT_BUTTON_CLASS, "w-full justify-center")}
+        >
+          {rendering ? "이미지 만드는 중…" : "다시 만들기"}
+        </button>
+        {error && result && (
+          <p role="alert" className="text-sm text-white/70">
+            {error}
+          </p>
+        )}
+      </div>
 
       {createdAt &&
         createPortal(
@@ -285,14 +232,8 @@ export function ImageMaker({
   );
 }
 
-/** 이미지 생성 완료 — 미리보기 + 저장·공유·다시 만들기. */
-function ResultView({
-  result,
-  onRemake,
-}: {
-  result: Result;
-  onRemake: () => void;
-}) {
+/** 완성 이미지 — 미리보기 + 저장·공유·복사. */
+function ResultView({ result }: { result: Result }) {
   const [copied, setCopied] = useState(false);
   const fileName = imageFileName(result.format);
   const file = new File([result.blob], fileName, { type: "image/png" });
@@ -351,8 +292,8 @@ function ResultView({
   return (
     <div className="flex flex-col gap-3">
       {result.format === "receipt" ? (
-        // 영수증은 세로로 길다 — 이미지 비율대로, 창 안에서 스크롤
-        <div className="rounded-card max-h-[60vh] overflow-y-auto">
+        // 영수증은 세로로 길다 — 이미지 비율대로, 상자 안에서 스크롤
+        <div className="rounded-card max-h-[70vh] overflow-y-auto">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={result.url}
@@ -396,13 +337,6 @@ function ResultView({
             {action.kind === "copy" && copied ? "복사됨!" : action.label}
           </button>
         ))}
-        <button
-          type="button"
-          onClick={onRemake}
-          className={cn(SOFT_BUTTON_CLASS, "col-span-2 justify-center")}
-        >
-          닉네임 바꿔서 다시 만들기
-        </button>
       </div>
     </div>
   );

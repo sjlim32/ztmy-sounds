@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { ThumbImage } from "@/components/ThumbImage";
 import { cn } from "@/lib/utils";
-import { FOCUS_RING } from "@/components/button-styles";
+import {
+  FOCUS_RING,
+  SOFT_PRIMARY_BUTTON_CLASS,
+} from "@/components/button-styles";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import {
@@ -60,6 +63,7 @@ export function AttendPicker({
   onToggle,
   onSetMany,
   onOpenImport,
+  onDone,
 }: {
   units: LiveUnit[];
   attended: ReadonlySet<string>;
@@ -69,6 +73,8 @@ export function AttendPicker({
   onSetMany: (ids: string[], checked: boolean) => void;
   /** 다른 기기 기록 불러오기(공유 창 열기) */
   onOpenImport: () => void;
+  /** 있으면 창 아래에 붙은 "완료" 버튼(체크 1개 이상일 때 켜짐) */
+  onDone?: () => void;
 }) {
   const years = groupUnitsByYear(units);
   const [openYears, setOpenYears] = useState<ReadonlySet<string>>(
@@ -164,6 +170,19 @@ export function AttendPicker({
           </section>
         );
       })}
+      {onDone && (
+        // 목록 끝이 아니라 창 아래에 붙여 둔다(스크롤해도 보이게).
+        <div className="bg-background sticky bottom-0 z-10 -mx-4 -mb-8 px-4 pt-2 pb-4">
+          <button
+            type="button"
+            onClick={onDone}
+            disabled={!ready || attended.size === 0}
+            className={cn(SOFT_PRIMARY_BUTTON_CLASS, "w-full py-3 text-base")}
+          >
+            완료
+          </button>
+        </div>
+      )}
     </div>
   );
 }
