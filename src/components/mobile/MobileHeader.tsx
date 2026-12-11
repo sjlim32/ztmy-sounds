@@ -8,7 +8,14 @@ import { BackLink } from "@/components/BackLink";
 import { HomeLink } from "@/components/HomeLink";
 import { ShareButton } from "@/components/ShareButton";
 import { LOGO } from "@/lib/seo";
-import { findSitePage, getParentPage } from "@/components/site-pages";
+import {
+  findSitePage,
+  getParentPage,
+  sitePageLabel,
+} from "@/components/site-pages";
+import { LangSwitcher } from "@/components/LangSwitcher";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedHref, stripLangPrefix } from "@/i18n/locales";
 import { HEADER_TITLE_TRANSITION } from "@/components/mobile/header-title-transition";
 
 /**
@@ -22,12 +29,20 @@ import { HEADER_TITLE_TRANSITION } from "@/components/mobile/header-title-transi
  * 곡 상세(가이드·슬램)에선 그 곡 주소를 공유할 수 있게 우측에 공유를 더합니다.
  */
 export function MobileHeader() {
+  const { lang, t } = useI18n();
   const pathname = usePathname();
+  // 이름·뒤로가기는 언어 접두어(/ja 등)를 뗀 경로로 고른다.
+  const sitePath = stripLangPrefix(pathname);
   const isHome = pathname === "/";
-  const isSongDetail = /^\/(guide|slam)\/[^/]+/.test(pathname);
-  const pageLabel = isHome ? null : findSitePage(pathname)?.label;
+  const isSongDetail = /^\/(guide|slam)\/[^/]+/.test(sitePath);
+  const sitePage = isHome ? undefined : findSitePage(sitePath);
+  const pageLabel = sitePage ? sitePageLabel(sitePage, t.common) : null;
   // 브라우저 기록이 아니라 한 단계 위 페이지로(PC 헤더와 같은 규칙).
-  const back = getParentPage(pathname);
+  const parent = getParentPage(sitePath, t.common);
+  const back = parent && {
+    ...parent,
+    href: localizedHref(parent.href, lang),
+  };
 
   const router = useRouter();
 
@@ -126,8 +141,13 @@ export function MobileHeader() {
               tooltipClassName="top-full bottom-auto mt-2 mb-0"
             />
           )}
+          <LangSwitcher compact />
           {!isHome && (
-            <HomeLink label="메인으로" showLabel={false} className="border-0" />
+            <HomeLink
+              label={t.common.home}
+              showLabel={false}
+              className="border-0"
+            />
           )}
         </div>
       </header>

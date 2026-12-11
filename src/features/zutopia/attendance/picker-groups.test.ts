@@ -65,4 +65,8 @@ describe("groupUnitsByYear", () => {
     const years = groupUnitsByYear(units);
     expect(years.map((year) => year.unitIds.length)).toEqual([3, 3]);
   });
+  test("group-title-by-lang", () => {
+    const [first] = groupUnitsByYear(units, "ja")[0].groups;
+    expect(first.title).toBe("fes-ja");
+  });
 });

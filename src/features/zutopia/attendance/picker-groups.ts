@@ -1,4 +1,6 @@
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
+import type { Lang } from "@/i18n/locales";
+import { unitTitle } from "./localize";
 
 export interface UnitGroup {
   key: string;
@@ -20,7 +22,10 @@ export interface YearGroup {
  * 하나로 묶고, 묶음을 첫 공연일의 해로 다시 묶는다(해를 넘기는 투어가 두 해로
  * 쪼개지지 않게). units는 최신순으로 들어오므로 해·묶음도 최신순이다.
  */
-export function groupUnitsByYear(units: LiveUnit[]): YearGroup[] {
+export function groupUnitsByYear(
+  units: LiveUnit[],
+  lang: Lang = "ko",
+): YearGroup[] {
   const groups = new Map<string, UnitGroup>();
   for (const unit of units) {
     const key = unit.tourId ?? unit.liveId;
@@ -29,7 +34,7 @@ export function groupUnitsByYear(units: LiveUnit[]): YearGroup[] {
     else
       groups.set(key, {
         key,
-        title: unit.titleKo ?? unit.title,
+        title: unitTitle(unit, lang),
         imageUrl: unit.groupImageUrl,
         units: [unit],
       });

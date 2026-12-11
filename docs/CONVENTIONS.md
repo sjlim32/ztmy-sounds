@@ -16,6 +16,10 @@ src/
       zutopia/              # /zutopia, /zutopia/[category], /zutopia/[category]/[slug],
                              # /zutopia/albums, /zutopia/songs
       credits/              # /credits
+    [lang]/                 # 일본어·영어(/ja·/en) 루트 레이아웃 — 번역된 페이지만
+                             # (지금은 zutopia/attendance). 셸은 site-shell.tsx를
+                             # (pages)/layout.tsx와 같이 씀(아래 "다국어")
+    site-shell.tsx          # html·body·글꼴·머리·바닥글 공통 셸(언어만 받음)
     (pwa)/                  # 서비스워커 전용 라우트 그룹 (레이아웃 없음)
       serwist/              # 서비스워커를 서빙하는 라우트 핸들러
       sw.ts                 # 서비스워커 엔트리
@@ -761,6 +765,8 @@ src/
     artist.ts               # 아티스트 정보
     event.ts                # 공연 정보
     social-links.ts         # 소셜 링크
+  i18n/                     # 다국어 — 언어·주소 규칙(locales.ts), 사전(dictionaries/),
+                             # I18nProvider·useI18n, useSitePath, 자동 이동 스크립트
   lib/                      # 여러 기능이 공유하는 프레임워크 비의존 로직
     supabase/                # Supabase 클라이언트 (빌드 타임 전용 — 아래 "곡 데이터" 참고)
                              # fetch-all.ts fetchAllRows — 1000행(max_rows)을 넘을 수 있는
@@ -983,6 +989,32 @@ src/
   **글꼴 파일은 저장소·사이트에 넣지 않습니다**(`receipt-fonts.test.ts`가 확인). 문구를 바꾸면 PC에
   받은 글꼴로 `node scripts/ztmy-moji-paths.mjs <ZTMY_MOJI-R.otf 경로>`.
 - 로고는 공식 로고를 보라(#6f2add) 한 색으로 바꾼 `public/assets/logo/zutomayo-logo-jp-purple.svg`.
+
+### 다국어(일본어·영어)
+
+- 한국어는 접두어 없는 지금 주소, 일본어·영어는 `/ja`·`/en`(`app/[lang]` — 값은 `ja`·`en`만, `dynamicParams = false`).
+  두 루트 레이아웃(`(pages)/layout.tsx`, `[lang]/layout.tsx`)은 공통 셸 `app/site-shell.tsx`를 같이 쓰고 언어만 다르다
+  (`<html lang>`, `I18nProvider`). 언어를 오가면 루트 레이아웃이 달라 전체 새로고침.
+- 일본어·영어판이 있는 페이지는 `src/i18n/locales.ts`의 `LOCALIZED_PATHS` 한 곳(지금은 `/zutopia/attendance`). 메뉴 링크는
+  `localizedHref`를 거쳐 그 언어판이 있는 곳만 그 언어로, 나머지는 한국어 페이지로 간다. 셸(머리·메뉴)의 경로 비교는
+  `useSitePath()`(접두어를 뗀 경로)로.
+- 문구는 `src/i18n/dictionaries/{ko,ja,en}.ts` — 한국어가 기준 타입(`Dictionary`), 일본어·영어는 같은 키를 다 채워야 타입 검사가
+  통과한다(빈 값·한글은 `dictionaries.test.ts`가 잡음). 숫자·이름이 끼는 문구는 함수. 서버 컴포넌트는 `getDictionary(lang)`,
+  클라이언트는 `useI18n()`. 순수 모듈은 한국어 문구 대신 종류(예: `ImportSource`, `InAppBrowser`)를 돌려주고 화면이 사전으로 바꾼다.
+- 데이터 이름은 번역하지 않고 고른다: 곡 제목은 `setlistTitles(titles, lang)`(일본어 원제 / 영어 제목), 공연명 `unitTitle`(일본어
+  원래 이름, 영어 `title_en`), 지역 `unitPlace`(일본어·영어는 원문 `regionOriginal`), 요일은 사전.
+- 팬 용어: 성불 → `成仏` / `Heard live`, 성불 대기 → `成仏待ち` / `Not yet heard`(영수증 라벨과 맞춤).
+- 자동 이동: 한국어 셸이 body 맨 앞에 넣는 인라인 스크립트(`lang-redirect-script.ts`, 그리기 전에 돌아 한국어가 번쩍이지 않음).
+  번역된 페이지에서만, 언어 고르기로 기억한 값(localStorage `ztmy-sounds:lang`)이 우선이고 없으면 브라우저 언어 —
+  목록에 한국어가 하나라도 있으면 한국어(영어 OS의 한국 팬), 없으면 일본어·영어 중 먼저 나온 것, 그 밖의 언어는 영어.
+  검색 로봇은 옮기지 않는다. 쿼리·해시(`#code=` 등)는 넘긴다. 규칙을 바꾸면 `pickBrowserLang`과 스크립트를 같이.
+- 언어 고르기(`LangSwitcher`)는 그 페이지의 다른 언어판이 있을 때만 위쪽 메뉴에(PC는 이름, 모바일은 KO·JA·EN 코드).
+- 참전 기록 이미지·공유 문구·공유 링크의 주소는 이미지 언어가 아니라 **페이지 언어**(`attendancePageUrl`) — 한국어 페이지에서
+  만든 EN 영수증은 한국어 주소. 영수증 기본 언어는 일본어·영어 페이지면 그 언어, 한국어 페이지면 EN(`defaultReceiptLang`).
+- 번역 범위(참전 기록 폴더 + 셸 파일)에 한글 문구가 남으면 `src/i18n/no-hangul-in-scope.test.ts`가 실패한다. 한글이 있어야 하는
+  파일(한국어 영수증 라벨 등)은 그 테스트의 예외 목록에 이유와 함께.
+- 새 페이지를 번역할 때: `app/[lang]/…`에 페이지(본문은 한국어 페이지와 같은 컴포넌트를 `lang`만 달리) → `LOCALIZED_PATHS`에 경로 →
+  문구를 사전으로 → 한글 검사 범위에 파일 추가. 일본어·영어판이 없는 페이지(검색 창 내용, 바닥글 등)는 아직 한국어(2단계).
 
 ### 활동 연혁: 위치 계산 · 확대 단계
 

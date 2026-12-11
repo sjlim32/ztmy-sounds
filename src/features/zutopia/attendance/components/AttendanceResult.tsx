@@ -13,7 +13,6 @@ import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
 import { Popover } from "@/components/Popover";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import { formatDateWithWeekday } from "./date-format";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
 import { ExternalLinkIcon } from "@/components/icons/ExternalLinkIcon";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
@@ -21,6 +20,8 @@ import type {
   AttendanceSong,
   AttendanceSummary,
 } from "@/features/zutopia/attendance/summarize";
+import { useI18n } from "@/i18n/I18nProvider";
+import { unitDetail, unitTitle } from "@/features/zutopia/attendance/localize";
 
 type ListMode = "heard" | "unheard";
 
@@ -46,6 +47,8 @@ export function AttendanceResult({
   ready: boolean;
   onOpenPicker: () => void;
 }) {
+  const { t } = useI18n();
+  const text = t.attendance.result;
   const [mode, setMode] = useState<ListMode>("heard");
   // 들은 공연일 팝오버가 열린 곡(한 번에 하나만)
   const [openSongId, setOpenSongId] = useState<string | null>(null);
@@ -62,15 +65,14 @@ export function AttendanceResult({
         )}
       >
         <p className={cn("text-base text-white/70", "tablet:text-lg")}>
-          아직 체크한 공연이 없어요. 다녀온 공연일을 체크하면 라이브로 들은
-          곡(성불)과 아직 못 들은 곡(성불 대기)을 모아 보여 줘요.
+          {text.empty}
         </p>
         <button
           type="button"
           onClick={onOpenPicker}
           className={cn(SOFT_PURPLE_BUTTON_CLASS, "px-4 py-2 text-sm")}
         >
-          공연 체크하기
+          {text.emptyCta}
         </button>
       </div>
     );
@@ -83,15 +85,15 @@ export function AttendanceResult({
   const modes = [
     {
       key: "heard",
-      label: "성불",
+      label: text.heard,
       count: summary.heard.length,
-      note: "라이브로 들은 곡 · 많이 들은 순",
+      note: text.heardNote,
     },
     {
       key: "unheard",
-      label: "성불 대기",
+      label: text.unheard,
       count: summary.unheard.length,
-      note: "아직 못 들은 곡 · 발매일 순",
+      note: text.unheardNote,
     },
   ] as const;
   const current = modes.find((item) => item.key === mode)!;
@@ -104,7 +106,7 @@ export function AttendanceResult({
       <div className="tablet:flex-row tablet:items-center tablet:gap-4 tablet:px-4 flex flex-col gap-2 border-b border-white/10 px-3 py-3">
         <div
           role="group"
-          aria-label="목록 고르기"
+          aria-label={text.tabsLabel}
           className="flex shrink-0 gap-6"
         >
           {modes.map((item) => {
@@ -156,7 +158,7 @@ export function AttendanceResult({
             rel="noopener noreferrer"
             className={cn(SOFT_BUTTON_CLASS, "h-9 shrink-0 py-0")}
           >
-            노래별 마지막 라이브
+            {text.lastLive}
             <ExternalLinkIcon className="size-3.5 text-white/60" />
           </a>
         </div>
@@ -229,7 +231,9 @@ function SongRow({
       popover.style.right = "0";
     }
   }, [open]);
-  const titles = setlistTitles(song);
+  const { lang, t } = useI18n();
+  const text = t.attendance.result;
+  const titles = setlistTitles(song, lang);
   const body = (
     <>
       {song.coverSrc ? (
@@ -257,7 +261,7 @@ function SongRow({
       </span>
       {count === null && (
         <span className="shrink-0 text-sm text-white/55">
-          {liveCount > 0 ? `전체 라이브 ${liveCount}회` : "라이브 기록 없음"}
+          {liveCount > 0 ? text.liveTotal(liveCount) : text.noLive}
         </span>
       )}
       {count !== null && (
@@ -313,31 +317,26 @@ function SongRow({
       <Popover
         open={open}
         onClose={onClose}
-        label={`${song.title} 들은 공연`}
+        label={text.heardInLabel(titles.primary)}
         // 모바일은 행 폭에 맞춰 줄바꿈, PC는 글자 길이만큼 넓혀 한 줄로 전부.
         className="pc:w-max pc:min-w-full pc:max-w-[min(40rem,calc(100vw-2rem))] left-0 mt-1 w-full p-2"
       >
         <p className="px-2 pt-1 pb-2 text-sm text-white/60">
-          들은 공연 {heardIn.length}회 · 최신 순
+          {text.heardIn(heardIn.length)}
         </p>
         <ol className="flex flex-col">
           {heardIn.map((unit) => {
             const content = (
               <>
                 <span className="block font-mono text-sm text-white/60">
-                  {formatDateWithWeekday(unit.date)}
+                  {formatDateWithWeekday(unit.date, lang)}
                 </span>
                 <span className="pc:whitespace-nowrap block text-sm break-keep text-white/90">
-                  {unit.titleKo ?? unit.title}
+                  {unitTitle(unit, lang)}
                   {(unit.city || unit.dayNumber || unit.showLabel) && (
                     <span className="text-white/50">
                       {" · "}
-                      {[
-                        unit.city,
-                        formatDayShow(unit.dayNumber, unit.showLabel),
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
+                      {unitDetail(unit, lang)}
                     </span>
                   )}
                 </span>

@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { LOGO } from "@/lib/seo";
 import {
@@ -11,7 +10,15 @@ import {
   GHOST_ICON_BUTTON_CLASS,
 } from "@/components/button-styles";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
-import { findSitePage, getParentPage } from "@/components/site-pages";
+import {
+  findSitePage,
+  getParentPage,
+  sitePageLabel,
+} from "@/components/site-pages";
+import { LangSwitcher } from "@/components/LangSwitcher";
+import { useI18n } from "@/i18n/I18nProvider";
+import { useSitePath } from "@/i18n/useSitePath";
+import { localizedHref } from "@/i18n/locales";
 
 // 하위 페이지 전용 내비게이션·검색 버튼 — 메인(/)과 출처(/credits)에선
 // SiteHeader가 null을 반환하므로 초기 홈 번들에 실리지 않게 분리한다.
@@ -63,25 +70,30 @@ const ZutopiaSearchDialog = dynamic(
  *   검색 버튼(첫 화면은 본문에 검색창이 있어서 하위 페이지에만)
  */
 export function SiteHeader() {
-  const pathname = usePathname();
+  const { t } = useI18n();
+  // 언어 접두어(/ja 등)를 뗀 경로로 비교한다. 링크는 그 언어판이 있는 페이지만 그 언어로.
+  const { lang, path: pathname } = useSitePath();
   const page = findSitePage(pathname);
   if (!page || page.headerless) return null;
 
   const navKind = getPageNavKind(pathname);
-  const back = getParentPage(pathname);
+  const back = getParentPage(pathname, t.common);
 
   return (
     <>
+      {/* relative z-30 — 흐림(backdrop-blur)이 머리를 따로 쌓는 층으로 만들어서, 그냥 두면
+          머리에서 아래로 열리는 작은 창(언어 고르기)이 뒤에 그려지는 본문 카드(역시 흐림
+          면)에 가려지고 눌러도 카드가 눌린다. 모바일 상단 바(MobileHeader)와 같은 z-30. */}
       <header
         className={cn(
-          "hidden shrink-0 items-center justify-between gap-6 border-b border-white/10 bg-black/40 px-10 backdrop-blur-md",
+          "relative z-30 hidden shrink-0 items-center justify-between gap-6 border-b border-white/10 bg-black/40 px-10 backdrop-blur-md",
           `tablet:flex ${SITE_HEADER_HEIGHT_CLASS}`,
         )}
       >
         <div className="flex shrink-0 items-center gap-4">
           <Link
             href="/"
-            aria-label="메인으로"
+            aria-label={t.common.home}
             className={cn("rounded-control shrink-0", FOCUS_RING)}
           >
             {/* 로고 글자가 남색이라 어두운 배경에 묻혀서 메인 Header처럼 흰
@@ -105,7 +117,7 @@ export function SiteHeader() {
               <div className={cn("flex items-center gap-1", back && "-ml-1")}>
                 {back && (
                   <Link
-                    href={back.href}
+                    href={localizedHref(back.href, lang)}
                     aria-label={back.label}
                     title={back.label}
                     className={cn(GHOST_ICON_BUTTON_CLASS, "group h-8 w-8")}
@@ -114,28 +126,32 @@ export function SiteHeader() {
                   </Link>
                 )}
                 <Link
-                  href={page.href}
+                  href={localizedHref(page.href, lang)}
                   aria-current={pathname === page.href ? "page" : undefined}
                   className={cn(
                     "rounded-control text-base font-semibold whitespace-nowrap text-white transition-colors hover:text-white/70",
                     FOCUS_RING,
                   )}
                 >
-                  {page.label}
+                  {sitePageLabel(page, t.common)}
                 </Link>
               </div>
             </>
           )}
         </div>
-        {navKind && (
-          <div className="flex h-full min-w-0 items-center gap-6">
-            {/* 즛토피아는 탭 묶음 앞(곡 왼쪽)에 통합 검색 */}
-            {navKind === "zutopia" && <ZutopiaSearchButton />}
-            <div className="h-full min-w-0 overflow-x-auto">
-              <PageNav kind={navKind} />
-            </div>
-          </div>
-        )}
+        <div className="flex h-full min-w-0 items-center gap-6">
+          {navKind && (
+            <>
+              {/* 즛토피아는 탭 묶음 앞(곡 왼쪽)에 통합 검색 */}
+              {navKind === "zutopia" && <ZutopiaSearchButton />}
+              <div className="h-full min-w-0 overflow-x-auto">
+                <PageNav kind={navKind} />
+              </div>
+            </>
+          )}
+          {/* 일본어·영어판이 있는 페이지에서만 보인다 */}
+          <LangSwitcher className="shrink-0" />
+        </div>
       </header>
 
       {navKind && (

@@ -30,6 +30,7 @@ import { AttendanceResult } from "./AttendanceResult";
 import { type PendingImport } from "./SharePanel";
 import { ManageScreen } from "./ManageScreen";
 import { useAttendanceScreen } from "@/features/zutopia/attendance/useAttendanceScreen";
+import { useI18n } from "@/i18n/I18nProvider";
 import { screenTrail } from "@/features/zutopia/attendance/screen";
 
 // 이미지 화면(html-to-image·QR·이미지 배치·영수증 글꼴)은 그 화면에 갈 때 불러온다.
@@ -109,6 +110,8 @@ export function AttendanceView({
   upcoming: LiveUnit[];
   songs: AttendanceSong[];
 }) {
+  const { t } = useI18n();
+  const text = t.attendance;
   const today = useKoreaToday();
   const units = useMemo(
     () => withArrivedUnits(pastUnits, upcoming, today),
@@ -220,7 +223,7 @@ export function AttendanceView({
     const ids = decodeAttendance(incomingCode, units);
     if (!ids) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소는 브라우저에서만 읽을 수 있다(정적 HTML과 첫 렌더를 맞추려 effect에서).
-    setIncoming({ ids, source: "공유 링크" });
+    setIncoming({ ids, source: "link" });
     setPickerChoice(false);
   }, [code, today, units, replace]);
 
@@ -231,9 +234,13 @@ export function AttendanceView({
   const heardCount = summary.heard.filter((song) => !song.collab).length;
   const songTotal = heardCount + summary.unheard.length;
   const stats = [
-    { label: "참전", value: `${summary.attendedCount}회`, highlight: false },
     {
-      label: "성불률",
+      label: text.stats.attended,
+      value: text.stats.attendedValue(summary.attendedCount),
+      highlight: false,
+    },
+    {
+      label: text.stats.heardRate,
       value:
         songTotal > 0
           ? // 내림 — 다 듣기 전엔 100%로, 한 곡이라도 들었으면 0%로 보이지 않게.
@@ -252,7 +259,7 @@ export function AttendanceView({
           아래 빈 안내(공연 체크 버튼)만. */}
       {screen === "home" && (!ready || hasRecords) && (
         <section
-          aria-label="참전 기록 요약"
+          aria-label={text.stats.label}
           className={cn(
             "tablet:gap-5 tablet:p-5 flex flex-col gap-4 p-4",
             ZUTOPIA_SURFACE_CLASS,
@@ -278,20 +285,20 @@ export function AttendanceView({
           </dl>
           <div className="tablet:grid-cols-2 grid grid-cols-1 gap-3">
             <MenuButton
-              title="참전 이력 관리"
-              note="공연 체크 · 백업 · 불러오기"
+              title={text.screens.manage}
+              note={text.home.manageNote}
               onClick={() => go("manage")}
             />
             <MenuButton
-              title="참전 이력 보기"
-              note="들은 곡 · 성불 대기 · 이미지 만들기"
+              title={text.screens.view}
+              note={text.home.viewNote}
               disabled={!hasRecords}
               onClick={() => go("view")}
             />
           </div>
           {hasRecords && (
             <p className="text-sm text-white/60">
-              참전 기록은 이 브라우저에만 유지됩니다.{" "}
+              {text.home.backupBefore}
               <button
                 type="button"
                 onClick={() => go("manage")}
@@ -300,9 +307,9 @@ export function AttendanceView({
                   FOCUS_RING,
                 )}
               >
-                백업
+                {text.home.backupLink}
               </button>
-              을 생활화 해주세요.
+              {text.home.backupAfter}
             </p>
           )}
         </section>
@@ -311,7 +318,7 @@ export function AttendanceView({
       {/* 나머지 화면 — 경로 줄(앞 단계는 누르면 그 화면으로) + 이 화면의 주 동작 */}
       {trail.length > 0 && (
         <div className="tablet:flex-row tablet:items-center tablet:justify-between flex flex-col gap-3">
-          <nav aria-label="참전 기록 경로">
+          <nav aria-label={text.trailLabel}>
             <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
               {trail.map((step, index) =>
                 index < trail.length - 1 ? (
@@ -324,7 +331,7 @@ export function AttendanceView({
                         FOCUS_RING,
                       )}
                     >
-                      {step.label}
+                      {text.screens[step.labelKey]}
                     </button>
                     <span aria-hidden className="text-sm text-white/40">
                       ›
@@ -333,7 +340,7 @@ export function AttendanceView({
                 ) : (
                   <li key={step.screen} aria-current="page">
                     <h2 className="text-lg font-bold text-white">
-                      {step.label}
+                      {text.screens[step.labelKey]}
                     </h2>
                   </li>
                 ),
@@ -351,7 +358,7 @@ export function AttendanceView({
                   FOCUS_RING,
                 )}
               >
-                관리
+                {text.view.manage}
               </button>
               <button
                 type="button"
@@ -361,7 +368,7 @@ export function AttendanceView({
                   "tablet:flex-none flex-auto px-5 py-2.5 text-base",
                 )}
               >
-                이미지 만들기
+                {text.view.makeImage}
               </button>
             </div>
           )}
@@ -374,7 +381,7 @@ export function AttendanceView({
                 "tablet:w-auto w-full px-5 py-2.5 text-base",
               )}
             >
-              공연 체크
+              {text.manage.check}
               {ready && (
                 <span className="text-white/70 tabular-nums">
                   {summary.attendedCount}
@@ -388,8 +395,7 @@ export function AttendanceView({
       {/* 알림 줄 — 앱 안 브라우저 경고 또는 불러오기 되돌리기(어느 화면에서나) */}
       {inApp ? (
         <p className="rounded-card bg-black/60 px-3 py-2.5 text-sm text-white/80">
-          {inApp} 안에서 열린 페이지예요. 여기서 체크한 기록은 {inApp} 안에만
-          남아요.{" "}
+          {text.notices.inApp(text.notices.inAppNames[inApp])}{" "}
           {openExternalUrl(
             inApp,
             typeof window === "undefined" ? "" : window.location.href,
@@ -398,10 +404,10 @@ export function AttendanceView({
               href={openExternalUrl(inApp, window.location.href) ?? undefined}
               className="text-white underline decoration-white/40 underline-offset-4"
             >
-              기본 브라우저로 열기
+              {text.notices.openDefault}
             </a>
           ) : (
-            "오른쪽 위 메뉴의 \u201c다른 브라우저로 열기\u201d로 Safari·Chrome에서 여는 걸 권해요."
+            text.notices.openHint
           )}
         </p>
       ) : (
@@ -422,7 +428,7 @@ export function AttendanceView({
                 FOCUS_RING,
               )}
             >
-              되돌리기
+              {text.notices.undo}
             </button>
           </p>
         )
@@ -491,10 +497,10 @@ export function AttendanceView({
 
       <SidePanel
         open={pickerOpen}
-        title="공연 체크"
+        title={text.picker.title}
         subtitle={
           ready
-            ? `${summary.attendedCount}개 체크 · 성불 ${summary.heard.length}곡`
+            ? text.picker.subtitle(summary.attendedCount, summary.heard.length)
             : undefined
         }
         onClose={closePicker}

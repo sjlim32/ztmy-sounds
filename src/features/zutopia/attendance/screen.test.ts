@@ -93,11 +93,11 @@ describe("screenTrail", () => {
       "make",
       "make-square",
     ]);
-    expect(screenTrail("make-receipt").map((step) => step.label)).toEqual([
-      "참전 기록",
-      "참전 이력 보기",
-      "이미지 만들기",
-      "영수증",
+    expect(screenTrail("make-receipt").map((step) => step.labelKey)).toEqual([
+      "home",
+      "view",
+      "make",
+      "makeReceipt",
     ]);
   });
 });

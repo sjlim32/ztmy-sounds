@@ -20,3 +20,32 @@ describe("setlistTitles", () => {
     ).toEqual({ primary: "JK BOMBER", secondary: null });
   });
 });
+
+describe("setlistTitles 다른 언어", () => {
+  const byoushin = {
+    title: "秒針を噛む",
+    titleKo: "초침을 깨물다",
+    titleEn: "Byoushinwo Kamu",
+  };
+  test("setlist-titles-ja", () => {
+    expect(setlistTitles(byoushin, "ja")).toEqual({
+      primary: "秒針を噛む",
+      secondary: "Byoushinwo Kamu",
+    });
+  });
+  test("setlist-titles-en", () => {
+    expect(setlistTitles(byoushin, "en")).toEqual({
+      primary: "Byoushinwo Kamu",
+      secondary: "秒針を噛む",
+    });
+    expect(
+      setlistTitles(
+        { title: "JK BOMBER", titleKo: "", titleEn: "JK BOMBER" },
+        "en",
+      ),
+    ).toEqual({ primary: "JK BOMBER", secondary: null });
+    expect(
+      setlistTitles({ title: "猫リセット", titleKo: "", titleEn: "" }, "en"),
+    ).toEqual({ primary: "猫リセット", secondary: null });
+  });
+});

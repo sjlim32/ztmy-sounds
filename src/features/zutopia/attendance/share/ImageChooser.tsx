@@ -12,6 +12,8 @@ import { ShareImage } from "./ShareImage";
 import { canMakeImage, type ImageFormat } from "./image-format";
 import { buildReceipt } from "./receipt/receipt-data";
 import { ReceiptImage, RECEIPT_WIDTH } from "./receipt/ReceiptImage";
+import { useI18n } from "@/i18n/I18nProvider";
+import { defaultReceiptLang } from "./share-url";
 
 /**
  * 원래 크기(nativeWidth)로 그린 이미지를 상자 폭에 맞게 줄여 보여 준다. 상자는
@@ -85,11 +87,22 @@ export function ImageChooser({
   onChoose: (format: ImageFormat) => void;
   onViewSite: () => void;
 }) {
+  const { lang: pageLang, t } = useI18n();
+  const text = t.attendance.image;
+  // 미리보기 영수증도 페이지 언어 기본값으로(③의 첫 그림과 같게)
+  const receiptLang = defaultReceiptLang(pageLang);
   const [nickname] = useNickname();
   const [createdAt] = useState(() => new Date());
   const receipt = useMemo(
-    () => buildReceipt({ units, attended, summary, firstUnitIds, lang: "en" }),
-    [units, attended, summary, firstUnitIds],
+    () =>
+      buildReceipt({
+        units,
+        attended,
+        summary,
+        firstUnitIds,
+        lang: receiptLang,
+      }),
+    [units, attended, summary, firstUnitIds, receiptLang],
   );
   const counts = {
     attendedCount: summary.attendedCount,
@@ -102,7 +115,7 @@ export function ImageChooser({
   }[] = [
     {
       format: "square",
-      title: "정사각형 카드",
+      title: t.attendance.screens.makeSquare,
       preview: (
         <ScaledPreview nativeWidth={SHARE_SIZE}>
           <ShareImage
@@ -116,12 +129,12 @@ export function ImageChooser({
     },
     {
       format: "receipt",
-      title: "영수증",
+      title: t.attendance.screens.makeReceipt,
       preview: (
         <ScaledPreview nativeWidth={RECEIPT_WIDTH} fade>
           <ReceiptImage
             receipt={receipt}
-            lang="en"
+            lang={receiptLang}
             nickname={nickname}
             createdAt={createdAt}
           />
@@ -132,7 +145,7 @@ export function ImageChooser({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-bold text-white">어떤 이미지로 만들까요?</h2>
+      <h2 className="text-lg font-bold text-white">{text.choose}</h2>
       <div className="tablet:grid-cols-2 grid grid-cols-1 gap-4">
         {cards.map((card) => {
           const makeable = canMakeImage(card.format, counts);
@@ -153,12 +166,10 @@ export function ImageChooser({
                 onClick={() => onChoose(card.format)}
                 className={cn(SOFT_PRIMARY_BUTTON_CLASS, "w-full py-2.5")}
               >
-                이미지 만들기
+                {text.make}
               </button>
               {!makeable && (
-                <p className="text-sm text-white/60">
-                  세트리스트가 아직 없어 정사각형은 만들 수 없어요.
-                </p>
+                <p className="text-sm text-white/60">{text.squareNeedsSongs}</p>
               )}
             </section>
           );
@@ -170,7 +181,7 @@ export function ImageChooser({
           onClick={onViewSite}
           className="rounded-control self-center text-sm text-white/80 underline decoration-white/35 underline-offset-4 hover:text-white"
         >
-          홈페이지에서 보기 →
+          {text.viewSite}
         </button>
       )}
     </div>

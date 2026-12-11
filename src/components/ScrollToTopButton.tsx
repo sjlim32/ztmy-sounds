@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
+import { useI18n } from "@/i18n/I18nProvider";
 
 const SCROLL_THRESHOLD = 300;
 // 스크롤이 맨 아래에서 이만큼(px) 안쪽이면 내용 끝의 Footer가 보이는 상태.
@@ -15,6 +16,7 @@ const FOOTER_ZONE = 72;
  * 떠 보인다.
  */
 export function ScrollToTopButton({ containerId }: { containerId: string }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [nearBottom, setNearBottom] = useState(false);
 
@@ -45,7 +47,7 @@ export function ScrollToTopButton({ containerId }: { containerId: string }) {
     <button
       type="button"
       onClick={scrollToTop}
-      aria-label="맨 위로"
+      aria-label={t.common.toTop}
       tabIndex={visible ? 0 : -1}
       className={cn(
         "shadow-[0_4px_16px_rgba(255, 255, 255, 0.6)] fixed right-4 bottom-4 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/60 text-black backdrop-blur-sm",

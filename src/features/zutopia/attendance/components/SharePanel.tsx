@@ -20,12 +20,16 @@ import {
   encodeAttendance,
   extractCode,
 } from "@/features/zutopia/attendance/share-code";
+import { useI18n } from "@/i18n/I18nProvider";
+import { langSwitchHref } from "@/i18n/locales";
+import { ATTENDANCE_PATH } from "@/features/zutopia/attendance/share/share-url";
 
-const PAGE_PATH = "/zutopia/attendance";
+/** 받은 기록이 어디서 왔는지 — 이름은 사전 attendance.share.sources. */
+export type ImportSource = "link" | "file" | "pasted";
 
 export interface PendingImport {
   ids: string[];
-  source: string;
+  source: ImportSource;
 }
 
 /**
@@ -53,6 +57,8 @@ export function SharePanel({
   onPendingDone: () => void;
   initialPending?: PendingImport | null;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.attendance.share;
   const fileRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -60,21 +66,23 @@ export function SharePanel({
   const [dragging, setDragging] = useState(false);
   const code = encodeAttendance(units, attended);
 
-  const copy = async (text: string, done: string) => {
+  const copy = async (value: string, done: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(value);
       setMessage(done);
     } catch {
-      setMessage("복사하지 못했어요. 직접 선택해서 복사해 주세요.");
+      setMessage(text.copyFailed);
     }
   };
 
   const shareLink = async () => {
-    const link = `${window.location.origin}${PAGE_PATH}#code=${code}`;
+    // 공유 링크도 지금 페이지 언어의 주소로(받는 사람이 같은 언어로 연다 — 다른 언어
+    // 브라우저면 한국어 주소에서 자동 이동이 옮긴다).
+    const link = `${window.location.origin}${langSwitchHref(ATTENDANCE_PATH, lang)}#code=${code}`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "ZUTOMAYO 라이브 참전 기록",
+          title: text.shareTitle,
           url: link,
         });
         return;
@@ -83,26 +91,26 @@ export function SharePanel({
           return;
       }
     }
-    await copy(link, "공유 링크를 복사했어요.");
+    await copy(link, text.linkCopied);
   };
 
-  const importText = (text: string, source: string) => {
-    const found = extractCode(text);
+  const importText = (value: string, source: ImportSource) => {
+    const found = extractCode(value);
     const ids = found ? decodeAttendance(found, units) : null;
     if (ids) {
       setPending({ ids, source });
       return;
     }
-    const backup = parseBackup(text);
+    const backup = parseBackup(value);
     if (backup) {
       setPending({ ids: backup.attended, source });
       return;
     }
-    setMessage("참전 기록 코드나 백업 파일 형식이 아니에요.");
+    setMessage(text.invalid);
   };
 
   const importFile = async (file: File) => {
-    importText(await file.text(), "백업 파일");
+    importText(await file.text(), "file");
   };
 
   const finishPending = () => {
@@ -117,8 +125,8 @@ export function SharePanel({
     onImported(
       previous,
       mode === "replace"
-        ? `${pending.source} 기록으로 바꿨어요.`
-        : `${pending.source} 기록을 내 기록에 더했어요.`,
+        ? text.replaced(text.sources[pending.source])
+        : text.merged(text.sources[pending.source]),
     );
     setMessage(null);
     setInput("");
@@ -145,14 +153,13 @@ export function SharePanel({
       {pending && (
         <div
           role="alertdialog"
-          aria-label="참전 기록 불러오기"
+          aria-label={text.importLabel}
           className="border-ztmy-magenta/40 bg-ztmy-magenta/10 rounded-card flex flex-col gap-3 border p-3"
         >
           {matched.length === 0 ? (
             <>
               <p className="text-sm text-white">
-                {pending.source}에 지금 공연 목록과 맞는 기록이 없어요. 페이지를
-                새로고침해 최신 공연 목록을 받은 뒤 다시 시도해 보세요.
+                {text.noMatch(text.sources[pending.source])}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -160,17 +167,15 @@ export function SharePanel({
                   onClick={finishPending}
                   className={SOFT_BUTTON_CLASS}
                 >
-                  닫기
+                  {t.common.close}
                 </button>
               </div>
             </>
           ) : (
             <>
               <p className="text-sm text-white">
-                받은 참전 기록 — 공연일 {matched.length}일.{" "}
-                {attended.size > 0
-                  ? "내 기록에 어떻게 넣을까요?"
-                  : "내 기록으로 불러올까요?"}
+                {text.received(matched.length)}{" "}
+                {attended.size > 0 ? text.askMerge : text.askLoad}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -181,9 +186,7 @@ export function SharePanel({
                     "px-3.5 py-2 text-sm",
                   )}
                 >
-                  {attended.size > 0
-                    ? "이 기록으로 바꾸기"
-                    : "이 기록 불러오기"}
+                  {attended.size > 0 ? text.replace : text.load}
                 </button>
                 {/* 내 기록이 없으면 바꾸기·더하기 결과가 같아 버튼 하나만 */}
                 {attended.size > 0 && (
@@ -192,7 +195,7 @@ export function SharePanel({
                     onClick={() => apply("merge")}
                     className={SOFT_BUTTON_CLASS}
                   >
-                    내 기록에 더하기
+                    {text.merge}
                   </button>
                 )}
                 <button
@@ -200,7 +203,7 @@ export function SharePanel({
                   onClick={finishPending}
                   className={SOFT_BUTTON_CLASS}
                 >
-                  닫기
+                  {t.common.close}
                 </button>
               </div>
             </>
@@ -210,24 +213,22 @@ export function SharePanel({
 
       {/* 내보내기 */}
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-white/70">
-          내 기록 보내기 · 백업
-        </p>
+        <p className="text-sm font-medium text-white/70">{text.exportTitle}</p>
         <div className="flex gap-2">
           <input
             readOnly
             value={ready ? code : ""}
-            aria-label="참전 기록 코드"
+            aria-label={text.codeLabel}
             onFocus={(event) => event.target.select()}
             className="rounded-control h-10 min-w-0 flex-1 border border-white/15 bg-black/30 px-3 font-mono text-sm text-white/90"
           />
           <button
             type="button"
             disabled={!ready}
-            onClick={() => copy(code, "코드를 복사했어요.")}
+            onClick={() => copy(code, text.codeCopied)}
             className={SOFT_BUTTON_CLASS}
           >
-            코드 복사
+            {text.copyCode}
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -238,7 +239,7 @@ export function SharePanel({
             className={SOFT_BUTTON_CLASS}
           >
             <ShareIcon className="size-4" />
-            공유 링크 보내기
+            {text.shareLink}
           </button>
           <button
             type="button"
@@ -247,28 +248,26 @@ export function SharePanel({
             className={SOFT_BUTTON_CLASS}
           >
             <DownloadIcon className="size-4" />
-            백업 파일 저장
+            {text.saveBackup}
           </button>
         </div>
       </div>
 
       {/* 불러오기 */}
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-white/70">
-          받은 기록 · 다른 기기 기록 불러오기
-        </p>
+        <p className="text-sm font-medium text-white/70">{text.importTitle}</p>
         <form
           className="flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            importText(input, "붙여넣은 코드");
+            importText(input, "pasted");
           }}
         >
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="코드(ZT1…)나 공유 링크 붙여넣기"
-            aria-label="코드나 공유 링크"
+            placeholder={text.placeholder}
+            aria-label={text.inputLabel}
             className="focus-visible:outline-ztmy-magenta rounded-control h-10 min-w-0 flex-1 border border-white/15 bg-black/30 px-3 text-sm text-white placeholder:text-white/35 focus-visible:outline-2"
           />
           <button
@@ -276,7 +275,7 @@ export function SharePanel({
             disabled={!ready || !input.trim()}
             className={SOFT_BUTTON_CLASS}
           >
-            불러오기
+            {text.importButton}
           </button>
         </form>
         <button
@@ -299,7 +298,7 @@ export function SharePanel({
             dragging && "border-ztmy-magenta text-white",
           )}
         >
-          백업 파일(.json)을 여기로 끌어다 놓거나 눌러서 선택
+          {text.dropZone}
         </button>
         <input
           ref={fileRef}

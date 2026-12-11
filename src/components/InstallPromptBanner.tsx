@@ -13,7 +13,7 @@ import {
   ACTION_BUTTON_CLASS,
   GHOST_ICON_BUTTON_CLASS,
 } from "@/components/button-styles";
-import { SITE_NAME } from "@/lib/seo";
+import { useI18n } from "@/i18n/I18nProvider";
 
 // 값은 "이 시각까지는 다시 보여주지 않는다"는 타임스탬프(ms) — 매번 켜자마자
 // 뜨면 거슬려서, 닫으면 다음날 자정까지는 다시 노출하지 않는다(24시간 뒤가
@@ -53,6 +53,7 @@ function isIos(): boolean {
  */
 export function InstallPromptBanner() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const { canInstall, promptInstall } = useInstallPrompt();
   // 기본값 true — 마운트 후 조건(standalone/dismissed) 확인이 끝나기 전까지는
   // 항상 숨겨서, 조건이 안 맞는 경우 잠깐이라도 배너가 번쩍이지 않게 한다.
@@ -112,16 +113,18 @@ export function InstallPromptBanner() {
       />
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-white">홈 화면에 추가하기</p>
+        <p className="text-xs font-semibold text-white">
+          {t.common.install.title}
+        </p>
         {platform === "ios" ? (
           <p className="flex flex-wrap items-center gap-0 text-xs text-white/60">
-            Safari 하단의
+            {t.common.install.iosBefore}
             <IosShareIcon className="h-3.5 w-3.5 shrink-0 text-white/80" />
-            공유 버튼을 누른 뒤 “홈 화면에 추가”를 선택하세요
+            {t.common.install.iosAfter}
           </p>
         ) : (
           <p className="text-xs text-white/60">
-            {SITE_NAME}을 앱처럼 빠르게 열어볼 수 있어요
+            {t.common.install.android(t.common.siteName)}
           </p>
         )}
       </div>
@@ -132,14 +135,14 @@ export function InstallPromptBanner() {
           onClick={handleInstall}
           className={cn(ACTION_BUTTON_CLASS, "shrink-0 px-3 py-1.5 text-sm")}
         >
-          추가
+          {t.common.install.add}
         </button>
       )}
 
       <button
         type="button"
         onClick={dismiss}
-        aria-label="닫기"
+        aria-label={t.common.close}
         className={cn(GHOST_ICON_BUTTON_CLASS, "shrink-0 p-1")}
       >
         <CloseIcon className="h-4 w-4" />

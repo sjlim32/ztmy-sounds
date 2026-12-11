@@ -54,13 +54,17 @@ export function resolveScreen(
   return screen;
 }
 
-const SCREEN_LABEL: Record<Screen, string> = {
-  home: "참전 기록",
-  manage: "참전 이력 관리",
-  view: "참전 이력 보기",
-  make: "이미지 만들기",
-  "make-square": "정사각형 카드",
-  "make-receipt": "영수증",
+/** 화면 이름의 사전 키(attendance.screens) */
+export type ScreenLabelKey =
+  "home" | "manage" | "view" | "make" | "makeSquare" | "makeReceipt";
+
+const SCREEN_LABEL_KEY: Record<Screen, ScreenLabelKey> = {
+  home: "home",
+  manage: "manage",
+  view: "view",
+  make: "make",
+  "make-square": "makeSquare",
+  "make-receipt": "makeReceipt",
 };
 
 const SCREEN_PARENT: Partial<Record<Screen, Screen>> = {
@@ -74,13 +78,14 @@ const SCREEN_PARENT: Partial<Record<Screen, Screen>> = {
 /**
  * 첫 화면부터 지금 화면까지의 경로(위쪽 경로 줄) — 첫 화면은 경로 줄이 없어 빈 배열.
  * 이미지 화면은 보기 화면 아래에 둔다(보기 화면의 "이미지 만들기"로 들어가므로).
+ * 이름은 화면이 사전 attendance.screens[labelKey]로 고른다.
  */
 export function screenTrail(
   screen: Screen,
-): { screen: Screen; label: string }[] {
+): { screen: Screen; labelKey: ScreenLabelKey }[] {
   if (screen === "home") return [];
-  const trail: { screen: Screen; label: string }[] = [];
+  const trail: { screen: Screen; labelKey: ScreenLabelKey }[] = [];
   for (let at: Screen | undefined = screen; at; at = SCREEN_PARENT[at])
-    trail.unshift({ screen: at, label: SCREEN_LABEL[at] });
+    trail.unshift({ screen: at, labelKey: SCREEN_LABEL_KEY[at] });
   return trail;
 }

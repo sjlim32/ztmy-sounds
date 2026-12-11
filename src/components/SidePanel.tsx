@@ -8,6 +8,7 @@ import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { usePresence } from "@/lib/use-presence";
 import { GHOST_ICON_BUTTON_CLASS } from "@/components/button-styles";
 import { CloseIcon } from "@/components/icons/CloseIcon";
+import { useI18n } from "@/i18n/I18nProvider";
 
 /**
  * 옆에서 나오는 작업 창 — 태블릿 이상은 화면 오른쪽의 좁은 패널(나머지 화면은
@@ -40,6 +41,7 @@ export function SidePanel({
    */
   size?: "default" | "wide";
 }) {
+  const { t } = useI18n();
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export function SidePanel({
         tabIndex={-1}
         className={cn(
           "focus:outline-none",
-          "bg-background flex max-h-[85dvh] w-full flex-col rounded-t-card border-t border-white/15 shadow-[0_-8px_32px_rgba(0,0,0,0.5)]",
+          "bg-background rounded-t-card flex max-h-[85dvh] w-full flex-col border-t border-white/15 shadow-[0_-8px_32px_rgba(0,0,0,0.5)]",
           "tablet:max-h-none tablet:border-t-0 tablet:border-l",
           size === "wide"
             ? "tablet:w-xl pc:w-176 wide:w-208"
@@ -104,7 +106,7 @@ export function SidePanel({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="닫기"
+            aria-label={t.common.close}
             className={cn(GHOST_ICON_BUTTON_CLASS, "size-9 shrink-0")}
           >
             <CloseIcon className="size-5" />

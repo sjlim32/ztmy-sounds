@@ -29,6 +29,11 @@ export const DEFAULT_OG_IMAGE = {
   height: 630,
 };
 
+/** 언어별 openGraph locale(한국어는 BASE_OPEN_GRAPH.locale). */
+export function openGraphLocale(lang: "ko" | "ja" | "en"): string {
+  return { ko: "ko_KR", ja: "ja_JP", en: "en_US" }[lang];
+}
+
 /** openGraph를 지정하는 페이지가 함께 넣을 공통값 — openGraph도 통째로 덮어써진다. */
 export const BASE_OPEN_GRAPH = {
   locale: "ko_KR",

@@ -1,6 +1,6 @@
 export interface SaveAction {
+  /** 버튼 이름은 사전 attendance.image.actions[kind] */
   kind: "share" | "download" | "copy";
-  label: string;
   primary: boolean;
 }
 
@@ -20,25 +20,25 @@ export function saveActions({
   canCopy?: boolean;
 }): SaveAction[] {
   if (touch) {
-    if (!canShare) return [{ kind: "download", label: "저장", primary: true }];
+    if (!canShare) return [{ kind: "download", primary: true }];
     return [
-      { kind: "share", label: "공유", primary: true },
-      { kind: "download", label: "저장", primary: false },
+      { kind: "share", primary: true },
+      { kind: "download", primary: false },
     ];
   }
 
   // PC: 클립보드 복사가 되면 (저장 + 복사), 안 되고 공유만 되면 (저장 + 공유), 둘 다 없으면 (저장)
   if (canCopy) {
     return [
-      { kind: "download", label: "저장", primary: true },
-      { kind: "copy", label: "복사", primary: false },
+      { kind: "download", primary: true },
+      { kind: "copy", primary: false },
     ];
   }
   if (canShare) {
     return [
-      { kind: "download", label: "저장", primary: true },
-      { kind: "share", label: "공유", primary: false },
+      { kind: "download", primary: true },
+      { kind: "share", primary: false },
     ];
   }
-  return [{ kind: "download", label: "저장", primary: true }];
+  return [{ kind: "download", primary: true }];
 }

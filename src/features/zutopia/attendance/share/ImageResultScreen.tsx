@@ -24,14 +24,16 @@ import { imageFileName, type ImageFormat } from "./image-format";
 import { captureImage } from "./capture";
 import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
 import { ReceiptImage } from "./receipt/ReceiptImage";
+import { attendancePageUrl, defaultReceiptLang } from "./share-url";
+import { useI18n } from "@/i18n/I18nProvider";
+import { LANG_LABEL } from "@/i18n/locales";
 
+// 영수증 언어 이름은 각 언어로(페이지 언어와 상관없이 같다).
 const LANG_OPTIONS: { value: ReceiptLang; label: string }[] = [
   { value: "en", label: "EN" },
-  { value: "ko", label: "한국어" },
-  { value: "ja", label: "日本語" },
+  { value: "ko", label: LANG_LABEL.ko },
+  { value: "ja", label: LANG_LABEL.ja },
 ];
-const SHARE_TEXT =
-  "나의 ZUTOMAYO 라이브 참전 기록 #ずとまよ #즛토마요\nhttps://ztmy-sounds.fans/zutopia/attendance";
 
 interface Result {
   blob: Blob;
@@ -66,7 +68,12 @@ export function ImageResultScreen({
 }) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [nickname, setNickname] = useNickname();
-  const [lang, setLang] = useState<ReceiptLang>("en");
+  const { lang: pageLang, t } = useI18n();
+  const text = t.attendance.image;
+  // 영수증 언어 기본값은 페이지 언어(한국어 페이지는 EN)
+  const [lang, setLang] = useState<ReceiptLang>(() =>
+    defaultReceiptLang(pageLang),
+  );
   const [createdAt, setCreatedAt] = useState<Date | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [madeWith, setMadeWith] = useState<MadeWith | null>(null);
@@ -113,8 +120,7 @@ export function ImageResultScreen({
       setResult({ blob, url: URL.createObjectURL(blob), format });
       setMadeWith(used);
     } catch {
-      if (mountedRef.current)
-        setError("이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+      if (mountedRef.current) setError(text.failed);
     } finally {
       if (mountedRef.current) setCreatedAt(null);
     }
@@ -140,13 +146,17 @@ export function ImageResultScreen({
             ZUTOPIA_SURFACE_CLASS,
           )}
         >
-          {error ?? "이미지 만드는 중…"}
+          {error ?? text.making}
         </div>
       )}
 
       <div className={cn("flex flex-col gap-3 p-4", ZUTOPIA_SURFACE_CLASS)}>
         {format === "receipt" && (
-          <div role="group" aria-label="영수증 언어" className="flex gap-1.5">
+          <div
+            role="group"
+            aria-label={text.receiptLang}
+            className="flex gap-1.5"
+          >
             {LANG_OPTIONS.map((option) => (
               <button
                 key={option.value}
@@ -167,26 +177,21 @@ export function ImageResultScreen({
           </div>
         )}
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm text-white/70">닉네임</span>
+          <span className="text-sm text-white/70">{text.nickname}</span>
           <input
             type="text"
             value={nickname}
             maxLength={NICKNAME_MAX_LENGTH}
             disabled={rendering}
             onChange={(event) => setNickname(event.target.value)}
-            placeholder="나의"
+            placeholder={text.nicknamePlaceholder}
             className="focus-visible:outline-ztmy-magenta rounded-control h-11 border border-white/15 bg-black/30 px-3 text-base text-white placeholder:text-white/35 focus-visible:outline-2 disabled:opacity-60"
           />
         </label>
         <p className="text-sm text-white/60">
-          {format === "receipt" ? (
-            "닉네임은 NAME 줄에 들어가요(비우면 생략)"
-          ) : (
-            <>
-              제목: {nickname.trim() ? `${nickname.trim()}의` : "나의"} ZUTOMAYO
-              라이브 참전 기록
-            </>
-          )}
+          {format === "receipt"
+            ? text.nicknameReceiptNote
+            : text.titlePreview(text.title(nickname.trim()))}
         </p>
         <button
           type="button"
@@ -194,7 +199,7 @@ export function ImageResultScreen({
           disabled={rendering || (!dirty && !error)}
           className={cn(SOFT_BUTTON_CLASS, "w-full justify-center")}
         >
-          {rendering ? "이미지 만드는 중…" : "다시 만들기"}
+          {rendering ? text.making : text.remake}
         </button>
         {error && result && (
           <p role="alert" className="text-sm text-white/70">
@@ -234,6 +239,8 @@ export function ImageResultScreen({
 
 /** 완성 이미지 — 미리보기 + 저장·공유·복사. */
 function ResultView({ result }: { result: Result }) {
+  const { lang, t } = useI18n();
+  const text = t.attendance.image;
   const [copied, setCopied] = useState(false);
   const fileName = imageFileName(result.format);
   const file = new File([result.blob], fileName, { type: "image/png" });
@@ -259,7 +266,10 @@ function ResultView({ result }: { result: Result }) {
 
   const share = async () => {
     try {
-      await navigator.share({ files: [file], text: SHARE_TEXT });
+      await navigator.share({
+        files: [file],
+        text: text.shareText(attendancePageUrl(lang)),
+      });
     } catch {
       // 공유 시트를 닫았거나 막힌 경우 — 그대로 둔다(저장 버튼이 있다).
     }
@@ -297,7 +307,7 @@ function ResultView({ result }: { result: Result }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={result.url}
-            alt="참전 기록 영수증 이미지"
+            alt={text.receiptAlt}
             className="h-auto w-full"
           />
         </div>
@@ -305,15 +315,13 @@ function ResultView({ result }: { result: Result }) {
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={result.url}
-          alt="참전 기록 이미지"
+          alt={text.squareAlt}
           className="rounded-card aspect-square w-full object-contain"
         />
       )}
       {touch && (
         <p className="text-sm text-white/60">
-          {canShare
-            ? "사진 앱에 넣으려면 공유 → “이미지 저장”을 누르거나, 이미지를 길게 눌러 저장하세요."
-            : "인앱 브라우저나 일부 환경에서는 저장이 제한될 수 있어요. 이미지를 길게 눌러 사진에 저장하세요."}
+          {canShare ? text.saveHintShare : text.saveHintNoShare}
         </p>
       )}
       {/* 휴대폰은 "공유"(공유 시트 → 사진에 저장)가 주 버튼, PC는 "저장"(내려받기) 또는 "복사" — saveActions. */}
@@ -334,7 +342,9 @@ function ResultView({ result }: { result: Result }) {
             }
           >
             {renderIcon(action.kind)}
-            {action.kind === "copy" && copied ? "복사됨!" : action.label}
+            {action.kind === "copy" && copied
+              ? text.copied
+              : text.actions[action.kind]}
           </button>
         ))}
       </div>

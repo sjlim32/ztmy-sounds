@@ -1,6 +1,7 @@
 import "@/fonts/receipt/receipt-fonts.css";
 import { forwardRef, type CSSProperties } from "react";
-import { SHARE_PAGE_URL } from "../ShareImage";
+import { useI18n } from "@/i18n/I18nProvider";
+import { attendancePageUrl } from "../share-url";
 import {
   barcodeBars,
   formatIssuedAt,
@@ -142,6 +143,8 @@ export const ReceiptImage = forwardRef<
     createdAt: Date;
   }
 >(function ReceiptImage({ receipt, lang, nickname, createdAt }, ref) {
+  // 아래 주소는 영수증 언어가 아니라 페이지 언어(share-url.ts)
+  const { lang: pageLang } = useI18n();
   const labels = RECEIPT_LABELS[lang];
   const name = nickname.trim();
   const songTotal = receipt.paid + receipt.balanceDue;
@@ -313,7 +316,7 @@ export const ReceiptImage = forwardRef<
           ))}
         </div>
         <div style={{ textAlign: "center", marginTop: 8 }}>
-          {SHARE_PAGE_URL.replace(/^https:\/\//, "")}
+          {attendancePageUrl(pageLang).replace(/^https:\/\//, "")}
         </div>
       </div>
       {/* 종이 아래 끝 톱니 */}

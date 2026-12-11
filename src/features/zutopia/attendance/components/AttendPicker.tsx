@@ -14,7 +14,8 @@ import {
   type UnitGroup,
 } from "@/features/zutopia/attendance/picker-groups";
 import { formatDateWithWeekday } from "./date-format";
-import { formatDayShow } from "@/features/zutopia/lives/shows";
+import { useI18n } from "@/i18n/I18nProvider";
+import { unitDetail } from "@/features/zutopia/attendance/localize";
 
 function Thumb({ src, size }: { src: string | null; size: "md" | "sm" }) {
   const box = size === "md" ? "size-12" : "size-9";
@@ -76,7 +77,9 @@ export function AttendPicker({
   /** 있으면 창 아래에 붙은 "완료" 버튼(체크 1개 이상일 때 켜짐) */
   onDone?: () => void;
 }) {
-  const years = groupUnitsByYear(units);
+  const { lang, t } = useI18n();
+  const text = t.attendance.picker;
+  const years = groupUnitsByYear(units, lang);
   const [openYears, setOpenYears] = useState<ReadonlySet<string>>(
     () =>
       new Set(
@@ -97,9 +100,9 @@ export function AttendPicker({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-white/60">
-        다녀온 공연일을 체크하면 라이브로 들은 곡과 아직 못 들은 곡을 표시해요.
+        {text.intro}
         <br />
-        체크 내역은 이 브라우저에만 저장돼요.
+        {text.storageNote}
       </p>
       <button
         type="button"
@@ -109,7 +112,7 @@ export function AttendPicker({
           FOCUS_RING,
         )}
       >
-        다른 기기에서 쓰던 기록이 있나요? 불러오기
+        {text.importPrompt}
       </button>
       {years.map((year) => {
         const open = openYears.has(year.year);
@@ -140,12 +143,12 @@ export function AttendPicker({
                           checked > 0 ? "text-ztmy-magenta" : "text-white/55",
                         )}
                       >
-                        {checked}개 체크
+                        {text.checkedCount(checked)}
                       </span>
                       {" / "}
                     </>
                   )}
-                  공연일 {year.unitIds.length}
+                  {text.yearUnits(year.unitIds.length)}
                 </span>
               </button>
             </h3>
@@ -179,7 +182,7 @@ export function AttendPicker({
             disabled={!ready || attended.size === 0}
             className={cn(SOFT_PRIMARY_BUTTON_CLASS, "w-full py-3 text-base")}
           >
-            완료
+            {text.done}
           </button>
         </div>
       )}
@@ -204,6 +207,8 @@ function GroupCard({
   onToggle: (id: string) => void;
   onSetMany: (ids: string[], checked: boolean) => void;
 }) {
+  const { lang, t } = useI18n();
+  const text = t.attendance.picker;
   const allChecked = group.units.every((unit) => attended.has(unit.id));
   const checkedCount = group.units.filter((unit) =>
     attended.has(unit.id),
@@ -259,7 +264,7 @@ function GroupCard({
                   className="accent-ztmy-magenta size-5 shrink-0"
                 />
                 <span className="text-sm font-medium text-white/80">
-                  이 묶음 전부 ({group.units.length}일)
+                  {text.groupAll(group.units.length)}
                 </span>
               </label>
             </li>
@@ -288,15 +293,10 @@ function GroupCard({
                   {ownImage && <Thumb src={ownImage} size="sm" />}
                   <span className="min-w-0 flex-1">
                     <span className="block font-mono text-sm text-white">
-                      {formatDateWithWeekday(unit.date)}
+                      {formatDateWithWeekday(unit.date, lang)}
                     </span>
                     <span className="block truncate text-sm text-white/60">
-                      {[
-                        unit.city,
-                        formatDayShow(unit.dayNumber, unit.showLabel),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {unitDetail(unit, lang, " · ")}
                     </span>
                   </span>
                   {/* 세트리스트가 아예 없으면 "준비 중", 투어 공통 곡만 있고 그날
@@ -304,8 +304,8 @@ function GroupCard({
                   {(unit.songIds.length === 0 || unit.commonOnly) && (
                     <span className="shrink-0 text-sm text-white/55">
                       {unit.songIds.length === 0
-                        ? "세트리스트 준비 중"
-                        : "선택곡 제보 필요"}
+                        ? text.setlistPending
+                        : text.pickNeeded}
                     </span>
                   )}
                 </label>

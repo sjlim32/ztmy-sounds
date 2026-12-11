@@ -21,9 +21,20 @@ import {
 } from "./layout";
 import { Tally } from "./Tally";
 import { QrCode } from "./QrCode";
+import { useI18n } from "@/i18n/I18nProvider";
+import { setlistTitles } from "@/features/zutopia/song-db/song-title";
+import type { Lang } from "@/i18n/locales";
+import { attendancePageUrl } from "./share-url";
 
-/** 이미지 아래 주소·QR이 가리키는 곳 — 본 사람이 자기 기록을 만들러 온다. */
-export const SHARE_PAGE_URL = "https://ztmy-sounds.fans/zutopia/attendance";
+/**
+ * 곡 제목 세 줄 — 한국어는 원어 / 한국어 / 영어(지금 카드 그대로), 일본어·영어는 그
+ * 언어의 두 줄(setlistTitles)이고 셋째 줄은 비운다.
+ */
+function titleLines(song: HeardSong, lang: Lang): [string, string, string] {
+  if (lang === "ko") return [song.title, song.titleKo, song.titleEn];
+  const { primary, secondary } = setlistTitles(song, lang);
+  return [primary, secondary ?? "", ""];
+}
 
 const BACKGROUND = "#050223";
 const MAGENTA = "#e147bf";
@@ -63,12 +74,14 @@ export const ShareImage = forwardRef<
     createdAt: Date;
   }
 >(function ShareImage({ summary, layout, nickname, createdAt }, ref) {
-  const owner = nickname.trim() ? `${nickname.trim()}의` : "나의";
+  const { lang, t } = useI18n();
+  const text = t.attendance.image;
+  const pageUrl = attendancePageUrl(lang);
   const top = summary.heard.slice(0, layout.topCount);
   const rest = summary.heard.slice(layout.topCount);
   const stats = [
-    { label: "참전", value: summary.attendedCount },
-    { label: "성불", value: summary.heard.length },
+    { label: text.attended, value: summary.attendedCount, highlight: false },
+    { label: text.heard, value: summary.heard.length, highlight: true },
   ];
 
   return (
@@ -107,7 +120,7 @@ export const ShareImage = forwardRef<
               ...ellipsis,
             }}
           >
-            {owner} ZUTOMAYO 라이브 참전 기록
+            {text.title(nickname.trim())}
           </div>
           <div
             style={{
@@ -127,7 +140,7 @@ export const ShareImage = forwardRef<
                     fontSize: 48,
                     fontWeight: 700,
                     lineHeight: 1,
-                    color: stat.label === "성불" ? MAGENTA : "#fff",
+                    color: stat.highlight ? MAGENTA : "#fff",
                   }}
                 >
                   {stat.value}
@@ -176,7 +189,7 @@ export const ShareImage = forwardRef<
         <>
           <div style={{ height: SECTION_GAP }} />
           <SectionLabel>
-            {layout.topCount + 1}위부터 · {rest.length}곡
+            {text.restFrom(layout.topCount + 1, rest.length)}
           </SectionLabel>
           <RestList
             songs={rest}
@@ -200,9 +213,9 @@ export const ShareImage = forwardRef<
         <span style={{ opacity: 0.55 }}>{formatToday(createdAt)}</span>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
           <span style={{ opacity: 0.55 }}>
-            ztmy-sounds.fans/zutopia/attendance
+            {pageUrl.replace(/^https:\/\//, "")}
           </span>
-          <QrCode value={SHARE_PAGE_URL} size={SHARE_QR_SIZE} />
+          <QrCode value={pageUrl} size={SHARE_QR_SIZE} />
         </div>
       </div>
     </div>
@@ -279,6 +292,8 @@ function TopCard({
   song: HeardSong;
   width: number;
 }) {
+  const { lang, t } = useI18n();
+  const [title, sub] = titleLines(song, lang);
   const badge = Math.round(width * 0.22);
   return (
     <div style={{ width, flex: "none", lineHeight: LINE_HEIGHT }}>
@@ -312,10 +327,10 @@ function TopCard({
             color: "#fff",
           }}
         >
-          {song.title}
+          {title}
         </div>
         <div style={{ ...ellipsis, fontSize: TOP_TEXT.subPx, opacity: 0.7 }}>
-          {song.titleKo}
+          {sub}
         </div>
         <div
           style={{
@@ -325,7 +340,7 @@ function TopCard({
             color: MAGENTA,
           }}
         >
-          {song.count}회
+          {t.attendance.image.times(song.count)}
         </div>
       </div>
     </div>
@@ -342,6 +357,7 @@ function RestList({
   layout: RestLayout;
   firstRank: number;
 }) {
+  const { lang } = useI18n();
   const rows = Math.max(1, Math.ceil(songs.length / layout.columns));
   const tallySize = Math.max(6, Math.round(layout.subPx * 0.95));
   return (
@@ -397,16 +413,16 @@ function RestList({
                 color: "#fff",
               }}
             >
-              {song.title}
+              {titleLines(song, lang)[0]}
             </div>
             <div style={{ ...ellipsis, fontSize: layout.subPx, opacity: 0.75 }}>
-              {song.titleKo}
+              {titleLines(song, lang)[1]}
             </div>
-            {layout.showEnglish && (
+            {layout.showEnglish && titleLines(song, lang)[2] && (
               <div
                 style={{ ...ellipsis, fontSize: layout.subPx, opacity: 0.55 }}
               >
-                {song.titleEn}
+                {titleLines(song, lang)[2]}
               </div>
             )}
           </div>
