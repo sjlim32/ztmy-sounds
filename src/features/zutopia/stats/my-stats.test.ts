@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
+import { wilsonUpperBound } from "./has-setlist";
 import { buildMyStatsData, summarizeMine } from "./my-stats";
 import type { StatSong } from "./types";
 
@@ -88,5 +89,47 @@ describe("세트리스트를 모르는 날", () => {
     });
     const summary = summarizeMine(small, new Set(["w10"]));
     expect(summary.missed.map((item) => item.id)).toEqual(["y", "x"]);
+  });
+});
+
+describe("내가 들은 희귀곡", () => {
+  test("보정 상한은 표본이 적을수록 높고, 공연일이 없으면 1", () => {
+    expect(wilsonUpperBound(1, 20)).toBeLessThan(wilsonUpperBound(1, 2));
+    expect(wilsonUpperBound(0, 0)).toBe(1);
+  });
+
+  test("전체 횟수가 아니라 발매 후 참가율이 낮은 순 — 매번 부르는 신곡은 희귀곡이 아니다", () => {
+    // old: 발매 후 20회 중 2회(10%), 전체 2회보다 많은 3회로 만들기 위해 발매 전 1회 더
+    // fresh: 최근 발매, 발매 후 2회 중 2회(100%) — 전체 횟수는 가장 적다.
+    const units = Array.from({ length: 20 }, (_, i) =>
+      unit(`r${i}`, `2024-02-${String(i + 1).padStart(2, "0")}`, [
+        ...(i < 2 ? ["old"] : []),
+        ...(i >= 18 ? ["fresh"] : []),
+      ]),
+    );
+    const rareData = buildMyStatsData({
+      units: [unit("r-pre", "2024-01-01", ["old"]), ...units],
+      songs: [song("old", "2023-01-01"), song("fresh", "2024-02-19")],
+    });
+    const summary = summarizeMine(rareData, new Set(["r0", "r19"]));
+    expect(summary.rare.map((item) => item.id)).toEqual(["old", "fresh"]);
+  });
+
+  test("참가율이 같으면 표본이 많은(확실히 드문) 곡이 먼저", () => {
+    // a: 발매 후 20회 중 2회(10%), b: 발매 후 10회 중 1회(10%) — 전체 횟수는 b가 적지만
+    // 표본이 적은 b는 보정 상한이 높아 뒤로.
+    const units = Array.from({ length: 20 }, (_, i) =>
+      unit(`s${i}`, `2024-03-${String(i + 1).padStart(2, "0")}`, [
+        ...(i === 0 || i === 5 ? ["a"] : []),
+        ...(i === 19 ? ["b"] : []),
+      ]),
+    );
+    const rareData = buildMyStatsData({
+      units,
+      songs: [song("a", "2024-03-01"), song("b", "2024-03-11")],
+    });
+    expect(
+      summarizeMine(rareData, new Set(["s0", "s19"])).rare.map((i) => i.id),
+    ).toEqual(["a", "b"]);
   });
 });

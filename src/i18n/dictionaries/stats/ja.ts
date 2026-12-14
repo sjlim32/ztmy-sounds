@@ -168,7 +168,8 @@ export const statsJa: StatsDictionary = {
     heardTotal: (total: number) => `/ リリース曲${total}曲`,
     rare: "聴けたレア曲",
     needKnown: "セットリストが判明している公演をチェックすると表示されます。",
-    rarePlays: (count: number) => `全${count}回`,
+    rarePlays: (percent: number | null, count: number) =>
+      percent == null ? `全${count}回` : `披露率${percent}%・全${count}回`,
     missed: "まだ聴けていない定番曲",
     missedNone: "よく披露される曲はすべて聴きました。",
     missedRate: (percent: number) => `披露率${percent}%`,

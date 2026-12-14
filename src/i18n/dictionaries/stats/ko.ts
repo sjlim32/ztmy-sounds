@@ -182,7 +182,11 @@ export const statsKo = {
     heardTotal: (total: number) => `/ 발매곡 ${total}곡`,
     rare: "내가 들은 희귀곡",
     needKnown: "세트리스트를 아는 공연을 체크하면 보여요.",
-    rarePlays: (count: number) => `전체 ${count}회`,
+    // 발매 후 참가율(없으면 생략) · 전체 라이브 횟수
+    rarePlays: (percent: number | null, count: number) =>
+      percent == null
+        ? `전체 ${count}회`
+        : `참가율 ${percent}% · 전체 ${count}회`,
     missed: "아직 못 들은 인기곡",
     missedNone: "많이 부르는 곡은 다 들었어요.",
     missedRate: (percent: number) => `참가율 ${percent}%`,

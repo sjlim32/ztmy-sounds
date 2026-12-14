@@ -1,7 +1,12 @@
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import { localizedHref, type Lang } from "@/i18n/locales";
 import { statTitles } from "./compute";
-import { hasSetlist, knowsSong, wilsonLowerBound } from "./has-setlist";
+import {
+  hasSetlist,
+  knowsSong,
+  wilsonLowerBound,
+  wilsonUpperBound,
+} from "./has-setlist";
 import type { StatSong } from "./types";
 
 /**
@@ -23,6 +28,8 @@ export interface MyStatSong {
   rate: number | null;
   /** 정렬용 — 표본이 적으면 낮게 보정한 참가율(통계의 참가율 순위와 같은 기준) */
   score: number;
+  /** 희귀곡 정렬용 — 표본이 적으면 높게 보정한 참가율(낮을수록 확실히 드문 곡) */
+  rarity: number;
 }
 
 export interface MyStatsData {
@@ -63,6 +70,7 @@ export function buildMyStatsData(
         played: played.length,
         rate: eligible.length ? sinceRelease / eligible.length : null,
         score: wilsonLowerBound(sinceRelease, eligible.length),
+        rarity: wilsonUpperBound(sinceRelease, eligible.length),
       };
     }),
   };
@@ -76,7 +84,10 @@ export interface MySummary {
   /** 라이브로 들은 곡 수 / 통계에 넣는 곡 수 */
   heard: number;
   total: number;
-  /** 들은 곡 중 전체 라이브 횟수가 가장 적은 곡(희귀곡) */
+  /**
+   * 들은 곡 중 발매 후 참가율(보정)이 가장 낮은 곡(희귀곡) — 전체 횟수로 고르면 매번
+   * 부르는 신곡이 앞에 오므로, 발매 후 공연일 대비 드물게 부른 곡을 고른다.
+   */
   rare: MyStatSong[];
   /**
    * 못 들은 곡 중 참가율(보정)이 가장 높은 곡 — 체크한 공연 중 세트리스트를 아는 날이
@@ -105,7 +116,12 @@ export function summarizeMine(
     heard: heard.length,
     total: data.songs.length,
     rare: [...heard]
-      .sort((a, b) => a.played - b.played || a.name.localeCompare(b.name, lang))
+      .sort(
+        (a, b) =>
+          a.rarity - b.rarity ||
+          a.played - b.played ||
+          a.name.localeCompare(b.name, lang),
+      )
       .slice(0, MY_LIST_COUNT),
     missed: mine.some((unit) => unit.known)
       ? missed

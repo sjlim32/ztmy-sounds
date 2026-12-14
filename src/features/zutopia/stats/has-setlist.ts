@@ -39,3 +39,21 @@ export function wilsonLowerBound(part: number, whole: number): number {
     (1 + z2 / whole)
   );
 }
+
+/**
+ * 비율의 95% 신뢰구간 상한(Wilson score) — 표본이 적을수록 높게 나온다. "내가 들은
+ * 희귀곡"은 이 값이 낮은 곡 — 확실히 드물게 부르는 곡이 앞, 발매 직후라 공연일이 적은
+ * 곡은 뒤. 공연일이 없으면 판단할 수 없어 1.
+ */
+export function wilsonUpperBound(part: number, whole: number): number {
+  if (whole === 0) return 1;
+  const z = 1.96;
+  const p = part / whole;
+  const z2 = z * z;
+  return (
+    (p +
+      z2 / (2 * whole) +
+      z * Math.sqrt((p * (1 - p)) / whole + z2 / (4 * whole * whole))) /
+    (1 + z2 / whole)
+  );
+}

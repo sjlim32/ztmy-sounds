@@ -35,7 +35,7 @@ function loadData(lang: Lang) {
 
 /**
  * 통계 페이지의 "내 기록" — 참전 기록에서 체크한 공연으로 다녀온 공연일, 라이브로
- * 들은 곡, 내가 들은 희귀곡(전체 라이브 횟수가 적은 곡), 아직 못 들은 인기곡(참가율이
+ * 들은 곡, 내가 들은 희귀곡(발매 후 참가율이 낮은 곡), 아직 못 들은 인기곡(참가율이
  * 높은 곡)을 보여 준다. 체크가 없으면 참전 기록으로 가는 한 줄만. 체크는 이
  * 브라우저에만 있어서 정적 HTML 단계(ready false)에선 그리지 않는다.
  */
@@ -171,7 +171,12 @@ function MySummaryView({
           title={text.rare}
           empty={text.needKnown}
           songs={summary.rare}
-          value={(song) => text.rarePlays(song.played)}
+          value={(song) =>
+            text.rarePlays(
+              song.rate == null ? null : Math.round(song.rate * 100),
+              song.played,
+            )
+          }
         />
         <SongList
           title={text.missed}

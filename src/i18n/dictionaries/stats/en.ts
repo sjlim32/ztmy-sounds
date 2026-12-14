@@ -178,7 +178,10 @@ export const statsEn: StatsDictionary = {
       `/ ${plural(total, "released song", "released songs")}`,
     rare: "Rare songs you heard",
     needKnown: "Check a show with a known setlist to see this.",
-    rarePlays: (count: number) => plural(count, "play", "plays"),
+    rarePlays: (percent: number | null, count: number) =>
+      percent == null
+        ? plural(count, "play", "plays")
+        : `${percent}% · ${plural(count, "play", "plays")}`,
     missed: "Popular songs you haven't heard",
     missedNone: "You've heard all the songs they play often.",
     missedRate: (percent: number) => `${percent}% play rate`,
