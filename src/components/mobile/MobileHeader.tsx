@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { FOCUS_RING } from "@/components/button-styles";
 import { BackLink } from "@/components/BackLink";
 import { MobileMenu } from "@/components/mobile/MobileMenu";
 import { LOGO } from "@/lib/seo";
@@ -18,7 +20,7 @@ import { HEADER_TITLE_TRANSITION } from "@/components/mobile/header-title-transi
 
 /**
  * 모바일 전용 전역 상단 헤더. 가운데는 메인(/)에선 로고, 하위 페이지에선
- * 페이지 이름(site-pages.ts — PC 헤더와 같은 이름, 즛토피아는 ZUTOPIA).
+ * 페이지 이름(site-pages.ts — PC 헤더와 같은 이름, 즛토피아는 ZUTOPIA). 둘 다 누르면 메인으로.
  * 가이드·슬램 곡 상세에서만 비워 두고, 그 자리에 가이드 화면이 곡 제목
  * (MobileSongTitle)을 겹쳐 그린다(곡 데이터는 가사까지 들어 있어 이 전역
  * 헤더에서 불러오지 않는다). 우측엔 메뉴 버튼 하나(MobileMenu — 메인으로·공유·언어
@@ -41,6 +43,7 @@ export function MobileHeader() {
     href: localizedHref(parent.href, lang),
   };
 
+  const homeHref = localizedHref("/", lang);
   const router = useRouter();
 
   // 바로 전에 보던 페이지 — 그게 한 단계 위 페이지면 새로 이동(push)하지 않고 기록을
@@ -103,32 +106,47 @@ export function MobileHeader() {
           />
         )}
 
-        {/* 페이지 제목(h1)은 각 페이지 본문이 갖고 있어서 여기 로고·이름은 장식용. */}
+        {/* 페이지 제목(h1)은 각 페이지 본문이 갖고 있어서 여기 로고·이름은 장식용 — 누르면
+            메인으로(PC 헤더 로고와 같은 동작). 읽는 이름은 aria-label "메인으로". */}
         {pageLabel ? (
           // 곡 상세에선 지우지 않고 투명하게만 둬서, 그 자리에 뜨는 곡 제목
           // (MobileSongTitle)과 서로 엇갈려 사라지고 나타난다. key로 이름이
           // 바뀔 때마다 새로 그려 살짝 올라오며 나타나게(@starting-style).
+          // 곡 제목은 눌림을 통과시키므로(pointer-events-none) 곡 제목을 눌러도 메인으로 간다.
           <div
             key={pageLabel}
-            aria-hidden={isSongDetail || undefined}
             className={cn(
-              "truncate px-14 text-lg font-bold tracking-tight",
+              "max-w-full min-w-0 px-14",
               HEADER_TITLE_TRANSITION,
               isSongDetail && "opacity-0",
             )}
           >
-            {pageLabel}
+            <Link
+              href={homeHref}
+              aria-label={t.common.home}
+              className={cn(
+                "rounded-control block truncate text-lg font-bold tracking-tight",
+                FOCUS_RING,
+              )}
+            >
+              {pageLabel}
+            </Link>
           </div>
         ) : (
-          <Image
-            src={LOGO.src}
-            alt=""
-            aria-hidden
-            width={LOGO.width}
-            height={LOGO.height}
-            preload
-            className="h-10 w-auto [filter:drop-shadow(1px_0_0_#fff)_drop-shadow(-1px_0_0_#fff)_drop-shadow(0_1px_0_#fff)_drop-shadow(0_-1px_0_#fff)]"
-          />
+          <Link
+            href={homeHref}
+            aria-label={t.common.home}
+            className={cn("rounded-control", FOCUS_RING)}
+          >
+            <Image
+              src={LOGO.src}
+              alt=""
+              width={LOGO.width}
+              height={LOGO.height}
+              preload
+              className="h-10 w-auto [filter:drop-shadow(1px_0_0_#fff)_drop-shadow(-1px_0_0_#fff)_drop-shadow(0_1px_0_#fff)_drop-shadow(0_-1px_0_#fff)]"
+            />
+          </Link>
         )}
 
         <div className="absolute top-1/2 right-2 -translate-y-1/2">
