@@ -17,7 +17,7 @@ export const commonJa: CommonDictionary = {
   siteDescription: `${ARTIST.name.jp}（${ARTIST.name.en}）の非公式ファンページです。ライブ参戦記録、楽曲DB、ライブアーカイブなどをまとめています。`,
   zutopiaTitle: "ZUTOPIA",
   zutopiaDescription: "ずとまよファンのためのアーカイブです。",
-  home: "トップへ",
+  home: "ホームへ",
   toTop: "トップへ戻る",
   close: "閉じる",
   pages: {
@@ -53,6 +53,7 @@ export const commonJa: CommonDictionary = {
       `${siteName}をアプリのようにすばやく開けます`,
     add: "追加",
   },
+  menu: "メニュー",
   lang: { label: "言語" },
   footer: {
     unofficial: "非公式ファンページ",

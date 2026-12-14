@@ -5,15 +5,13 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { BackLink } from "@/components/BackLink";
-import { HomeLink } from "@/components/HomeLink";
-import { ShareButton } from "@/components/ShareButton";
+import { MobileMenu } from "@/components/mobile/MobileMenu";
 import { LOGO } from "@/lib/seo";
 import {
   findSitePage,
   getParentPage,
   sitePageLabel,
 } from "@/components/site-pages";
-import { LangSwitcher } from "@/components/LangSwitcher";
 import { useI18n } from "@/i18n/I18nProvider";
 import { isHomePath, localizedHref, stripLangPrefix } from "@/i18n/locales";
 import { HEADER_TITLE_TRANSITION } from "@/components/mobile/header-title-transition";
@@ -23,10 +21,9 @@ import { HEADER_TITLE_TRANSITION } from "@/components/mobile/header-title-transi
  * 페이지 이름(site-pages.ts — PC 헤더와 같은 이름, 즛토피아는 ZUTOPIA).
  * 가이드·슬램 곡 상세에서만 비워 두고, 그 자리에 가이드 화면이 곡 제목
  * (MobileSongTitle)을 겹쳐 그린다(곡 데이터는 가사까지 들어 있어 이 전역
- * 헤더에서 불러오지 않는다). 메인(/)에서는 우측 공유만, 그 외 페이지에서는
- * 좌측 뒤로가기(한 단계 위 페이지로 — getParentPage, 위가 메인인 최상위 페이지엔
- * 없음 — 오른쪽 메인 버튼과 같은 곳이라) + 우측 메인 바로가기 버튼을 보여줍니다.
- * 곡 상세(가이드·슬램)에선 그 곡 주소를 공유할 수 있게 우측에 공유를 더합니다.
+ * 헤더에서 불러오지 않는다). 우측엔 메뉴 버튼 하나(MobileMenu — 메인으로·공유·언어
+ * 고르기), 메인이 아닌 페이지엔 좌측 뒤로가기(한 단계 위 페이지로 — getParentPage,
+ * 위가 메인인 최상위 페이지엔 없음 — 메뉴의 메인으로와 같은 곳이라)를 둡니다.
  */
 export function MobileHeader() {
   const { lang, t } = useI18n();
@@ -115,7 +112,7 @@ export function MobileHeader() {
             key={pageLabel}
             aria-hidden={isSongDetail || undefined}
             className={cn(
-              "truncate px-24 text-lg font-bold tracking-tight",
+              "truncate px-14 text-lg font-bold tracking-tight",
               HEADER_TITLE_TRANSITION,
               isSongDetail && "opacity-0",
             )}
@@ -134,21 +131,8 @@ export function MobileHeader() {
           />
         )}
 
-        <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5">
-          {(isHome || isSongDetail) && (
-            <ShareButton
-              className="border-0"
-              tooltipClassName="top-full bottom-auto mt-2 mb-0"
-            />
-          )}
-          <LangSwitcher />
-          {!isHome && (
-            <HomeLink
-              label={t.common.home}
-              showLabel={false}
-              className="border-0"
-            />
-          )}
+        <div className="absolute top-1/2 right-2 -translate-y-1/2">
+          <MobileMenu />
         </div>
       </header>
     </>

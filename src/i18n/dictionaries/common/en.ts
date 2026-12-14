@@ -68,6 +68,7 @@ export const commonEn: CommonDictionary = {
     android: (siteName: string) => `Open ${siteName} quickly, like an app`,
     add: "Add",
   },
+  menu: "Menu",
   lang: { label: "Language" },
   footer: {
     unofficial: "Unofficial fan page",

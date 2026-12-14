@@ -61,8 +61,6 @@ export function LangSwitcher({
   const [open, setOpen] = useState(false);
   if (!hasLocalizedPage(path)) return null;
 
-  const choose = (next: Lang) => chooseLang(path, next);
-
   return (
     <div className={cn("relative", className)}>
       <button
@@ -90,28 +88,35 @@ export function LangSwitcher({
           variant === "footer" && "top-auto bottom-full mt-0 mb-2",
         )}
       >
-        <ul className="flex flex-col">
-          {LANGS.map((option) => (
-            <li key={option}>
-              <a
-                href={langSwitchHref(path, option)}
-                lang={option}
-                aria-current={option === lang ? "true" : undefined}
-                onClick={choose(option)}
-                className={cn(
-                  "rounded-control block px-3 py-2 text-sm transition-colors hover:bg-white/10",
-                  option === lang
-                    ? "font-semibold text-white"
-                    : "text-white/75 hover:text-white",
-                  FOCUS_RING,
-                )}
-              >
-                {LANG_LABEL[option]}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <LangOptions lang={lang} path={path} />
       </Popover>
     </div>
+  );
+}
+
+/** 세 언어 목록(지금 언어는 굵게, aria-current) — 위 드롭다운과 모바일 메뉴(MobileMenu)가 같이 쓴다. */
+export function LangOptions({ lang, path }: { lang: Lang; path: string }) {
+  return (
+    <ul className="flex flex-col">
+      {LANGS.map((option) => (
+        <li key={option}>
+          <a
+            href={langSwitchHref(path, option)}
+            lang={option}
+            aria-current={option === lang ? "true" : undefined}
+            onClick={chooseLang(path, option)}
+            className={cn(
+              "rounded-control block px-3 py-2 text-sm transition-colors hover:bg-white/10",
+              option === lang
+                ? "font-semibold text-white"
+                : "text-white/75 hover:text-white",
+              FOCUS_RING,
+            )}
+          >
+            {LANG_LABEL[option]}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

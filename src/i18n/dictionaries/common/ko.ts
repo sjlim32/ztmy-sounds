@@ -60,6 +60,7 @@ export const commonKo = {
       `${siteName}을 앱처럼 빠르게 열어볼 수 있어요`,
     add: "추가",
   },
+  menu: "메뉴",
   lang: { label: "언어" },
   /** 메인 바닥글 — copyright는 운영자가 정한 문구 그대로(lib/seo.ts) */
   footer: {
