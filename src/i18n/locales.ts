@@ -42,6 +42,11 @@ export function stripLangPrefix(pathname: string): string {
   return pathname.slice(3) || "/";
 }
 
+/** 메인 화면인가 — 한국어 `/`와 일본어·영어 `/ja`·`/en` 모두. */
+export function isHomePath(pathname: string): boolean {
+  return stripLangPrefix(pathname) === "/";
+}
+
 function trimTrailingSlash(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }

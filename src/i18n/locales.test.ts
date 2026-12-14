@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  isHomePath,
   hasLocalizedPage,
   langRedirectTarget,
   langFromPath,
@@ -99,5 +100,18 @@ describe("langRedirectTarget", () => {
     expect(
       langRedirectTarget({ ...base, saved: "ja", userAgent: "Googlebot/2.1" }),
     ).toBeNull();
+  });
+});
+
+describe("isHomePath", () => {
+  test("한국어·일본어·영어 메인은 메인", () => {
+    expect(isHomePath("/")).toBe(true);
+    expect(isHomePath("/ja")).toBe(true);
+    expect(isHomePath("/en")).toBe(true);
+  });
+  test("다른 페이지는 메인이 아님", () => {
+    expect(isHomePath("/zutopia")).toBe(false);
+    expect(isHomePath("/ja/zutopia")).toBe(false);
+    expect(isHomePath("/japan")).toBe(false);
   });
 });

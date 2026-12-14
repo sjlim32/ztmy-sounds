@@ -11,7 +11,7 @@ import { InstallButton } from "@/components/InstallButton";
 import { ShareButton } from "@/components/ShareButton";
 import { OfficialLinks } from "@/components/OfficialLinks";
 import { useI18n } from "@/i18n/I18nProvider";
-import { localizedHref, stripLangPrefix } from "@/i18n/locales";
+import { isHomePath, localizedHref, stripLangPrefix } from "@/i18n/locales";
 
 // 푸터용 컴팩트 버튼(이동 버튼 스타일을 작게). 푸터는 컴팩트해야 해서 "버튼
 // 글자는 text-sm부터" 규칙의 예외로 text-xs를 쓴다(docs/CONVENTIONS.md).
@@ -41,7 +41,7 @@ export function Footer({ inline = false }: { inline?: boolean } = {}) {
   const text = t.common.footer;
   // 언어 접두어(/ja 등)를 뗀 경로로 — 일본어·영어 메인에도 그린다.
   const pathname = stripLangPrefix(usePathname());
-  const isHome = pathname === "/";
+  const isHome = isHomePath(pathname);
   if (!inline && !isHome) return null;
   // 스크롤 페이지 끝의 푸터(모바일 전용)는 출처 페이지에서만 — 즛토피아·정보 같은
   // 상세 화면은 콘텐츠에 집중하도록 뺀다(공식 링크·건의는 메인과 출처에 있다).

@@ -15,7 +15,7 @@ import {
 } from "@/components/site-pages";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { useI18n } from "@/i18n/I18nProvider";
-import { localizedHref, stripLangPrefix } from "@/i18n/locales";
+import { isHomePath, localizedHref, stripLangPrefix } from "@/i18n/locales";
 import { HEADER_TITLE_TRANSITION } from "@/components/mobile/header-title-transition";
 
 /**
@@ -33,7 +33,7 @@ export function MobileHeader() {
   const pathname = usePathname();
   // 이름·뒤로가기는 언어 접두어(/ja 등)를 뗀 경로로 고른다.
   const sitePath = stripLangPrefix(pathname);
-  const isHome = sitePath === "/";
+  const isHome = isHomePath(pathname);
   const isSongDetail = /^\/(guide|slam)\/[^/]+/.test(sitePath);
   const sitePage = isHome ? undefined : findSitePage(sitePath);
   const pageLabel = sitePage ? sitePageLabel(sitePage, t.common) : null;
