@@ -6,6 +6,7 @@ import { visitEvent, originEvent, type Event } from "@/data/event";
 import { useI18n } from "@/i18n/I18nProvider";
 import { localizedHref } from "@/i18n/locales";
 import { Header } from "@/features/home/components/Header";
+import { LangButtons } from "@/components/LangSwitcher";
 import { NextEventCard } from "@/features/home/components/NextEventCard";
 import { MainNavLink } from "@/features/home/components/MainNavLink";
 import { ConcertQuickPanel } from "@/features/home/components/ConcertQuickPanel";
@@ -165,6 +166,14 @@ export function HomeScreen({
   return (
     <>
       <Header />
+      {/* PC 메인엔 위쪽 메뉴(SiteHeader)가 없어 언어를 여기서 고른다 — 로고(Header)와 같은
+      높이의 오른쪽 위. 모바일은 상단 바(MobileHeader)의 언어 고르기를 쓴다. */}
+      <LangButtons
+        className={cn(
+          "hidden",
+          "tablet:absolute tablet:top-8 tablet:right-10 tablet:z-20 tablet:block",
+        )}
+      />
 
       <main data-role="hero" className="flex flex-1 flex-col">
         {/* 모바일(640px): 세로 레이아웃 */}
