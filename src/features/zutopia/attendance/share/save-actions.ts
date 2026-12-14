@@ -1,6 +1,11 @@
 export interface SaveAction {
-  /** 버튼 이름은 사전 attendance.image.actions[kind] */
   kind: "share" | "download" | "copy";
+  /**
+   * 버튼 이름 — 사전 attendance.image.actions[label]. 휴대폰은 하는 일이 아니라 저장되는
+   * 곳으로 부른다: 공유 시트("이미지 저장" → 사진 앱)는 "이미지 저장", 내려받기(iOS는
+   * '파일' 앱의 다운로드 폴더로 간다)는 "파일 저장".
+   */
+  label: "share" | "download" | "copy" | "saveImage" | "saveFile";
   primary: boolean;
 }
 
@@ -20,25 +25,24 @@ export function saveActions({
   canCopy?: boolean;
 }): SaveAction[] {
   if (touch) {
-    if (!canShare) return [{ kind: "download", primary: true }];
-    return [
-      { kind: "share", primary: true },
-      { kind: "download", primary: false },
-    ];
+    const saveFile: SaveAction = {
+      kind: "download",
+      label: "saveFile",
+      primary: !canShare,
+    };
+    if (!canShare) return [saveFile];
+    return [{ kind: "share", label: "saveImage", primary: true }, saveFile];
   }
 
   // PC: 클립보드 복사가 되면 (저장 + 복사), 안 되고 공유만 되면 (저장 + 공유), 둘 다 없으면 (저장)
-  if (canCopy) {
-    return [
-      { kind: "download", primary: true },
-      { kind: "copy", primary: false },
-    ];
-  }
-  if (canShare) {
-    return [
-      { kind: "download", primary: true },
-      { kind: "share", primary: false },
-    ];
-  }
-  return [{ kind: "download", primary: true }];
+  const download: SaveAction = {
+    kind: "download",
+    label: "download",
+    primary: true,
+  };
+  if (canCopy)
+    return [download, { kind: "copy", label: "copy", primary: false }];
+  if (canShare)
+    return [download, { kind: "share", label: "share", primary: false }];
+  return [download];
 }

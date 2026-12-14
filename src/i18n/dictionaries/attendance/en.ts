@@ -135,11 +135,17 @@ export const attendanceEn: AttendanceDictionary = {
     receiptAlt: "Live log receipt image",
     squareAlt: "Live log image",
     saveHintShare:
-      "To save it to Photos, tap Share → “Save Image”, or press and hold the image.",
+      "Tap “Save image”, then choose “Save Image” in the sheet to add it to Photos (“Save to Files” goes to the Files app). You can also press and hold the image.",
     saveHintNoShare:
       "Saving may not work in in-app browsers. Press and hold the image to save it to Photos.",
     copied: "Copied!",
-    actions: { share: "Share", download: "Save", copy: "Copy" },
+    actions: {
+      share: "Share",
+      download: "Save",
+      copy: "Copy",
+      saveImage: "Save image",
+      saveFile: "Save to Files",
+    },
     shareText: (url: string) => `My ZUTOMAYO live log #ずとまよ\n${url}`,
   },
   /** 회차 이름이 없는 공연의 회차(데이터의 "N회차") */

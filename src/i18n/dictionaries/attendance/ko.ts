@@ -132,11 +132,17 @@ export const attendanceKo = {
     receiptAlt: "참전 기록 영수증 이미지",
     squareAlt: "참전 기록 이미지",
     saveHintShare:
-      "사진 앱에 넣으려면 공유 → “이미지 저장”을 누르거나, 이미지를 길게 눌러 저장하세요.",
+      "“이미지 저장”을 누르고 열린 창에서 “이미지 저장”을 고르면 사진 앱에 들어가요(“파일 저장”은 파일 앱으로). 이미지를 길게 눌러 저장해도 돼요.",
     saveHintNoShare:
       "인앱 브라우저나 일부 환경에서는 저장이 제한될 수 있어요. 이미지를 길게 눌러 사진에 저장하세요.",
     copied: "복사됨!",
-    actions: { share: "공유", download: "저장", copy: "복사" },
+    actions: {
+      share: "공유",
+      download: "저장",
+      copy: "복사",
+      saveImage: "이미지 저장",
+      saveFile: "파일 저장",
+    },
     shareText: (url: string) =>
       `나의 ZUTOMAYO 라이브 참전 기록 #ずとまよ #즛토마요\n${url}`,
   },

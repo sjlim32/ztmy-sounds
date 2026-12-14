@@ -348,7 +348,7 @@ function ResultView({ result }: { result: Result }) {
           {canShare ? text.saveHintShare : text.saveHintNoShare}
         </p>
       )}
-      {/* 휴대폰은 "공유"(공유 시트 → 사진에 저장)가 주 버튼, PC는 "저장"(내려받기) 또는 "복사" — saveActions. */}
+      {/* 휴대폰은 "이미지 저장"(공유 시트 → 사진 앱)이 주 버튼·"파일 저장"(내려받기 → 파일 앱)이 보조, PC는 "저장"(내려받기) 또는 "복사" — saveActions. */}
       <div className="grid grid-cols-2 gap-2">
         {actions.map((action) => (
           <button
@@ -368,7 +368,7 @@ function ResultView({ result }: { result: Result }) {
             {renderIcon(action.kind)}
             {action.kind === "copy" && copied
               ? text.copied
-              : text.actions[action.kind]}
+              : text.actions[action.label]}
           </button>
         ))}
       </div>

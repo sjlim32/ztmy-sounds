@@ -135,11 +135,17 @@ export const attendanceJa: AttendanceDictionary = {
     receiptAlt: "参戦記録のレシート画像",
     squareAlt: "参戦記録の画像",
     saveHintShare:
-      "写真アプリに保存するには、共有 →「画像を保存」を押すか、画像を長押しして保存してください。",
+      "「画像を保存」を押して、開いた画面で「画像を保存」を選ぶと写真アプリに入ります（「ファイルに保存」はファイルアプリへ）。画像の長押しでも保存できます。",
     saveHintNoShare:
       "アプリ内ブラウザなどでは保存できない場合があります。画像を長押しして写真に保存してください。",
     copied: "コピーしました！",
-    actions: { share: "共有", download: "保存", copy: "コピー" },
+    actions: {
+      share: "共有",
+      download: "保存",
+      copy: "コピー",
+      saveImage: "画像を保存",
+      saveFile: "ファイルに保存",
+    },
     shareText: (url: string) =>
       `わたしのZUTOMAYO ライブ参戦記録 #ずとまよ\n${url}`,
   },
