@@ -20,7 +20,7 @@ import {
 import { pickShareLayout } from "./layout";
 import { saveActions } from "./save-actions";
 import { ShareImage } from "./ShareImage";
-import { imageFileName, type ImageFormat } from "./image-format";
+import { imageFileName, makesOnEnter, type ImageFormat } from "./image-format";
 import { captureImage } from "./capture";
 import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
 import { ReceiptImage } from "./receipt/ReceiptImage";
@@ -49,10 +49,11 @@ interface MadeWith {
 }
 
 /**
- * ③ 완성 화면 — 들어오면 고른 형식으로 바로 한 번 만들어(화면 밖에 그려 PNG)
- * 미리보기 + 저장·공유·복사를 띄운다. 닉네임·(영수증이면) 언어를 바꾸면 "다시
- * 만들기"가 켜진다(입력할 때마다 만들지 않는다 — 한 번에 1~2초). 만드는 동안
- * 입력은 잠근다(그리는 중인 그림과 캡처가 어긋나지 않게).
+ * ③ 완성 화면 — 정사각형은 들어오면 바로 한 번 만들고(화면 밖에 그려 PNG), 영수증은
+ * 언어·닉네임을 먼저 고른 뒤 "이미지 만들기"로 만든다(makesOnEnter). 만들면 미리보기 +
+ * 저장·공유·복사를 띄운다. 닉네임·(영수증이면) 언어를 바꾸면 "다시 만들기"가 켜진다
+ * (입력할 때마다 만들지 않는다 — 한 번에 1~2초). 만드는 동안 입력은 잠근다(그리는
+ * 중인 그림과 캡처가 어긋나지 않게).
  */
 export function ImageResultScreen({
   format,
@@ -127,10 +128,10 @@ export function ImageResultScreen({
     }
   };
 
-  // 들어오면 한 번 만든다(개발 모드에서 effect가 두 번 돌아도 한 번만).
+  // 들어오면 한 번 만든다(개발 모드에서 effect가 두 번 돌아도 한 번만). 영수증은 버튼으로.
   const startedRef = useRef(false);
   useEffect(() => {
-    if (startedRef.current) return;
+    if (startedRef.current || !makesOnEnter(format)) return;
     startedRef.current = true;
     void make();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 들어올 때 한 번만
@@ -141,40 +142,47 @@ export function ImageResultScreen({
       {result ? (
         <ResultView result={result} />
       ) : (
-        <div
-          className={cn(
-            "flex aspect-square items-center justify-center text-sm text-white/70",
-            ZUTOPIA_SURFACE_CLASS,
-          )}
-        >
-          {error ?? text.making}
-        </div>
+        (rendering || error || makesOnEnter(format)) && (
+          <div
+            className={cn(
+              "flex aspect-square items-center justify-center text-sm text-white/70",
+              ZUTOPIA_SURFACE_CLASS,
+            )}
+          >
+            {error ?? text.making}
+          </div>
+        )
       )}
 
       <div className={cn("flex flex-col gap-3 p-4", ZUTOPIA_SURFACE_CLASS)}>
         {format === "receipt" && (
           <div
             role="group"
-            aria-label={text.receiptLang}
-            className="flex gap-1.5"
+            aria-labelledby="receipt-lang-label"
+            className="flex flex-col gap-1.5"
           >
-            {LANG_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={lang === option.value}
-                disabled={rendering}
-                onClick={() => setLang(option.value)}
-                className={cn(
-                  lang === option.value
-                    ? SOFT_PRIMARY_BUTTON_CLASS
-                    : SOFT_BUTTON_CLASS,
-                  "flex-1",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
+            <span id="receipt-lang-label" className="text-sm text-white/70">
+              {text.receiptLang}
+            </span>
+            <div className="flex gap-1.5">
+              {LANG_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={lang === option.value}
+                  disabled={rendering}
+                  onClick={() => setLang(option.value)}
+                  className={cn(
+                    lang === option.value
+                      ? SOFT_PRIMARY_BUTTON_CLASS
+                      : SOFT_BUTTON_CLASS,
+                    "flex-1",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <label className="flex flex-col gap-1.5">
@@ -194,14 +202,29 @@ export function ImageResultScreen({
             ? text.nicknameReceiptNote
             : text.titlePreview(text.title(nickname.trim()))}
         </p>
-        <button
-          type="button"
-          onClick={make}
-          disabled={rendering || (!dirty && !error)}
-          className={cn(SOFT_BUTTON_CLASS, "w-full justify-center")}
-        >
-          {rendering ? text.making : text.remake}
-        </button>
+        {result || makesOnEnter(format) ? (
+          <button
+            type="button"
+            onClick={make}
+            disabled={rendering || (!dirty && !error)}
+            className={cn(SOFT_BUTTON_CLASS, "w-full justify-center")}
+          >
+            {rendering ? text.making : text.remake}
+          </button>
+        ) : (
+          // 영수증 첫 만들기 — 언어·닉네임을 고른 뒤 누른다(주 동작이라 채운 버튼).
+          <button
+            type="button"
+            onClick={make}
+            disabled={rendering}
+            className={cn(
+              SOFT_PRIMARY_BUTTON_CLASS,
+              "w-full justify-center px-4 py-2.5 text-sm",
+            )}
+          >
+            {rendering ? text.making : text.make}
+          </button>
+        )}
         {error && result && (
           <p role="alert" className="text-sm text-white/70">
             {error}

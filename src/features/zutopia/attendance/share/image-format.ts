@@ -19,3 +19,11 @@ export function canMakeImage(
     ? counts.attendedCount > 0
     : counts.heardCount > 0;
 }
+
+/**
+ * 완성 화면에 들어오자마자 만들지 — 정사각형은 바로 만들고(닉네임은 만든 뒤 바꿔 다시
+ * 만들기), 영수증은 언어·닉네임(NAME 줄)을 먼저 고르고 "이미지 만들기"를 눌러 만든다.
+ */
+export function makesOnEnter(format: ImageFormat): boolean {
+  return format !== "receipt";
+}

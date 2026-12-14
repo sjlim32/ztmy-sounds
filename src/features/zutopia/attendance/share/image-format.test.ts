@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { canMakeImage, imageFileName } from "./image-format";
+import { canMakeImage, imageFileName, makesOnEnter } from "./image-format";
 
 describe("image-format", () => {
   test("형식별 파일 이름", () => {
@@ -25,5 +25,14 @@ describe("canMakeImage", () => {
     expect(canMakeImage("square", { attendedCount: 1, heardCount: 3 })).toBe(
       true,
     );
+  });
+});
+
+describe("makesOnEnter", () => {
+  test("정사각형은 들어오자마자 만든다", () => {
+    expect(makesOnEnter("square")).toBe(true);
+  });
+  test("영수증은 언어·닉네임을 고른 뒤 버튼으로 만든다", () => {
+    expect(makesOnEnter("receipt")).toBe(false);
   });
 });
