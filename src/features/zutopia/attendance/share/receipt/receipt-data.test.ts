@@ -236,6 +236,26 @@ describe("buildReceipt", () => {
     ]);
   });
 
+  test("online: 온라인 라이브는 지역을 그 언어의 '온라인'으로, 지역 수엔 넣지 않는다", () => {
+    const units = [
+      unit({ liveId: "a", date: "2026-01-01", city: "서울" }),
+      unit({
+        liveId: "b",
+        date: "2026-01-02",
+        type: "EVENT",
+        city: "온라인 라이브",
+        regionOriginal: null,
+        online: true,
+      }),
+    ];
+    const regionsOf = (lang: ReceiptLang) =>
+      receipt(units, undefined, [], lang).items.map((item) => item.regions);
+    expect(regionsOf("en")).toEqual([["SEOUL"], ["ONLINE"]]);
+    expect(regionsOf("ja")).toEqual([["ソウル"], ["オンライン"]]);
+    expect(regionsOf("ko")).toEqual([["서울"], ["온라인"]]);
+    expect(receipt(units)).toMatchObject({ lives: 2, fesEvent: 1, regions: 1 });
+  });
+
   test("songs-heard-and-first-played: 누적 횟수와 첫 공개 공연일을 체크한 곡 수", () => {
     const units = [
       unit({ liveId: "a", date: "2026-01-01", songIds: ["s1", "s2"] }),

@@ -119,7 +119,7 @@ function buildAllUnits(input: {
         live.poster_image_url ??
         tour?.poster_image_url ??
         null,
-      // 온라인 공연(region·live_venue가 "online") — 참전 기록·통계에선 뺀다(inPersonUnits).
+      // 온라인 공연(region·live_venue가 "online") — 통계에선 빼고(inPersonUnits), 참전 기록은 체크한다.
       ...(isOnlineLive(live) && {
         online: true,
       }),
@@ -456,8 +456,8 @@ export function toClientUnit(
 }
 
 /**
- * 현장 공연만 — 온라인 공연(unit.online)을 뺀다. 참전 기록(체크할 공연)과 통계가
- * 쓴다. 곡별 라이브 횟수·마지막 라이브는 온라인 공연도 세고, 활동 연혁은 온라인
+ * 현장 공연만 — 온라인 공연(unit.online)을 뺀다. 통계가 쓴다(참전 기록은 온라인
+ * 라이브도 체크한다 — 영수증 지역 수에선 뺀다). 곡별 라이브 횟수·마지막 라이브는 온라인 공연도 세고, 활동 연혁은 온라인
  * 공연을 그리되 공연 횟수엔 넣지 않는다(timeline/events.ts showDates).
  */
 export function inPersonUnits<T extends Pick<LiveUnit, "online">>(

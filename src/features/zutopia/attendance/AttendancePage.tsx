@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { getLiveHistory } from "@/features/zutopia/live-history/data";
-import {
-  inPersonUnits,
-  toClientUnit,
-} from "@/features/zutopia/live-history/units";
+import { toClientUnit } from "@/features/zutopia/live-history/units";
 import { getSongsWithAlbums } from "@/features/zutopia/song-db/data";
 import { getSongCoverSrc } from "@/features/zutopia/song-db/song-album-grouping";
 import { parseSongMetadata } from "@/features/zutopia/song-db/song-metadata";
@@ -39,10 +36,11 @@ export async function AttendancePage({ lang }: { lang: Lang }) {
   ]);
 
   // 원곡·발매곡만 — 라이브 기록은 원곡 기준으로 세고, 미공개곡은 넣지 않는다.
-  // 협업곡은 넣되, 현장 공연에서 한 번도 안 부른 곡만 collab 표시를 달아 들었으면
+  // 협업곡은 넣되, 라이브에서 한 번도 안 부른 곡만 collab 표시를 달아 들었으면
   // 들은 곡에만 들어가고 "못 들은 곡"·성불 수엔 들어가지 않게 한다(isExemptCollab).
   // 부른 적 있는 협업곡(유심론·프론트 메모리 등)은 보통 곡처럼 센다.
-  const units = inPersonUnits(history.units);
+  // 체크할 공연은 온라인 라이브까지 전부(통계는 현장 공연만 — stats/data.ts).
+  const units = history.units;
   const attendanceSongs: AttendanceSong[] = songs
     .filter(
       (song) =>
@@ -67,9 +65,8 @@ export async function AttendancePage({ lang }: { lang: Lang }) {
     <div className="flex flex-col gap-4">
       <h1 className="sr-only">{getDictionary(lang).attendance.meta.title}</h1>
       <AttendanceView
-        // 체크할 공연은 현장 공연만(온라인 공연은 참전 기록에서 뺀다).
         units={units.map(toClientUnit)}
-        upcoming={inPersonUnits(history.upcoming).map(toClientUnit)}
+        upcoming={history.upcoming.map(toClientUnit)}
         songs={attendanceSongs}
         liveCounts={Object.fromEntries(
           Object.entries(history.statsBySongId).map(([id, stat]) => [

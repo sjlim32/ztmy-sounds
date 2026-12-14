@@ -60,11 +60,19 @@ export function pickTitle(
   return picked?.trim() || t.title.trim();
 }
 
-/** 지역 표기 — ko는 한글 도시명, ja는 원문, en은 영어 표(없으면 원문). */
+/** 온라인 라이브의 지역 자리 표기 */
+const ONLINE_REGION: Record<ReceiptLang, string> = {
+  ko: "온라인",
+  ja: "オンライン",
+  en: "ONLINE",
+};
+
+/** 지역 표기 — ko는 한글 도시명, ja는 원문, en은 영어 표(없으면 원문). 온라인 라이브는 "온라인". */
 export function regionLabel(
-  unit: Pick<LiveUnit, "city" | "regionOriginal">,
+  unit: Pick<LiveUnit, "city" | "regionOriginal" | "online">,
   lang: ReceiptLang,
 ): string {
+  if (unit.online) return ONLINE_REGION[lang];
   const original = unit.regionOriginal ?? unit.city;
   if (lang === "ko") return unit.city;
   if (lang === "ja")
@@ -154,8 +162,12 @@ export function buildReceipt(input: {
     lives: summary.attendedCount,
     oneMan,
     fesEvent: checked.length - oneMan,
-    regions: new Set(checked.map((unit) => unit.regionOriginal ?? unit.city))
-      .size,
+    // 지역 수는 현장 공연만(온라인 라이브는 지역이 아니라서).
+    regions: new Set(
+      checked
+        .filter((unit) => !unit.online)
+        .map((unit) => unit.regionOriginal ?? unit.city),
+    ).size,
     items,
     songsHeard: summary.heard.reduce((sum, song) => sum + song.count, 0),
     firstPlayed: summary.heard.filter((song) => {

@@ -16,7 +16,6 @@ import {
 } from "@/features/zutopia/song-db/data";
 import { ALBUM_TYPE_ORDER } from "@/features/zutopia/song-db/labels";
 import { getLiveHistory } from "@/features/zutopia/live-history/data";
-import { inPersonUnits } from "@/features/zutopia/live-history/units";
 import { koreaDate } from "@/lib/korea-date";
 import { getZutopiaSearchIndex } from "@/features/zutopia/search/data";
 import { ZutopiaSearch } from "@/features/zutopia/search/components/ZutopiaSearch";
@@ -164,9 +163,8 @@ export async function ZutopiaHubPage({ lang }: { lang: Lang }) {
                 lang={lang}
                 href="/zutopia/attendance"
                 title={hub.attendance}
-                meta={hub.attendanceMeta(
-                  inPersonUnits(liveHistory.units).length,
-                )}
+                // 참전 기록에서 고를 수 있는 공연일 수(온라인 라이브 포함).
+                meta={hub.attendanceMeta(liveHistory.units.length)}
                 imageUrl={ATTENDANCE_CARD_IMAGE}
               />
             </li>

@@ -11,7 +11,7 @@ export interface AttendanceSong {
   releaseDate: string;
   coverSrc: string | null;
   /**
-   * 현장 공연에서 한 번도 부르지 않은 협업곡(songs.metadata.collab, isExemptCollab) —
+   * 라이브(참전 기록의 공연일, 온라인 포함)에서 한 번도 부르지 않은 협업곡(songs.metadata.collab, isExemptCollab) —
    * 들었으면 들은 곡에 넣고, 못 들었으면 "못 들은 곡"에 넣지 않는다(라이브에서 부를
    * 것으로 기대하는 곡이 아니라서). 성불 수·성불률에서도 뺀다. 부른 적 있는
    * 협업곡(유심론·프론트 메모리 등)은 이 표시 없이 보통 곡처럼 센다.
@@ -37,7 +37,7 @@ export interface AttendanceSummary {
 }
 
 /**
- * 성불 계산에서 뺄 협업곡인지 — 협업곡이면서 현장 공연(units)에서 한 번도 부르지
+ * 성불 계산에서 뺄 협업곡인지 — 협업곡이면서 라이브(units)에서 한 번도 부르지
  * 않은 곡만. 라이브에서 불린 협업곡은 다른 곡처럼 성불·성불 대기에 들어간다.
  */
 export function isExemptCollab(

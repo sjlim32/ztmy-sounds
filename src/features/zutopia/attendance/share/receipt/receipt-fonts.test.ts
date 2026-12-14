@@ -56,9 +56,9 @@ describe("영수증 글꼴 조각", () => {
     const list = faces();
     const pixel = list.filter((f) => f.family === "ReceiptPixel");
     const hangul = list.filter((f) => f.family === "ReceiptHangul");
-    for (const char of "A0~→×·ずっと真夜中成仏待")
+    for (const char of "A0~→×·ずっと真夜中成仏待オンライン")
       expect(covers(pixel, char)).toBe(true);
-    for (const char of "들은곡") expect(covers(hangul, char)).toBe(true);
+    for (const char of "들은곡온라인") expect(covers(hangul, char)).toBe(true);
   });
 
   test("no-ztmy-moji-font-in-repo: 즛토마요 문자 글꼴 파일은 저장소에 없다", () => {
