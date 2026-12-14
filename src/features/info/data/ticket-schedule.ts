@@ -122,6 +122,41 @@ export const TICKET_PRESALE_SCHEDULE: TicketScheduleRound[] = [
     paymentLabel: "12/12(토) 18:00 ~ 12/15(화) 23:59",
     limit:
       "PREMIUM 선행(1차·2차) 지정석 구매 회원 대상 (1공연당 2매, 선행에서 구매한 매수와 같은 수로 신청해야 하며 다르면 낙선 처리)",
+    links: [
+      {
+        name: "티켓 페이지 (일본 국내)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcup/",
+      },
+      {
+        name: "티켓 페이지 (해외)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcupen/",
+      },
+    ],
+  },
+  {
+    // 2026.12.11 공지 — Upgrade 취소분·추가 추첨. 공식 페이지엔 당락 발표(12/19 20:00경
+    // 예정)만 있고 입금 기간은 아직 없어서, 발표 시각에 끝나는 것으로 둔다(입금 기간을
+    // 지어내지 않게). 입금 기간이 공지되면 paymentEnd·paymentLabel을 고친다.
+    id: "premium-upgrade-extra",
+    name: "프리미엄석 Upgrade 추가 추첨",
+    applyStart: "2026-12-12T20:00:00+09:00",
+    applyEnd: "2026-12-13T23:59:59+09:00",
+    applyLabel: "12/12(토) 20:00 ~ 12/13(일) 23:59",
+    paymentStart: "2026-12-19T20:00:00+09:00",
+    paymentEnd: "2026-12-19T20:00:00+09:00",
+    paymentLabel: "12/19(토) 20:00경 발표 (입금 기간은 추후 공지)",
+    limit:
+      "Upgrade 취소분 추가 추첨 — 대상·조건은 프리미엄석 Upgrade와 같음 (PREMIUM 선행 지정석 구매 회원, 1회 신청에 1공연, 구매한 매수 전부)",
+    links: [
+      {
+        name: "티켓 페이지 (일본 국내)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcup2/",
+      },
+      {
+        name: "티켓 페이지 (해외)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcup2en/",
+      },
+    ],
   },
 ];
 
