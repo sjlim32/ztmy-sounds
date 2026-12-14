@@ -24,7 +24,11 @@
      연도 카드·종류별 칸). raised: 기본, raised-strong: 조금 더 밝게, -sun/-purple: 종류 색. */
   --color-raised: color-mix(in oklab, white 7%, var(--background));
   --color-raised-strong: color-mix(in oklab, white 9%, var(--background));
-  --color-raised-sun: color-mix(in oklab, var(--ztmy-sun) 16%, var(--background));
+  --color-raised-sun: color-mix(
+    in oklab,
+    var(--ztmy-sun) 16%,
+    var(--background)
+  );
   --color-raised-purple: color-mix(
     in oklab,
     var(--ztmy-purple) 30%,
