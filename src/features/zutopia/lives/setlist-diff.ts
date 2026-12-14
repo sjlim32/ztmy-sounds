@@ -1,4 +1,4 @@
-import { getDictionary } from "@/i18n/dictionaries";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import type { Lang } from "@/i18n/locales";
 import type { LiveSetlistEntry } from "@/features/zutopia/lives/types";
 
@@ -52,7 +52,7 @@ function moveText(
   laterName: string,
   lang: Lang,
 ) {
-  return getDictionary(lang).lives.diff.move(
+  return livesDict[lang].diff.move(
     earlierName,
     from.trackNumber,
     laterName,
@@ -100,7 +100,7 @@ export function diffSetlistVersions(
       kind: move ? "moved" : compareWithNext ? "removed" : "added",
       detail: move
         ? moveText(move.from, move.to, earlierName, laterName, lang)
-        : getDictionary(lang).lives.diff.since(laterName),
+        : livesDict[lang].diff.since(laterName),
       songId: entry.songId,
       isEncore: entry.isEncore,
     };

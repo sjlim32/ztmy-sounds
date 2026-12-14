@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import {
   useCallback,
   useDeferredValue,
@@ -65,7 +66,7 @@ export function ZutopiaSearch({
   index: ZutopiaSearchIndex;
   children: ReactNode;
 }) {
-  const t = useI18n().t.zutopia;
+  const t = useI18n({ zutopia: zutopiaDict }).t.zutopia;
   const query = useSyncExternalStore(subscribeQuery, readQuery, () => "");
   // 글자를 빨리 칠 때 입력이 밀리지 않게 결과 계산은 한 박자 늦게.
   const deferredQuery = useDeferredValue(query);

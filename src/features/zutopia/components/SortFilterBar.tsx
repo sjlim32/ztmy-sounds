@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { FilterChip, FilterRow } from "@/components/FilterChips";
@@ -41,7 +42,7 @@ export function FilterPanel({
   className?: string;
   children?: ReactNode;
 }) {
-  const t = useI18n().t.zutopia;
+  const t = useI18n({ zutopia: zutopiaDict }).t.zutopia;
   const top = filters ?? children;
   return (
     <div className={cn(SORT_FILTER_CARD_CLASS, "relative", className)}>
@@ -100,7 +101,7 @@ export function FilterToggleRow({
     count?: number;
   }[];
 }) {
-  const t = useI18n().t.zutopia;
+  const t = useI18n({ zutopia: zutopiaDict }).t.zutopia;
   return (
     <FilterRow label={label} role="group" aria-label={t.filter.rowLabel(label)}>
       {toggles.map((toggle) => (
@@ -160,7 +161,7 @@ export function SortFilterBar<T extends string>({
   groupLabel,
   compact = false,
 }: SortFilterBarProps<T>) {
-  const t = useI18n().t.zutopia;
+  const t = useI18n({ zutopia: zutopiaDict }).t.zutopia;
   const label = labelProp ?? t.filter.sort;
   return (
     <FilterRow

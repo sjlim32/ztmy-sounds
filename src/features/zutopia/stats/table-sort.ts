@@ -1,4 +1,4 @@
-import { getDictionary } from "@/i18n/dictionaries";
+import { statsDict } from "@/i18n/dictionaries/stats";
 import type { Lang } from "@/i18n/locales";
 import type { StatCell, StatRow } from "./types";
 
@@ -16,7 +16,7 @@ const DATE = /^(\d{4})\.(\d{2})\.(\d{2})/;
 const NUMBER = /-?\d[\d,]*(?:\.\d+)?/;
 
 function textKey(text: string, lang: Lang): SortKey {
-  const t = getDictionary(lang).stats;
+  const t = statsDict[lang];
   const trimmed = text.trim();
   if (trimmed === "" || trimmed === "–" || trimmed === t.none) return null;
   const date = trimmed.match(DATE);

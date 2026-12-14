@@ -1,7 +1,7 @@
 import { placeName } from "@/features/zutopia/place-names";
 import { ARTIST } from "@/data/artist";
 import { MUSIC_GROUP_ID } from "@/lib/structured-data";
-import { getDictionary } from "@/i18n/dictionaries";
+import { pagesDict } from "@/i18n/dictionaries/pages";
 import type { Lang } from "@/i18n/locales";
 import { isOnlineLive, splitRegion } from "@/features/zutopia/lives/region";
 
@@ -57,7 +57,7 @@ export function buildPastLiveJsonLd(
     "@context": "https://schema.org",
     "@type": "MusicEvent",
     name: live.title,
-    description: getDictionary(lang).pages.lives.liveDescription(live.title),
+    description: pagesDict[lang].lives.liveDescription(live.title),
     inLanguage: lang,
     startDate,
     ...(endDate && endDate !== startDate && { endDate }),

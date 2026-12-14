@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import { useEffect } from "react";
 import type { KeyboardEvent, Ref } from "react";
 import { cn } from "@/lib/utils";
@@ -32,7 +33,7 @@ export function SearchField({
   inputRef?: Ref<HTMLInputElement>;
   autoFocus?: boolean;
 }) {
-  const t = useI18n().t.zutopia;
+  const t = useI18n({ zutopia: zutopiaDict }).t.zutopia;
   return (
     <div className="group relative">
       <SearchIcon className="group-focus-within:text-ztmy-magenta pointer-events-none absolute top-1/2 left-4 z-10 size-6 -translate-y-1/2 text-white/60 transition-colors" />

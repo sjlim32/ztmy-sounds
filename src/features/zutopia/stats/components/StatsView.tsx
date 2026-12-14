@@ -20,6 +20,7 @@ import { type SortFilterOption } from "@/features/zutopia/components/SortFilterB
 import { SectionHeader } from "@/components/SectionHeader";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import { useI18n } from "@/i18n/I18nProvider";
+import { statsDict } from "@/i18n/dictionaries/stats";
 import type { Lang } from "@/i18n/locales";
 import {
   cellSortKey,
@@ -83,7 +84,7 @@ export function StatsView({
   sections: StatSection[];
   summary: StatSummary;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ stats: statsDict });
   const text = t.stats.view;
   const [filter, setFilter] = useState<SectionFilter>("all");
   const [shown, setShown] = useState<StatRecord | null>(null);
@@ -291,7 +292,7 @@ function SummaryRow({
   summary: StatSummary;
   onOpenRecord: (record: StatRecord) => void;
 }) {
-  const text = useI18n().t.stats.view;
+  const text = useI18n({ stats: statsDict }).t.stats.view;
   const gaps = [
     { record: summary.missing, label: text.gapSetlist },
     { record: summary.selectedMissing, label: text.gapSelected },
@@ -390,7 +391,7 @@ function RecordCard({
   record: StatRecord;
   onOpen: () => void;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ stats: statsDict });
   const text = t.stats.view;
   const [leader, ...rest] = record.rows;
   const coLeaders = record.leaderCount;
@@ -588,7 +589,7 @@ function TrendBars({
   /** 무엇의 흐름인지(1위 이름) — 그래프 이름 앞에 */
   subject: string;
 }) {
-  const text = useI18n().t.stats.view;
+  const text = useI18n({ stats: statsDict }).t.stats.view;
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(1, ...trend.points.map((point) => point.value));
   if (trend.points.length < 2) return null;
@@ -689,7 +690,7 @@ function RowName({ row, className }: { row: StatRow; className?: string }) {
 
 /** 전체 순위표를 받아 그린다(받는 동안·실패 안내 포함). */
 function FullTable({ record }: { record: StatRecord }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ stats: statsDict });
   const text = t.stats.view;
   const [rows, setRows] = useState<StatRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -774,7 +775,7 @@ function RecordTable({
   record: StatRecord;
   rows: StatRow[];
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ stats: statsDict });
   const text = t.stats.view;
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
@@ -986,7 +987,7 @@ function SortButton({
   onSort: (column: SortColumn) => void;
   chip?: boolean;
 }) {
-  const text = useI18n().t.stats.view;
+  const text = useI18n({ stats: statsDict }).t.stats.view;
   const active = sort.column === header.column;
   const arrow = active ? (sort.direction === "asc" ? "↑" : "↓") : null;
   return (

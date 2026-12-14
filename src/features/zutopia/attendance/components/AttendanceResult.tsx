@@ -21,6 +21,7 @@ import type {
   AttendanceSummary,
 } from "@/features/zutopia/attendance/summarize";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { unitDetail, unitTitle } from "@/features/zutopia/attendance/localize";
 
 type ListMode = "heard" | "unheard";
@@ -47,7 +48,7 @@ export function AttendanceResult({
   ready: boolean;
   onOpenPicker: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.result;
   const [mode, setMode] = useState<ListMode>("heard");
   // 들은 공연일 팝오버가 열린 곡(한 번에 하나만)
@@ -231,7 +232,7 @@ function SongRow({
       popover.style.right = "0";
     }
   }, [open]);
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.result;
   const titles = setlistTitles(song, lang);
   const body = (

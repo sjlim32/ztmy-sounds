@@ -31,6 +31,7 @@ import { type PendingImport } from "./SharePanel";
 import { ManageScreen } from "./ManageScreen";
 import { useAttendanceScreen } from "@/features/zutopia/attendance/useAttendanceScreen";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { screenTrail } from "@/features/zutopia/attendance/screen";
 
 // 이미지 화면(html-to-image·QR·이미지 배치·영수증 글꼴)은 그 화면에 갈 때 불러온다.
@@ -110,7 +111,7 @@ export function AttendanceView({
   upcoming: LiveUnit[];
   songs: AttendanceSong[];
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance;
   const today = useKoreaToday();
   const units = useMemo(

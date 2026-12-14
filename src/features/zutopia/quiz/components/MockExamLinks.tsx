@@ -3,7 +3,7 @@ import { ExternalLinkIcon } from "@/components/icons/ExternalLinkIcon";
 import { FOCUS_RING } from "@/components/button-styles";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import { MOCK_EXAMS } from "@/features/zutopia/quiz/data";
-import { getDictionary } from "@/i18n/dictionaries";
+import { quizDict } from "@/i18n/dictionaries/quiz";
 import type { Lang } from "@/i18n/locales";
 
 /**
@@ -11,7 +11,7 @@ import type { Lang } from "@/i18n/locales";
  * 새 창으로 연다. 회차마다 카드를 따로 두지 않는다(카드 최소화).
  */
 export function MockExamLinks({ lang }: { lang: Lang }) {
-  const text = getDictionary(lang).quiz;
+  const text = quizDict[lang];
   return (
     <ul className={cn(ZUTOPIA_SURFACE_CLASS, "divide-y divide-white/10")}>
       {MOCK_EXAMS.map((exam) => (

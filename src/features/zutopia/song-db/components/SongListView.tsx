@@ -8,6 +8,8 @@ import { useKoreaToday } from "@/lib/use-korea-today";
 import { MicIcon } from "@/components/icons/MicIcon";
 import { YouTubeIcon } from "@/components/icons/YouTubeIcon";
 import { useI18n } from "@/i18n/I18nProvider";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import type { SongDbDictionary } from "@/i18n/dictionaries/song-db/ko";
 import {
   albumTrackLabels,
@@ -97,7 +99,7 @@ const RECENCY_TAG_CLASS: Record<LiveRecency, string> = {
  * 연도·편곡·MV 감독 묶음은 이름 + 곡 수.
  */
 function SongGroupBand({ group }: { group: SongGroup }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ songDb: songDbDict, zutopia: zutopiaDict });
   const album = group.album;
   const count = t.songDb.songCount(group.songs.length);
   const titles = album
@@ -195,7 +197,7 @@ const LAST_LIVE_PARAM = "lastLive";
 const useToday = useKoreaToday;
 
 export function SongListView({ songs, liveSummaries }: SongListViewProps) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ songDb: songDbDict, zutopia: zutopiaDict });
   const text = t.songDb;
   const [chosenGroupBy, setGroupBy] = useState<SongGroupBy>("album");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");

@@ -14,6 +14,7 @@ import {
 import { displayCity } from "@/features/zutopia/lives/region";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import { formatLongDate } from "@/i18n/format";
 import type { Lang } from "@/i18n/locales";
 import { venueText } from "@/features/zutopia/place-names";
@@ -54,7 +55,7 @@ export function TourCommonSetlist({
   ticket?: ReactNode;
   changes?: SetlistChangeNote[];
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   if (entries.length === 0) return null;
   const title = titleProp ?? t.lives.setlist.tour;
   const slots = collectSelectedSlots(entries, dates, lang);
@@ -103,7 +104,7 @@ export function TourSetlistVersions({
   /** 제목 줄 문구(기본 "투어 세트리스트") */
   title?: string;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const [ownSelectedId, setOwnSelectedId] = useState(versions[0]?.id ?? null);
   const selectedId =
     selectedVersionId !== undefined ? selectedVersionId : ownSelectedId;
@@ -315,7 +316,7 @@ export function TourDatePanelBody({
   /** 촘촘한 세트리스트(커버 없이 — 투어 상세) */
   dense?: boolean;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const text = t.lives.detail;
   // 그림 설명 — "2023년 4월 20일 일본무도관 (…)", ja·en은 그 언어 날짜 + 원어 공연장
   const name =

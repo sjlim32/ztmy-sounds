@@ -14,6 +14,7 @@ import { FOCUS_RING } from "@/components/button-styles";
 import { CalendarIcon } from "@/components/icons/CalendarIcon";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 
 const ConcertQuickPanelDialog = dynamic(
   () =>
@@ -54,7 +55,7 @@ export function ConcertQuickPanel({
   status: ScheduleStatus | null;
   className?: string;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ home: homeDict });
   const [isOpen, setOpen] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);

@@ -1,3 +1,4 @@
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import { addDays, diffDays, formatDotDate } from "@/lib/ymd";
 import { splitParenSuffix } from "@/lib/split-paren-suffix";
 import { isOnlineText, ONLINE_LABEL } from "@/features/zutopia/lives/region";
@@ -19,7 +20,7 @@ import {
   ENTRY_TYPE_ORDER,
   type ZutopiaEntryType,
 } from "@/features/zutopia/types";
-import { getDictionary } from "@/i18n/dictionaries";
+import { statsDict } from "@/i18n/dictionaries/stats";
 import type { StatsDictionary } from "@/i18n/dictionaries/stats/ko";
 import { localizedHref, type Lang } from "@/i18n/locales";
 import type {
@@ -521,8 +522,8 @@ export function statTitles(
  * 같다(compute.test의 한국어 기대값).
  */
 function makeText(lang: Lang) {
-  const dictionary = getDictionary(lang);
-  const t = dictionary.stats;
+  const dictionary = { zutopia: zutopiaDict[lang] };
+  const t = statsDict[lang];
   const link = (path: string) => localizedHref(path, lang);
   const unitName = (unit: LiveUnit) => unitTitle(unit, lang);
   const unitHref = (unit: LiveUnit) => unit.href && link(unit.href);
@@ -1767,7 +1768,7 @@ function liveRecords(
     ENTRY_TYPE_ORDER.map((type) => {
       const count = units.filter((unit) => entryTypeOf(unit) === type).length;
       return count > 0
-        ? `${getDictionary(text.lang).zutopia.entryType[type]} ${count}`
+        ? `${zutopiaDict[text.lang].entryType[type]} ${count}`
         : null;
     })
       .filter(Boolean)

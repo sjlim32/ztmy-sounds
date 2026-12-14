@@ -1,7 +1,8 @@
 import { TicketStrip } from "@/components/TicketStrip";
 import { formatMonthDay } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
-import { getDictionary } from "@/i18n/dictionaries";
+import { livesDict } from "@/i18n/dictionaries/lives";
+import { commonDict } from "@/i18n/dictionaries/common";
 import type { Lang } from "@/i18n/locales";
 import { displayCity } from "@/features/zutopia/lives/region";
 import {
@@ -18,7 +19,7 @@ import type { TourDateEntry } from "@/features/zutopia/lives/types";
 function yearPrefix(year: string, lang: Lang): string {
   // 영어는 연도가 뒤에 붙는 꼴(Apr 20, 2023)이라 앞에 두지 않는다.
   if (lang === "en") return "";
-  return getDictionary(lang).common.withYear(Number(year), "");
+  return commonDict[lang].withYear(Number(year), "");
 }
 
 /** 모바일은 연도를 빼 한 줄에 들어가게(연도는 위 머리의 기간에 있다). */
@@ -32,7 +33,7 @@ function YearOnWide({ year, lang }: { year: string; lang: Lang }) {
  * (아래 원어) · 공연장(한국어 이름, 아래 원어).
  */
 export function TourDateTicket({ date }: { date: TourDateEntry }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const text = t.lives;
   const times = [
     date.openTime && text.tour.openTime(date.openTime),
@@ -88,7 +89,7 @@ export function TourDateTicket({ date }: { date: TourDateEntry }) {
  * 모바일은 연도를 뺀다. 공연일이 없으면(모두 취소 등) 그리지 않는다.
  */
 export function TourSpanTicket({ dates }: { dates: TourDateEntry[] }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const text = t.lives;
   const span = versionSpan(dates, lang);
   if (!span) return null;

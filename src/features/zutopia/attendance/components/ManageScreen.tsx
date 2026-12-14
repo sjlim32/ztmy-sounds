@@ -5,6 +5,7 @@ import { SOFT_PRIMARY_BUTTON_CLASS } from "@/components/button-styles";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { SharePanel, type PendingImport } from "./SharePanel";
 
 /**
@@ -38,7 +39,7 @@ export function ManageScreen({
   onPendingDone: () => void;
   onRemake: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ attendance: attendanceDict });
   return (
     <div className="flex flex-col gap-4">
       {changed && checkedCount > 0 && (

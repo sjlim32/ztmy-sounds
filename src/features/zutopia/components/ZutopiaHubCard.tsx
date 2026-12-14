@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { getDictionary } from "@/i18n/dictionaries";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import { localizedHref, type Lang } from "@/i18n/locales";
 
 interface ZutopiaHubCardProps {
@@ -30,7 +30,7 @@ export function ZutopiaHubCard({
   imageUrl,
 }: ZutopiaHubCardProps) {
   const isReady = href !== null;
-  const text = getDictionary(lang).zutopia.hub;
+  const text = zutopiaDict[lang].hub;
   const content = (
     <>
       {imageUrl ? (

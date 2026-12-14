@@ -5,6 +5,7 @@ import { FOCUS_RING } from "@/components/button-styles";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import { LIVE_SURFACE_CLASS } from "@/features/zutopia/lives/surface";
 import { SectionHeader } from "@/components/SectionHeader";
 import { setlistSongCount } from "@/features/zutopia/lives/medley";
@@ -46,7 +47,7 @@ export function TourOverview({
   /** 공통 세트리스트 제목(기본 "투어 세트리스트", 여러 날 단독 공연은 "공통 세트리스트") */
   commonTitle?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict });
   const text = t.lives;
   const { dates, setlists } = tour;
   const hasCommon = setlists.length > 0;

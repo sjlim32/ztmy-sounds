@@ -1,6 +1,8 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import { localizedHref } from "@/i18n/locales";
 import type { LivesDictionary } from "@/i18n/dictionaries/lives/ko";
 import { displayCity } from "@/features/zutopia/lives/region";
@@ -161,7 +163,7 @@ export function LiveListView({
   categorySlug: string;
   entries: ZutopiaEntry[];
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict, zutopia: zutopiaDict });
   const text = t.lives;
   // useState 초기값은 StrictMode에서 두 번 호출될 수 있어 읽기만 하고,
   // 한 번만 소비되도록 지우는 건 아래 마운트 effect에서 한다.
@@ -522,7 +524,7 @@ function EntryTypeTag({
   type: ZutopiaEntryType;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict, zutopia: zutopiaDict });
   return (
     <span className={cn(LIVE_TAG_CLASS, ENTRY_TYPE_TAG[type], className)}>
       {t.zutopia.entryType[type]}
@@ -535,7 +537,7 @@ function EntryTypeTag({
  * 않게 해(sun) 색 면. 온라인 공연은 종류 태그(콘서트·페스티벌) 대신 이것만 단다.
  */
 function OnlineTag({ className }: { className?: string }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict, zutopia: zutopiaDict });
   return (
     <span
       className={cn(LIVE_TAG_CLASS, "bg-ztmy-sun text-black/85", className)}
@@ -547,7 +549,7 @@ function OnlineTag({ className }: { className?: string }) {
 
 /** 공연 취소 태그 — 취소선과 같은 빨강(화면 읽기는 취소선을 못 읽어 글자로도 알린다). */
 function CanceledTag({ className }: { className?: string }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict, zutopia: zutopiaDict });
   return (
     <span className={cn(LIVE_TAG_CLASS, LIVE_TAG_TONE.canceled, className)}>
       {t.lives.canceled}
@@ -584,7 +586,7 @@ function useEntryTitles(entry: ZutopiaEntry): {
   primary: string;
   secondary: string | null;
 } {
-  const { lang } = useI18n();
+  const { lang } = useI18n({ lives: livesDict, zutopia: zutopiaDict });
   const primary = liveEntryTitle(entry, lang);
   return { primary, secondary: primary !== entry.name ? entry.name : null };
 }
@@ -710,7 +712,7 @@ function EntryDateLine({
   entry: ZutopiaEntry;
   className: string;
 }) {
-  const { lang } = useI18n();
+  const { lang } = useI18n({ lives: livesDict, zutopia: zutopiaDict });
   const canceled = !!entry.canceled;
   return (
     <span

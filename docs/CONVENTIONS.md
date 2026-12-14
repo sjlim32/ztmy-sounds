@@ -1003,11 +1003,17 @@ src/
   보내서, 한국어 페이지만 만들면 일본어·영어 화면의 링크가 없는 주소가 된다. `app/[lang]/zutopia/…`에 같은 컴포넌트를
   `lang`만 달리 둔다(JSON 경로도 `statsJsonPath(lang)`처럼 언어별).
 - 문구는 `src/i18n/dictionaries/{ko,ja,en}.ts` — 한국어가 기준 타입(`Dictionary`), 일본어·영어는 같은 키를 다 채워야 타입 검사가
-  통과한다(빈 값·한글은 `dictionaries.test.ts`가 잡음). 영역별 문구는 묶음 폴더 `dictionaries/<묶음>/{ko,ja,en}.ts`(`home`·
-  `zutopia`·`songDb`·`lives`·`stats`·`timeline`·`quiz`·`pages`)로 나눠 세 사전에 끼운다. 숫자·이름이 끼는 문구는 함수. 서버
-  컴포넌트는 `getDictionary(lang)`(페이지에서 `lang` prop으로 내려받음), 클라이언트는 `useI18n()`. 순수 모듈은 한국어 문구 대신
-  종류(예: `ImportSource`, `InAppBrowser`)를 돌려주거나, 계산 함수가 `lang = "ko"`(또는 사전 일부) 기본값 인자를 받아 한국어
-  결과가 그대로 유지되게 한다. 날짜 꼴은 `src/i18n/format.ts`(`formatLongDate`·`formatMonthDayWithWeekday`·`formatPeriod` 등).
+  통과한다(빈 값·한글은 `dictionaries.test.ts`가 잡음). 영역별 문구는 묶음 폴더 `dictionaries/<묶음>/{ko,ja,en}.ts`(`common`·
+  `home`·`attendance`·`zutopia`·`songDb`·`lives`·`stats`·`timeline`·`quiz`·`pages`)로 나눠 세 사전에 끼운다. 숫자·이름이 끼는
+  문구는 함수. 묶음마다 `index.ts`가 세 언어를 `<묶음>Dict`(예: `statsDict`, `Record<Lang, …>`)로 묶는다.
+- 사전을 어디서 쓰느냐에 따라 가져오는 곳이 다르다 — 첫 로딩 JS에 3개 언어 × 모든 묶음이 실리지 않게:
+  - 서버 페이지(`*Page.tsx`, `app/**`)만 전체 사전 `getDictionary(lang)`. `dictionaries/index.ts`는 `import "server-only"`라
+    클라이언트 쪽에서 가져오면 빌드가 실패한다(테스트에선 vitest 별칭으로 빈 모듈).
+  - 클라이언트 컴포넌트는 `useI18n({ stats: statsDict, zutopia: zutopiaDict })`처럼 쓰는 묶음만 넘긴다 — `t.common`은 늘 있고
+    넘긴 묶음만 `t.stats`·`t.zutopia`로 생긴다. 묶음은 모듈 상수만 넘길 것(같은 조합이면 같은 `t`가 돌아와 effect 의존성에 넣어도 됨).
+  - 순수 모듈·공용 컴포넌트는 `statsDict[lang]`처럼 묶음을 직접 가져온다. 순수 모듈은 한국어 문구 대신
+    종류(예: `ImportSource`, `InAppBrowser`)를 돌려주거나, 계산 함수가 `lang = "ko"`(또는 사전 일부) 기본값 인자를 받아 한국어
+    결과가 그대로 유지되게 한다. 날짜 꼴은 `src/i18n/format.ts`(`formatLongDate`·`formatMonthDayWithWeekday`·`formatPeriod` 등).
 - 데이터 이름은 번역하지 않고 고른다: 곡 제목은 `setlistTitles(titles, lang)`(일본어 원제 / 영어 제목), 공연명 `unitTitle`(일본어
   원래 이름, 영어 `title_en`), 지역 `unitPlace`(일본어·영어는 원문 `regionOriginal`), 요일은 사전. DB에 원어가 없는 한글 값은
   코드의 대응표로: 나라·괄호 없는 도시·공연장은 `features/zutopia/place-names.ts`, 편곡자·MV 감독·협업 문구는

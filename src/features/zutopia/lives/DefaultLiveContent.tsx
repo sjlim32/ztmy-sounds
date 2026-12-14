@@ -1,4 +1,4 @@
-import { getDictionary } from "@/i18n/dictionaries";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import type { Lang } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "@/components/SectionHeader";
@@ -42,7 +42,7 @@ export function DefaultLiveContent({
   live: LiveDetail;
   lang: Lang;
 }) {
-  const text = getDictionary(lang).lives;
+  const text = livesDict[lang];
   const days = splitLiveDays(live);
   // 대표 그림 — 포스터가 없으면 아이콘(목록 카드 그림)으로 대신한다.
   const heroImageUrl = live.poster_image_url ?? live.icon_image_url;

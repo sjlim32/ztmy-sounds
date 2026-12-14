@@ -5,6 +5,7 @@ import { SCHEDULE_SHOWS } from "@/features/info/schedule";
 import { performancePlace } from "@/data/tour-performances";
 import { formatMonthDayWithWeekday } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 
 /**
  * 일본어·영어 공연 안내 창의 투어 일정 — 한국어 일정표(TourScheduleTable, /info의 한국어
@@ -18,7 +19,7 @@ export function TourShowList({
   today: string;
   nextDate: string;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ home: homeDict });
   const text = t.home.quickPanel;
   const shows = SCHEDULE_SHOWS.filter((show) => show.date >= nextDate);
 

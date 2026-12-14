@@ -3,7 +3,7 @@ import {
   type TourPerformanceItem,
 } from "@/data/tour-performances";
 import type { Lang, PrefixedLang } from "@/i18n/locales";
-import { getDictionary } from "@/i18n/dictionaries";
+import { commonDict } from "@/i18n/dictionaries/common";
 import { formatMonthDay } from "@/i18n/format";
 
 /** 언어별로 바뀌는 표시값 — 날짜 문구는 날짜에서 만들어서 두지 않는다. */
@@ -130,7 +130,7 @@ function displayDate(event: Event, lang: Lang): string {
   const end = getEventEndDate(event);
   if (start === end) return event.date;
   const iso = (date: string) => date.replace(/\./g, "-");
-  return getDictionary(lang).common.dateRange(
+  return commonDict[lang].dateRange(
     formatMonthDay(iso(start), lang),
     formatMonthDay(iso(end), lang),
   );

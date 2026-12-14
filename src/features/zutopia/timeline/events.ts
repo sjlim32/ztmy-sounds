@@ -2,7 +2,8 @@ import { dayNumber } from "@/lib/ymd";
 import type { LiveUnit } from "@/features/zutopia/live-history/types";
 import { unitTitle } from "@/features/zutopia/attendance/localize";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
-import { getDictionary } from "@/i18n/dictionaries";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import { localizedHref, type Lang } from "@/i18n/locales";
 
 export type TimelineKind = "song" | "album" | "live";
@@ -123,7 +124,7 @@ export function buildTimelineEvents(
   },
   lang: Lang = "ko",
 ): TimelineEvent[] {
-  const dictionary = getDictionary(lang);
+  const dictionary = { songDb: songDbDict[lang], timeline: timelineDict[lang] };
   const link = (href: string) => localizedHref(href, lang);
   const events: TimelineEvent[] = [];
   const isFuture = (date: string) => !!input.today && date > input.today;

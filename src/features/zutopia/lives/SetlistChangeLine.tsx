@@ -1,4 +1,5 @@
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import { cn } from "@/lib/utils";
 import type { SetlistChangeNote } from "@/features/zutopia/lives/setlist-diff";
 
@@ -16,7 +17,7 @@ export const STAMP_TONE: Record<SetlistChangeNote["kind"], string> = {
  * 움직임(animate-stamp-in, 동작 줄이기 설정이면 없음). 좁은 화면에선 상세가 다음 줄로.
  */
 export function SetlistChangeLine({ change }: { change: SetlistChangeNote }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict });
   return (
     <span className="mt-1.5 mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
       <span

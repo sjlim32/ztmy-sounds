@@ -9,6 +9,7 @@ import { LIST_ITEM_CLASS, NAV_BUTTON_CLASS } from "@/components/button-styles";
 import { PlayIcon } from "@/components/icons/PlayIcon";
 import { ThumbImage } from "@/components/ThumbImage";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 
 export interface PracticeSong {
   id: string;
@@ -45,7 +46,7 @@ function PracticeShortcutsComponent({
   layout: "chips" | "list";
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ home: homeDict });
   const text = t.home.practice;
   const lastSongId = useLastSongId();
   const isMounted = useMounted();

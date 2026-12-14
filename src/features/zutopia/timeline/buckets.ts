@@ -1,5 +1,5 @@
 import { addDays, weekdayIndex } from "@/lib/ymd";
-import { getDictionary } from "@/i18n/dictionaries";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import type { Lang } from "@/i18n/locales";
 import type {
   TimelineEvent,
@@ -119,7 +119,7 @@ export function viewLabel(
   visibleEnd: string,
   lang: Lang = "ko",
 ): string {
-  const t = getDictionary(lang).timeline;
+  const t = timelineDict[lang];
   if (level === "year") {
     const first = visibleStart.slice(0, 4);
     const last = visibleEnd.slice(0, 4);

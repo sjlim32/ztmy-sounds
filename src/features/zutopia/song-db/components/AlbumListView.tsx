@@ -5,6 +5,8 @@ import { ThumbImage } from "@/components/ThumbImage";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/I18nProvider";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Lang } from "@/i18n/locales";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
@@ -40,7 +42,7 @@ const SORT_VALUES: AlbumGroupBy[] = ["type", "year"];
 function getAlbumHoverParts(
   album: AlbumWithSongs,
   lang: Lang,
-  t: Dictionary,
+  t: Pick<Dictionary, "songDb" | "zutopia">,
 ): {
   prefix: string;
   title: string;
@@ -68,7 +70,7 @@ function getAlbumCoverSrc(
 }
 
 export function AlbumListView({ albums }: AlbumListViewProps) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ songDb: songDbDict, zutopia: zutopiaDict });
   const text = t.songDb;
   const [groupBy, setGroupBy] = useState<AlbumGroupBy>("type");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");

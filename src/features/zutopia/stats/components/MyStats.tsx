@@ -8,6 +8,7 @@ import { FOCUS_RING, LINK_BUTTON_CLASS } from "@/components/button-styles";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import { useAttendedUnits } from "@/features/zutopia/attendance/useAttendedUnits";
 import { useI18n } from "@/i18n/I18nProvider";
+import { statsDict } from "@/i18n/dictionaries/stats";
 import { localizedHref, type Lang } from "@/i18n/locales";
 import { summarizeMine, type MyStatSong, type MyStatsData } from "../my-stats";
 import { statsMeJsonPath } from "../types";
@@ -39,7 +40,7 @@ function loadData(lang: Lang) {
  * 브라우저에만 있어서 정적 HTML 단계(ready false)에선 그리지 않는다.
  */
 export function MyStats() {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ stats: statsDict });
   const text = t.stats.mine;
   const attendanceHref = localizedHref(ATTENDANCE_HREF, lang);
   const { ready, attended } = useAttendedUnits();
@@ -124,7 +125,7 @@ function MySummaryView({
   data: MyStatsData;
   attended: ReadonlySet<string>;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ stats: statsDict });
   const text = t.stats.mine;
   const summary = summarizeMine(data, attended, lang);
   const ratio = summary.total ? summary.heard / summary.total : 0;

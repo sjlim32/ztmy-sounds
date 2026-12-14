@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import {
   useEffect,
   useId,
@@ -76,7 +77,7 @@ export function HorizontalTimeline({
   range: { start: string; end: string; years: string[] };
   attendedCounts: ReadonlyMap<string, number>;
 }) {
-  const { lang, t: dictionary } = useI18n();
+  const { lang, t: dictionary } = useI18n({ timeline: timelineDict });
   const t = dictionary.timeline;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);

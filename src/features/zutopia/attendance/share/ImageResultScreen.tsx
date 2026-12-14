@@ -26,6 +26,7 @@ import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
 import { ReceiptImage } from "./receipt/ReceiptImage";
 import { attendancePageUrl, defaultReceiptLang } from "./share-url";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { LANG_LABEL } from "@/i18n/locales";
 
 // 영수증 언어 이름은 각 언어로(페이지 언어와 상관없이 같다).
@@ -68,7 +69,7 @@ export function ImageResultScreen({
 }) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [nickname, setNickname] = useNickname();
-  const { lang: pageLang, t } = useI18n();
+  const { lang: pageLang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.image;
   // 영수증 언어 기본값은 페이지 언어(한국어 페이지는 EN)
   const [lang, setLang] = useState<ReceiptLang>(() =>
@@ -239,7 +240,7 @@ export function ImageResultScreen({
 
 /** 완성 이미지 — 미리보기 + 저장·공유·복사. */
 function ResultView({ result }: { result: Result }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.image;
   const [copied, setCopied] = useState(false);
   const fileName = imageFileName(result.format);

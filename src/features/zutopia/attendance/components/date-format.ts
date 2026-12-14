@@ -1,5 +1,5 @@
 import { weekdayIndex } from "@/lib/ymd";
-import { getDictionary } from "@/i18n/dictionaries";
+import { commonDict } from "@/i18n/dictionaries/common";
 import type { Lang } from "@/i18n/locales";
 
 /**
@@ -7,6 +7,6 @@ import type { Lang } from "@/i18n/locales";
  * 읽어 시간대 영향이 없다. 요일 이름은 사전 common.weekdays(일요일부터).
  */
 export function formatDateWithWeekday(date: string, lang: Lang = "ko"): string {
-  const weekdays = getDictionary(lang).common.weekdays;
+  const weekdays = commonDict[lang].weekdays;
   return `${date.slice(0, 10).replaceAll("-", ".")} (${weekdays[weekdayIndex(date)]})`;
 }

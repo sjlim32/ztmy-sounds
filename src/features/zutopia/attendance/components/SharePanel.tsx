@@ -21,6 +21,7 @@ import {
   extractCode,
 } from "@/features/zutopia/attendance/share-code";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { langSwitchHref } from "@/i18n/locales";
 import { ATTENDANCE_PATH } from "@/features/zutopia/attendance/share/share-url";
 
@@ -57,7 +58,7 @@ export function SharePanel({
   onPendingDone: () => void;
   initialPending?: PendingImport | null;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.share;
   const fileRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState("");

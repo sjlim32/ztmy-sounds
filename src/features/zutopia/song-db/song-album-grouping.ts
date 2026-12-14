@@ -1,6 +1,6 @@
 import { ALBUM_TYPE_ORDER } from "@/features/zutopia/song-db/labels";
 import { personName } from "@/features/zutopia/people-names";
-import { getDictionary } from "@/i18n/dictionaries";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
 import type { Lang } from "@/i18n/locales";
 import { applySortDirection } from "@/features/zutopia/song-db/sort";
 import type {
@@ -161,7 +161,7 @@ function groupByPeople(
   if (none.length > 0)
     groups.push({
       key: NO_PEOPLE_KEY,
-      label: getDictionary(lang).songDb.noInfo,
+      label: songDbDict[lang].noInfo,
       album: null,
       songs: [...none].sort(byRelease),
     });
@@ -175,7 +175,7 @@ export function groupSongs(
   liveSummaries: Record<string, SongLiveSummary> = {},
   lang: Lang = "ko",
 ): SongGroup[] {
-  const text = getDictionary(lang).songDb;
+  const text = songDbDict[lang];
   if (groupBy === "lastLive") {
     return [
       {
@@ -286,7 +286,7 @@ export function groupAlbums(
   direction: SortDirection,
   lang: Lang = "ko",
 ): AlbumGroup[] {
-  const text = getDictionary(lang).songDb;
+  const text = songDbDict[lang];
   let groups: AlbumGroup[];
 
   if (groupBy === "year") {

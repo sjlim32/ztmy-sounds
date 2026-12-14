@@ -1,4 +1,5 @@
 import { useI18n } from "@/i18n/I18nProvider";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
 import { cn } from "@/lib/utils";
 import { ExternalLinkIcon } from "@/components/icons/ExternalLinkIcon";
 import type { LiveRef } from "@/features/zutopia/live-history/summary";
@@ -19,7 +20,7 @@ export function LiveLink({
   wrap?: boolean;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ songDb: songDbDict });
   if (!live.href) {
     return (
       <span

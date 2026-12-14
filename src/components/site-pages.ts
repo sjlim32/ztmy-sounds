@@ -1,4 +1,5 @@
-import { getDictionary, type CommonDictionary } from "@/i18n/dictionaries";
+import { commonDict } from "@/i18n/dictionaries/common";
+import { type CommonDictionary } from "@/i18n/dictionaries";
 
 /**
  * 하위 페이지 — PC 헤더(SiteHeader, 로고 옆)와 모바일 상단 바(MobileHeader, 가운데)가
@@ -50,7 +51,7 @@ const PARENT_LABEL_KEYS: Record<
  */
 export function getParentPage(
   pathname: string,
-  t: CommonDictionary = getDictionary("ko").common,
+  t: CommonDictionary = commonDict["ko"],
 ): { href: string; label: string } | null {
   const segments = pathname.split("/").filter(Boolean);
   segments.pop();

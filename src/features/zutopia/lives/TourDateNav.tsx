@@ -10,6 +10,7 @@ import { ListIcon } from "@/components/icons/ListIcon";
 import { PlaneIcon } from "@/components/icons/PlaneIcon";
 import { formatMonthDay, formatWeekdayShort } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import { isKorea } from "@/features/zutopia/place-names";
 import { displayCity } from "@/features/zutopia/lives/region";
 import { localizeShowLabel } from "@/features/zutopia/lives/shows";
@@ -46,7 +47,7 @@ export function TourDateNav({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const text = t.lives;
   const labels = stripLabels(dates, lang);
   const stripRef = useRef<HTMLDivElement>(null);

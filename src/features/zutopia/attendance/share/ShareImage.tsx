@@ -22,6 +22,7 @@ import {
 import { Tally } from "./Tally";
 import { QrCode } from "./QrCode";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
 import type { Lang } from "@/i18n/locales";
 import { attendancePageUrl } from "./share-url";
@@ -74,7 +75,7 @@ export const ShareImage = forwardRef<
     createdAt: Date;
   }
 >(function ShareImage({ summary, layout, nickname, createdAt }, ref) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.image;
   const pageUrl = attendancePageUrl(lang);
   const top = summary.heard.slice(0, layout.topCount);
@@ -292,7 +293,7 @@ function TopCard({
   song: HeardSong;
   width: number;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ attendance: attendanceDict });
   const [title, sub] = titleLines(song, lang);
   const badge = Math.round(width * 0.22);
   return (
@@ -357,7 +358,7 @@ function RestList({
   layout: RestLayout;
   firstRank: number;
 }) {
-  const { lang } = useI18n();
+  const { lang } = useI18n({ attendance: attendanceDict });
   const rows = Math.max(1, Math.ceil(songs.length / layout.columns));
   const tallySize = Math.max(6, Math.round(layout.subPx * 0.95));
   return (

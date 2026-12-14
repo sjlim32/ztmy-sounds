@@ -1,4 +1,4 @@
-import { getDictionary } from "@/i18n/dictionaries";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import type { Lang } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import { countTourShows } from "@/features/zutopia/lives/tour-shows";
@@ -26,7 +26,7 @@ export function DefaultTourContent({
   tour: TourDetail;
   lang: Lang;
 }) {
-  const text = getDictionary(lang).lives;
+  const text = livesDict[lang];
   const held = tour.dates.filter((date) => !date.canceled);
   return (
     <div

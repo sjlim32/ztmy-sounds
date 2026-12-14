@@ -1,4 +1,5 @@
-import { getDictionary } from "@/i18n/dictionaries";
+import { livesDict } from "@/i18n/dictionaries/lives";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import type { Lang } from "@/i18n/locales";
 import type { ReactNode } from "react";
 import { ARTIST } from "@/data/artist";
@@ -56,7 +57,7 @@ export function DetailHeader({
   facts: DetailFact[];
   metadata: Json | null;
 }) {
-  const text = getDictionary(lang);
+  const text = { zutopia: zutopiaDict[lang], lives: livesDict[lang] };
   const links = streamingLinks(metadata, lang);
   return (
     <header
@@ -189,7 +190,7 @@ export function DetailExtras({
   if (!variation && images.length === 0) return null;
   return (
     <section className="flex w-full flex-col gap-3">
-      <SectionHeader title={getDictionary(lang).lives.detail.info} />
+      <SectionHeader title={livesDict[lang].detail.info} />
       {variation && (
         <p className="text-sm break-keep text-white/80">
           <span className="mr-2 font-mono text-sm tracking-[0.2em] text-white/50 uppercase">
@@ -221,7 +222,7 @@ export function siteLabel(url: string): string {
 }
 
 function streamingLinks(metadata: Json | null, lang: Lang) {
-  const text = getDictionary(lang).lives.detail;
+  const text = livesDict[lang].detail;
   const { spotify, youtubeMusic, appleMusic, twit } =
     parseStreamingMetadata(metadata);
   return [

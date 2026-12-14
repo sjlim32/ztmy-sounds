@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FilterChip, FilterRow } from "@/components/FilterChips";
@@ -23,7 +24,7 @@ import { ATTENDED_CLASS, KIND_DOT_CLASS, KIND_ORDER } from "./kind-style";
  * 축 범위는 전체 일정 기준이라 종류를 꺼도 위치가 바뀌지 않는다.
  */
 export function TimelineView({ events }: { events: TimelineEvent[] }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const [hidden, setHidden] = useState<ReadonlySet<TimelineKind>>(
     () => new Set(),
   );

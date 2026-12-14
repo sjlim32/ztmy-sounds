@@ -3,7 +3,7 @@ import {
   getLiveLastModified,
 } from "@/features/zutopia/lives/data";
 import type { ZutopiaCategory } from "@/features/zutopia/types";
-import { getDictionary } from "@/i18n/dictionaries";
+import { pagesDict } from "@/i18n/dictionaries/pages";
 import type { Lang } from "@/i18n/locales";
 
 // 즛토피아는 "지난 공연" 말고도 나중에 다른 대분류(예: 굿즈, 디스코그래피 등)가
@@ -30,7 +30,7 @@ export function categoryText(
   category: ZutopiaCategory,
   lang: Lang,
 ): { label: string; description: string } {
-  const { label, description } = getDictionary(lang).pages[category.textKey];
+  const { label, description } = pagesDict[lang][category.textKey];
   return { label, description };
 }
 

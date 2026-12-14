@@ -13,6 +13,7 @@ import { canMakeImage, type ImageFormat } from "./image-format";
 import { buildReceipt } from "./receipt/receipt-data";
 import { ReceiptImage, RECEIPT_WIDTH } from "./receipt/ReceiptImage";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { defaultReceiptLang } from "./share-url";
 
 /**
@@ -87,7 +88,7 @@ export function ImageChooser({
   onChoose: (format: ImageFormat) => void;
   onViewSite: () => void;
 }) {
-  const { lang: pageLang, t } = useI18n();
+  const { lang: pageLang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.image;
   // 미리보기 영수증도 페이지 언어 기본값으로(③의 첫 그림과 같게)
   const receiptLang = defaultReceiptLang(pageLang);

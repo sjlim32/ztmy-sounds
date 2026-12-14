@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
@@ -22,7 +23,7 @@ export function TimelineScrollbar({
   marks: { key: string; label: string; ratio: number }[];
   controlsId: string;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const trackRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ left: 0, width: 1 });
 

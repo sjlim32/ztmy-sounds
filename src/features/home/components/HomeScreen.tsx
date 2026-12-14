@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { visitEvent, originEvent, type Event } from "@/data/event";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 import { localizedHref } from "@/i18n/locales";
 import { Header } from "@/features/home/components/Header";
 import { LangButtons } from "@/components/LangSwitcher";
@@ -95,7 +96,7 @@ export function HomeScreen({
 }: {
   practiceSongs: PracticeSong[];
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ home: homeDict });
   const navLinks = NAV_LINKS.map(({ id, href, ...link }) => ({
     ...link,
     href: localizedHref(href, lang),

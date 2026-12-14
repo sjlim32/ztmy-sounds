@@ -15,6 +15,7 @@ import {
 } from "@/features/zutopia/attendance/picker-groups";
 import { formatDateWithWeekday } from "./date-format";
 import { useI18n } from "@/i18n/I18nProvider";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import { unitDetail } from "@/features/zutopia/attendance/localize";
 
 function Thumb({ src, size }: { src: string | null; size: "md" | "sm" }) {
@@ -77,7 +78,7 @@ export function AttendPicker({
   /** 있으면 창 아래에 붙은 "완료" 버튼(체크 1개 이상일 때 켜짐) */
   onDone?: () => void;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.picker;
   const years = groupUnitsByYear(units, lang);
   const [openYears, setOpenYears] = useState<ReadonlySet<string>>(
@@ -207,7 +208,7 @@ function GroupCard({
   onToggle: (id: string) => void;
   onSetMany: (ids: string[], checked: boolean) => void;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ attendance: attendanceDict });
   const text = t.attendance.picker;
   const allChecked = group.units.every((unit) => attended.has(unit.id));
   const checkedCount = group.units.filter((unit) =>

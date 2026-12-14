@@ -2,6 +2,7 @@ import { SidePanel } from "@/components/SidePanel";
 import { cn } from "@/lib/utils";
 import { formatMonthDay } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import type { Lang } from "@/i18n/locales";
 import { displayCity } from "@/features/zutopia/lives/region";
 import { FOCUS_RING } from "@/components/button-styles";
@@ -54,7 +55,7 @@ export function TourCompare({
   onPairChange: (pair: [string, string]) => void;
   onClose: () => void;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const text = t.lives;
   const options = comparableDates(dates);
   const a = options.find((date) => date.id === pair[0]);

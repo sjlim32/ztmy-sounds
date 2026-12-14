@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
 import { quizLevels } from "@/features/zutopia/quiz/data";
-import { getDictionary } from "@/i18n/dictionaries";
+import { quizDict } from "@/i18n/dictionaries/quiz";
 import type { Lang } from "@/i18n/locales";
 
 /**
@@ -12,7 +12,7 @@ import type { Lang } from "@/i18n/locales";
  */
 export function PracticeLevels({ lang }: { lang: Lang }) {
   const levels = quizLevels(lang);
-  const text = getDictionary(lang).quiz;
+  const text = quizDict[lang];
   return (
     <ul className={cn(ZUTOPIA_SURFACE_CLASS, "divide-y divide-white/10")}>
       {levels.map((level, index) => (

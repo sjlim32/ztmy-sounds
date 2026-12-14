@@ -7,6 +7,7 @@ import type { Event } from "@/data/event";
 import { cn } from "@/lib/utils";
 import { MoonPhase } from "@/features/home/components/MoonPhase";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 
 interface CountdownProps {
   remaining: Remaining | null;
@@ -30,7 +31,7 @@ export function Countdown({
   isDone,
   accent,
 }: CountdownProps) {
-  const { t } = useI18n();
+  const { t } = useI18n({ home: homeDict });
   const text = t.home.countdown;
   // 남은 시간은 마운트 후 첫 계산 때 정해진다. 그 전에도 같은 크기의 빈 상자를
   // 둬서, 카운트다운이 뒤늦게 나타나며 주변을 밀어내지 않게 한다.
@@ -138,7 +139,7 @@ function Clock({
   remaining: Remaining;
   muted?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ home: homeDict });
   return (
     <p
       className={cn(

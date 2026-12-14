@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import { ViewTransition } from "react";
 import { ThumbImage } from "@/components/ThumbImage";
 import { ZoomableImageGroup } from "@/components/ZoomableImageGroup";
@@ -25,7 +26,7 @@ export function TourPoster({
   slug: string;
   size?: "md" | "lg";
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict });
   return (
     <ZoomableImageGroup
       images={[{ src, alt }]}

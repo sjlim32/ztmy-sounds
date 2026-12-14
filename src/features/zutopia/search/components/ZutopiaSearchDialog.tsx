@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import {
   useCallback,
   useDeferredValue,
@@ -62,7 +63,7 @@ export function ZutopiaSearchDialog() {
 }
 
 function DialogPanel({ open }: { open: boolean }) {
-  const { common, zutopia: t } = useI18n().t;
+  const { common, zutopia: t } = useI18n({ zutopia: zutopiaDict }).t;
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<ZutopiaSearchIndex | null>(null);
   const [failed, setFailed] = useState(false);

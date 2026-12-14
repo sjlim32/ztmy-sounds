@@ -1,4 +1,4 @@
-import { getDictionary } from "@/i18n/dictionaries";
+import { quizDict } from "@/i18n/dictionaries/quiz";
 import type { Lang } from "@/i18n/locales";
 
 /**
@@ -11,7 +11,7 @@ export const QUIZ_LEVEL_IDS = ["baby", "newbie", "youth", "elder"] as const;
 
 /** 난이도와 그 언어 이름. */
 export function quizLevels(lang: Lang) {
-  const names = getDictionary(lang).quiz.levels;
+  const names = quizDict[lang].levels;
   return QUIZ_LEVEL_IDS.map((id) => ({ id, label: names[id] }));
 }
 

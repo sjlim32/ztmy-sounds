@@ -25,6 +25,7 @@ import { TourShowList } from "@/features/home/components/TourShowList";
 import { eventText, originEvent } from "@/data/event";
 import { performancePlace } from "@/data/tour-performances";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 import { formatMonthDayWithWeekday } from "@/i18n/format";
 import {
   FOCUS_RING,
@@ -98,7 +99,7 @@ export function ConcertQuickPanelDialog({
   ticketOngoing: boolean;
   onClose: () => void;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ home: homeDict });
   const text = t.home.quickPanel;
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -196,7 +197,7 @@ function PanelBody({
   isTimetableSoon: boolean;
   ticketOngoing: boolean;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ home: homeDict });
   const text = t.home.quickPanel;
   const tableId = useId();
   const [isTableOpen, setTableOpen] = useState(false);

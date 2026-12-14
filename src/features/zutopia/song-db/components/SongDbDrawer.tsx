@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
 import { useEffect, useRef, useState } from "react";
 import { useMounted } from "@/lib/use-mounted";
 import { createPortal } from "react-dom";
@@ -48,7 +49,7 @@ export function SongDbDrawer<T>({
   contentKey,
   ariaLabel: ariaLabelProp,
 }: SongDbDrawerProps<T>) {
-  const { t } = useI18n();
+  const { t } = useI18n({ songDb: songDbDict });
   const ariaLabel = ariaLabelProp ?? t.songDb.details;
   // 정적 export라 서버 렌더 시점엔 document가 없어 createPortal은 하이드레이션 이후에만 호출한다.
   const mounted = useMounted();

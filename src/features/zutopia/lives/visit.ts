@@ -1,5 +1,5 @@
 import type { Json } from "@/lib/supabase/database.types";
-import { getDictionary } from "@/i18n/dictionaries";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import type { Lang } from "@/i18n/locales";
 
 const ORDINAL_BY_WORD: Record<string, number> = {
@@ -32,5 +32,5 @@ export function parseVisitOrdinal(metadata: Json | null): number | null {
 
 /** "두 번째 내한"(ja "2回目の来韓", en "2nd Korea visit"), 차수 미상(0)이면 "내한 공연". */
 export function formatVisitLabel(ordinal: number, lang: Lang = "ko"): string {
-  return getDictionary(lang).lives.visit(ordinal);
+  return livesDict[lang].visit(ordinal);
 }

@@ -1,4 +1,5 @@
 import { useI18n } from "@/i18n/I18nProvider";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
 import {
@@ -39,7 +40,7 @@ export function YearSummaryCard({
   onOpen: () => void;
   className?: string;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const [showsBefore, showsAfter] = t.totalShows.split("{n}");
   const highlights = pickHighlights(events, 4);
   const names = events.filter((event) => event.kind !== "song");
@@ -122,7 +123,7 @@ export function ClusterCard({
   className?: string;
   style?: React.CSSProperties;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const thumbs = clusterThumbs(events);
   const first = thumbs[0];
   const hidden = events.length - shown;

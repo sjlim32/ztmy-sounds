@@ -4,9 +4,10 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { LOGO } from "@/lib/seo";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 
 export function Header() {
-  const { t } = useI18n();
+  const { t } = useI18n({ home: homeDict });
   return (
     // 모바일에선 로고를 MobileHeader가 보여주므로 헤더 전체(로고·소개 문구)를
     // 화면에서만 감추고 h1은 남긴다 — hidden(display: none)이면 접근성

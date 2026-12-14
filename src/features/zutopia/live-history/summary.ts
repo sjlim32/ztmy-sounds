@@ -1,5 +1,5 @@
 import { diffDays } from "@/lib/ymd";
-import { getDictionary } from "@/i18n/dictionaries";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
 import { localizedHref, type Lang } from "@/i18n/locales";
 import { unitDetail, unitTitle } from "@/features/zutopia/attendance/localize";
 import type { LiveHistory, LiveUnit } from "./types";
@@ -59,7 +59,7 @@ export function formatDaysAgo(
   today: string,
   lang: Lang = "ko",
 ): string {
-  const ago = getDictionary(lang).songDb.ago;
+  const ago = songDbDict[lang].ago;
   const days = diffDays(date, today);
   return days <= 0 ? ago.today : ago.days(days);
 }
@@ -85,7 +85,7 @@ export function formatLiveAgo(
   today: string,
   lang: Lang = "ko",
 ): string {
-  const ago = getDictionary(lang).songDb.ago;
+  const ago = songDbDict[lang].ago;
   const days = diffDays(date, today);
   if (days <= 0) return ago.today;
   if (days < 365) return ago.days(days);

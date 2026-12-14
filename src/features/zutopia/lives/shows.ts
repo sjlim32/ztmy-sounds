@@ -1,4 +1,4 @@
-import { getDictionary } from "@/i18n/dictionaries";
+import { attendanceDict } from "@/i18n/dictionaries/attendance";
 import type { Lang } from "@/i18n/locales";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -115,7 +115,7 @@ export function showsForDay(
       entries.find((e) => e.show === show);
     return {
       show,
-      label: entry?.label ?? getDictionary("ko").attendance.showNumber(show),
+      label: entry?.label ?? attendanceDict["ko"].showNumber(show),
       open: entry?.open ?? null,
       start: entry?.start ?? null,
     };
@@ -132,8 +132,8 @@ export function localizeShowLabel<T extends string | null | undefined>(
 ): T | string {
   const number = Number(label?.match(/^\d+/)?.[0]);
   const generated =
-    number > 0 && label === getDictionary("ko").attendance.showNumber(number);
-  return generated ? getDictionary(lang).attendance.showNumber(number) : label;
+    number > 0 && label === attendanceDict["ko"].showNumber(number);
+  return generated ? attendanceDict[lang].showNumber(number) : label;
 }
 
 /** 일차·회차 표기 — "DAY 1 昼の部", 하루 공연이면 "昼の部", 둘 다 없으면 null. */

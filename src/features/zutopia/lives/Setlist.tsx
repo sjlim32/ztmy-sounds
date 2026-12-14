@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
@@ -77,7 +78,7 @@ export function Setlist({
   showHeading?: boolean;
   dense?: boolean;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const [isOpen, setOpen] = useState(defaultOpen);
   const rows: SetlistRow[] = [
     ...entries.map((entry) => ({ kind: "song" as const, entry })),
@@ -231,7 +232,7 @@ export function Setlist({
  * 접지 않고 바로.
  */
 function SlotSongs({ slot }: { slot: SetlistSlot }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict });
   const [open, setOpen] = useState(false);
   const many = slot.songs.length > 1;
   const list = (
@@ -294,7 +295,7 @@ function MedleyRows({
   change: SetlistChangeNote | null;
   dense?: boolean;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   return (
     <div
       className={cn("pb-1.5", songRowTint(entry.isEncore, entry.isSelected))}

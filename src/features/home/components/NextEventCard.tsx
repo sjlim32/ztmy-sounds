@@ -10,6 +10,7 @@ import {
   type TourPerformanceItem,
 } from "@/data/tour-performances";
 import { useI18n } from "@/i18n/I18nProvider";
+import { homeDict } from "@/i18n/dictionaries/home";
 import { formatMonthDayWithWeekday } from "@/i18n/format";
 import type { Remaining } from "@/features/home/lib/countdown";
 import { ChevronDownIcon } from "@/components/icons/ChevronDownIcon";
@@ -232,7 +233,7 @@ function BoardingTicket({
   activePerformance?: TourPerformanceItem;
   className?: string;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ home: homeDict });
   const text = eventText(event, lang);
   const perfPlace = activePerformance
     ? performancePlace(activePerformance, lang)

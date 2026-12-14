@@ -1,4 +1,5 @@
 import { useI18n } from "@/i18n/I18nProvider";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ThumbImage } from "@/components/ThumbImage";
@@ -131,7 +132,7 @@ export function SongLink({
   const number = indexLabel ?? String(index).padStart(2, "0");
   // "15-1" → ["15", "-1"]. 뒤에 붙는 게 없으면 suffix는 빈 문자열.
   const [numberHead, numberSuffix] = splitIndexLabel(number);
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ lives: livesDict });
   const text = t.lives.setlist;
   const dayLabel = formatDayShow(dayNumber, localizeShowLabel(showLabel, lang));
   // note.info가 "Live debut"면 제목 앞 [첫 공개]로 보여 주고 아래 줄에선 뺀다.
@@ -296,7 +297,7 @@ function VariationTag({
   variation: string;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useI18n({ lives: livesDict });
   return (
     <span
       className={cn(

@@ -1,4 +1,5 @@
 import { useI18n } from "@/i18n/I18nProvider";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import { cn } from "@/lib/utils";
 import type { TimelineEvent } from "@/features/zutopia/timeline/events";
 import { EventThumb } from "./EventThumb";
@@ -67,7 +68,7 @@ export function EventCard({
   event: TimelineEvent;
   attended: number;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const album = event.kind === "album";
   const extras = eventExtras(event, t);
   return (
@@ -120,7 +121,7 @@ export function KindCounts({
   events: TimelineEvent[];
   className?: string;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const counts = { song: 0, album: 0, live: 0 };
   // 공연도 하나당 1(투어·페스티벌·이벤트 하나 = 1) — 공연일 수("총 공연 N회")와
   // 헷갈리지 않게 "공연 일정"이라 부른다.

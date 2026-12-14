@@ -1,5 +1,5 @@
 import { livesKo } from "@/i18n/dictionaries/lives/ko";
-import { getDictionary } from "@/i18n/dictionaries";
+import { livesDict } from "@/i18n/dictionaries/lives";
 import type { Lang } from "@/i18n/locales";
 import { placeName } from "@/features/zutopia/place-names";
 // 공연 지역·장소 표기(순수 함수) — 서버 전용 조회(lives/data.ts)와 화면·순수 계산
@@ -53,7 +53,7 @@ export function displayCity(
   original: string | null | undefined,
   lang: Lang,
 ): string {
-  if (city === ONLINE_LABEL) return getDictionary(lang).lives.online;
+  if (city === ONLINE_LABEL) return livesDict[lang].online;
   if (lang === "ko") return city;
   return original ?? placeName(city, lang);
 }

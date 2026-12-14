@@ -11,6 +11,8 @@ import {
   type ZoomableImageGroupItem,
 } from "@/components/ZoomableImageGroup";
 import { useI18n } from "@/i18n/I18nProvider";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import type { SongDbDictionary } from "@/i18n/dictionaries/song-db/ko";
 import { IconLinkButton } from "@/features/zutopia/components/IconLinkButton";
 import type { AlbumWithSongs } from "@/features/zutopia/song-db/types";
@@ -25,7 +27,7 @@ export function AlbumDetailPanel({
   galleryIndex,
   onGalleryIndexChange,
 }: AlbumDetailPanelProps) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ songDb: songDbDict, zutopia: zutopiaDict });
   const text = t.songDb;
   const dragStartXRef = useRef<number | null>(null);
   /**

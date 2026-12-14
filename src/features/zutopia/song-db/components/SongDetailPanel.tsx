@@ -5,6 +5,8 @@ import { formatDotDate } from "@/lib/ymd";
 import { MicIcon } from "@/components/icons/MicIcon";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { useI18n } from "@/i18n/I18nProvider";
+import { songDbDict } from "@/i18n/dictionaries/song-db";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import { localizedHref } from "@/i18n/locales";
 import { collabText, personName } from "@/features/zutopia/people-names";
 import { setlistTitles } from "@/features/zutopia/song-db/song-title";
@@ -35,7 +37,7 @@ export function SongDetailPanel({
   liveSummary,
   today,
 }: SongDetailPanelProps) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ songDb: songDbDict, zutopia: zutopiaDict });
   const text = t.songDb;
   const coverSrc = getSongCoverSrc(song);
   const hasArranger = (song.arranger?.length ?? 0) > 0;
@@ -235,7 +237,7 @@ function AlbumList({
   albums: SongAlbumRef[];
   contextAlbumSlug: string | null;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ songDb: songDbDict, zutopia: zutopiaDict });
   return (
     <div className="mt-4">
       <p
@@ -372,7 +374,7 @@ function LiveRecord({
   summary: SongLiveSummary | undefined;
   today: string | null;
 }) {
-  const { lang, t } = useI18n();
+  const { lang, t } = useI18n({ songDb: songDbDict, zutopia: zutopiaDict });
   const text = t.songDb.songDetail;
   const rows: DetailRow[] = summary
     ? [

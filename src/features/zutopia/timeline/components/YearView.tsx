@@ -1,4 +1,5 @@
 import { useI18n } from "@/i18n/I18nProvider";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import { bucketEvents } from "@/features/zutopia/timeline/buckets";
 import { showsByYear } from "@/features/zutopia/timeline/events";
 import type { TimelineEvent } from "@/features/zutopia/timeline/events";
@@ -25,7 +26,7 @@ export function YearView({
   attendedCounts: ReadonlyMap<string, number>;
   onOpen: (midDate: string) => void;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const buckets = new Map(
     bucketEvents(events, "year").map((bucket) => [bucket.key, bucket]),
   );

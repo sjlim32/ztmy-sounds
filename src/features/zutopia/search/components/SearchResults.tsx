@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export function SearchResults({
   result: ZutopiaSearchResult;
   onNavigate?: () => void;
 }) {
-  const { lang, t: dictionary } = useI18n();
+  const { lang, t: dictionary } = useI18n({ zutopia: zutopiaDict });
   const t = dictionary.zutopia;
   // 결과 수 안내 — 결과가 있든 없든 같은 자리(role="status")에서 글만 바꿔 화면
   // 읽기 도구가 바뀔 때마다 읽게 한다.

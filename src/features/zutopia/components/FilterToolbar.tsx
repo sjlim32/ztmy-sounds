@@ -1,4 +1,5 @@
 import { useI18n } from "@/i18n/I18nProvider";
+import { zutopiaDict } from "@/i18n/dictionaries/zutopia";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -29,7 +30,7 @@ export function FilterToolbar({
   changedCount?: number;
   summary?: ReactNode;
 }) {
-  const t = useI18n().t.zutopia;
+  const t = useI18n({ zutopia: zutopiaDict }).t.zutopia;
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (

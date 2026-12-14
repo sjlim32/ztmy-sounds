@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { timelineDict } from "@/i18n/dictionaries/timeline";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "@/components/button-styles";
@@ -58,7 +59,7 @@ export function VerticalTimeline({
   events: TimelineEvent[];
   attendedCounts: ReadonlyMap<string, number>;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const rootRef = useRef<HTMLDivElement>(null);
   const [level, setLevel] = useState<ZoomLevel>(DEFAULT_ZOOM_LEVEL);
   // 단계를 바꾼 뒤 옮겨 갈 곳 — 그 해 머리, 달이 있으면 그 달 첫 카드.
@@ -259,7 +260,7 @@ function VerticalCard({
   event: TimelineEvent;
   attended: number;
 }) {
-  const t = useI18n().t.timeline;
+  const t = useI18n({ timeline: timelineDict }).t.timeline;
   const album = event.kind === "album";
   const extras = eventExtras(event, t);
   return (
