@@ -42,7 +42,7 @@ export interface Receipt {
   lastLive: string | null;
   /** 첫 공연 → 마지막 공연 날 수(같은 날이면 0) */
   days: number;
-  /** 들은 곡(협업곡 제외) */
+  /** 들은 곡(라이브에서 안 부른 협업곡 제외 — isExemptCollab) */
   paid: number;
   /** 못 들은 곡 */
   balanceDue: number;

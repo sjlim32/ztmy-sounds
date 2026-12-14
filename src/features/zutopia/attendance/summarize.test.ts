@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  isExemptCollab,
   summarizeAttendance,
   type AttendanceSong,
 } from "@/features/zutopia/attendance/summarize";
@@ -119,5 +120,29 @@ describe("summarizeAttendance", () => {
       songs,
     );
     expect(result.period).toEqual({ from: "2024-06-15", to: "2026-03-14" });
+  });
+});
+
+describe("isExemptCollab", () => {
+  const units = [
+    unit("a:2024-01-01", "2024-01-01", ["yushinron", "s1"]),
+    unit("b:2024-02-01", "2024-02-01", ["front-memory"]),
+  ];
+
+  test("현장 공연에서 부른 적 있는 협업곡은 보통 곡처럼 센다(성불·성불 대기)", () => {
+    expect(isExemptCollab({ id: "yushinron", collab: true }, units)).toBe(
+      false,
+    );
+    expect(isExemptCollab({ id: "front-memory", collab: true }, units)).toBe(
+      false,
+    );
+  });
+
+  test("한 번도 부르지 않은 협업곡만 성불에서 뺀다", () => {
+    expect(isExemptCollab({ id: "character", collab: true }, units)).toBe(true);
+  });
+
+  test("협업곡이 아니면 빼지 않는다", () => {
+    expect(isExemptCollab({ id: "s9", collab: false }, units)).toBe(false);
   });
 });

@@ -564,8 +564,10 @@ src/
                              # FilterRow/FilterChip. "원곡·발매곡" 판별은
                              # song-metadata.ts의 isCountableOriginal 하나
                              # (통계 곡 기록 — 어레인지·미공개·협업곡 제외).
-                             # 참전 기록은 협업곡을 들은 곡엔 넣고 "못 들은 곡"엔
-                             # 안 넣는다(AttendanceSong.collab). 첫 화면 곡 수는
+                             # 참전 기록은 현장 공연에서 한 번도 안 부른 협업곡만
+                             # 들은 곡엔 넣고 "못 들은 곡"·성불 수·성불률엔 안 넣는다
+                             # (AttendanceSong.collab, isExemptCollab). 부른 적 있는
+                             # 협업곡(유심론·프론트 메모리)은 보통 곡처럼. 첫 화면 곡 수는
                              # 미공개곡만 뺀 수(협업곡·어레인지 포함,
                              # getReleasedSongCount), 연혁엔 협업곡을 "협업" 태그로
                              # 남긴다. 어레인지 버전은 원곡의 collab을 물려받는다
@@ -982,7 +984,7 @@ src/
   정합니다. 품목은 투어 공연일은 `tourId`, 투어 밖 공연은 `liveId`로 묶고 처음 간 날 오래된 것 먼저.
   ONE-MAN은 `type === "CONCERT"`, 나머지(FESTIVAL·EVENT)는 FES / EVENT. 지역 수는 region 원문
   (`LiveUnit.regionOriginal`, 괄호 없는 한글 값이면 `city`) 기준. SONGS HEARD는 누적 횟수,
-  PAID는 서로 다른 곡 수(협업곡 제외). NO.는 공유 코드 해시 6자리.
+  PAID는 서로 다른 곡 수(라이브에서 안 부른 협업곡 제외). NO.는 공유 코드 해시 6자리.
 - 만들 수 있는 조건은 `canMakeImage`(`share/image-format.ts`): 정사각형은 들은 곡이 있어야 하고, 영수증은
   체크한 공연만 있으면 된다(세트리스트가 아직 없는 공연 직후에도).
 - 지역 영어 표기는 `share/receipt/receipt-regions.ts` — 표에 없는 새 region 값은 원문 그대로

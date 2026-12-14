@@ -229,9 +229,9 @@ export function AttendanceView({
   }, [code, today, units, replace]);
 
   // 성불·성불 대기 곡 수는 아래 목록 카드 탭에 있어서 여기선 겹치지 않게
-  // 참전 횟수와 성불률(전체 곡 중 들은 곡 비율)만. 협업곡은 들은 곡 목록엔 들어가도
-  // 성불률엔 넣지 않는다 — 못 들은 곡에 없으니 분자·분모 모두 빼야 사람마다 기준이
-  // 같다.
+  // 참전 횟수와 성불률(전체 곡 중 들은 곡 비율)만. 라이브에서 안 부른 협업곡(collab
+  // 표시)은 들은 곡 목록엔 들어가도 성불률엔 넣지 않는다 — 못 들은 곡에 없으니
+  // 분자·분모 모두 빼야 사람마다 기준이 같다.
   const heardCount = summary.heard.filter((song) => !song.collab).length;
   const songTotal = heardCount + summary.unheard.length;
   const stats = [
