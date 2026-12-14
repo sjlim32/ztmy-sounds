@@ -18,7 +18,10 @@ import {
   splitTourDateByDay,
   splitTourDateByShow,
 } from "@/features/zutopia/lives/live-days";
-import { parseSetlistNote } from "@/features/zutopia/lives/setlist-note";
+import {
+  isCoverNote,
+  parseSetlistNote,
+} from "@/features/zutopia/lives/setlist-note";
 import { parseMedleySongIds } from "@/features/zutopia/lives/medley";
 import {
   shiftedTrackNumbers,
@@ -282,7 +285,8 @@ type FetchedSetlistRow = Omit<SetlistRow, "songs"> & {
 };
 
 /**
- * 조회한 세트리스트 행을 화면용으로 맞춘다 — 곡이 연결된 행은 그대로, 곡 없이
+ * 조회한 세트리스트 행을 화면용으로 맞춘다 — 곡이 연결된 행은 그대로(note.type
+ * "cover"면 커버 표시만 붙여서), 곡 없이
  * note.title이 있는 행(커버곡, note.info "cover")은 그 제목으로 가짜 곡을 만들고,
  * 메들리(note.type "medley")는 note.song_ids의 곡들을 담은 한 줄로, 그 밖(비활성 곡
  * 등)은 뺀다. 커버곡 id는 "cover:제목", 메들리는 "medley:제목"이라 같은 공연 안에서
@@ -293,7 +297,20 @@ function normalizeSetlistRows(
   songs: Map<string, LiveMedleySong>,
 ): SetlistRow[] {
   return rows.flatMap((row) => {
-    if (row.songs) return [{ ...row, songs: row.songs }];
+    // 곡 DB에 있는 커버곡(note.type "cover" + song_id)은 곡 그대로 두고 커버 표시만 붙인다.
+    if (row.songs)
+      return [
+        {
+          ...row,
+          songs: isCoverNote(row.note)
+            ? {
+                ...row.songs,
+                isCover: true,
+                coverArtist: parseSetlistNote(row.note, "original_artist"),
+              }
+            : row.songs,
+        },
+      ];
     const title = parseSetlistNote(row.note, "title");
     if (!title) return [];
     const medleyIds = parseMedleySongIds(row.note);

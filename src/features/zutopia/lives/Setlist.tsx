@@ -9,7 +9,10 @@ import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import { SongLink, songRowTint } from "@/features/zutopia/lives/SongLink";
 import { setlistSongCount } from "@/features/zutopia/lives/medley";
 import type { SetlistChangeNote } from "@/features/zutopia/lives/setlist-diff";
-import { setlistTitles } from "@/features/zutopia/song-db/song-title";
+import {
+  coverTitleSuffix,
+  setlistTitles,
+} from "@/features/zutopia/song-db/song-title";
 import {
   LIVE_SURFACE_CLASS,
   LIVE_TAG_CLASS,
@@ -189,12 +192,11 @@ export function Setlist({
                   {/* 한국어 제목이 첫 줄, 원제·영어는 둘째 줄(song-title.ts setlistTitles).
                   커버곡은 둘째 줄이 원곡 아티스트라 원제를 제목 오른쪽 괄호에. */}
                   {setlistTitles(row.entry, lang).primary}
-                  {row.entry.isCover &&
-                    row.entry.titleKo !== row.entry.title && (
-                      <span className="ml-1.5 font-normal text-white/70">
-                        ({row.entry.title})
-                      </span>
-                    )}
+                  {row.entry.isCover && coverTitleSuffix(row.entry, lang) && (
+                    <span className="ml-1.5 font-normal text-white/70">
+                      ({coverTitleSuffix(row.entry, lang)})
+                    </span>
+                  )}
                 </SongLink>
               </li>
             ) : (

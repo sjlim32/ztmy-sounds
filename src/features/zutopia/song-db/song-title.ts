@@ -33,3 +33,16 @@ export function setlistTitles(
   ].filter(Boolean);
   return { primary, secondary: rest.length ? rest.join(" · ") : null };
 }
+
+/**
+ * 세트리스트 커버곡 줄의 제목 옆 괄호 원제 — 커버곡은 둘째 줄이 원곡 가수라 원제를
+ * 여기에. 첫 줄이 이미 원제(일본어 화면, 영어 제목이 없는 영어 화면)면 null.
+ */
+export function coverTitleSuffix(
+  entry: { title: string; titleKo: string; titleEn: string },
+  lang: Lang = "ko",
+): string | null {
+  return setlistTitles(entry, lang).primary !== entry.title
+    ? entry.title
+    : null;
+}

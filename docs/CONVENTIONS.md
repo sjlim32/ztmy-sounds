@@ -489,6 +489,10 @@ src/
                              # lives/data.ts normalizeSetlistRows가 가짜 곡(id
                              # "cover:제목")으로 바꾸고, 라이브 기록·통계·검색은 곡이
                              # 연결된 행만 센다(통계의 "가장 많이 부른 커버곡"만 따로).
+                             # 곡 DB에 있는 커버(유심론·프론트 메모리 — 협업·트리뷰트 음원)는
+                             # song_id로 연결하고 note엔 type "cover"·original_artist만 —
+                             # 곡으로 세면서 세트리스트엔 [커버송]·원곡 가수(isCoverNote).
+                             # 괄호 원제는 첫 줄과 다를 때만(song-title.ts coverTitleSuffix).
                              # variation(코너 이름)은 테두리 태그 "값 ver."(태블릿 이상 제목 뒤, 모바일 곡 줄 맨 아래).
                              # 미공개곡(songs.metadata.unrelease)은 "미공개" 태그
                              # (LIVE_TAG_TONE.unreleased, 흰 계열 — DAY·선택곡·
