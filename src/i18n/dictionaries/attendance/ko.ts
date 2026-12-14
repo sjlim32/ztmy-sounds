@@ -122,6 +122,8 @@ export const attendanceKo = {
     squareNeedsSongs: "세트리스트가 아직 없어 정사각형은 만들 수 없어요.",
     viewSite: "홈페이지에서 보기 →",
     receiptLang: "영수증 언어",
+    receiptTheme: "영수증 색",
+    receiptThemes: { light: "라이트", dark: "다크" },
     nickname: "닉네임",
     nicknamePlaceholder: "나의",
     nicknameReceiptNote: "닉네임은 NAME 줄에 들어가요(비우면 생략)",

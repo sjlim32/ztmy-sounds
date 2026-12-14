@@ -24,6 +24,7 @@ import { imageFileName, makesOnEnter, type ImageFormat } from "./image-format";
 import { captureImage } from "./capture";
 import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
 import { ReceiptImage } from "./receipt/ReceiptImage";
+import { RECEIPT_THEMES, type ReceiptTheme } from "./receipt/receipt-theme";
 import { attendancePageUrl, defaultReceiptLang } from "./share-url";
 import { useI18n } from "@/i18n/I18nProvider";
 import { attendanceDict } from "@/i18n/dictionaries/attendance";
@@ -46,12 +47,13 @@ interface Result {
 interface MadeWith {
   nickname: string;
   lang: ReceiptLang;
+  theme: ReceiptTheme;
 }
 
 /**
  * ③ 완성 화면 — 정사각형은 들어오면 바로 한 번 만들고(화면 밖에 그려 PNG), 영수증은
- * 언어·닉네임을 먼저 고른 뒤 "이미지 만들기"로 만든다(makesOnEnter). 만들면 미리보기 +
- * 저장·공유·복사를 띄운다. 닉네임·(영수증이면) 언어를 바꾸면 "다시 만들기"가 켜진다
+ * 언어·색(라이트·다크)·닉네임을 먼저 고른 뒤 "이미지 만들기"로 만든다(makesOnEnter). 만들면 미리보기 +
+ * 저장·공유·복사를 띄운다. 닉네임·(영수증이면) 언어·색을 바꾸면 "다시 만들기"가 켜진다
  * (입력할 때마다 만들지 않는다 — 한 번에 1~2초). 만드는 동안 입력은 잠근다(그리는
  * 중인 그림과 캡처가 어긋나지 않게).
  */
@@ -76,6 +78,7 @@ export function ImageResultScreen({
   const [lang, setLang] = useState<ReceiptLang>(() =>
     defaultReceiptLang(pageLang),
   );
+  const [theme, setTheme] = useState<ReceiptTheme>(RECEIPT_THEMES[0]);
   const [createdAt, setCreatedAt] = useState<Date | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [madeWith, setMadeWith] = useState<MadeWith | null>(null);
@@ -89,7 +92,8 @@ export function ImageResultScreen({
   const dirty =
     madeWith !== null &&
     (madeWith.nickname !== nickname ||
-      (format === "receipt" && madeWith.lang !== lang));
+      (format === "receipt" &&
+        (madeWith.lang !== lang || madeWith.theme !== theme)));
 
   // 만드는 도중 화면을 떠나면 결과를 버린다(만든 그림 메모리가 새지 않게).
   const mountedRef = useRef(true);
@@ -109,7 +113,7 @@ export function ImageResultScreen({
   const make = async () => {
     setError(null);
     setCreatedAt(new Date());
-    const used = { nickname, lang };
+    const used = { nickname, lang, theme };
     // 화면 밖 이미지가 그려지고 레이아웃/스타일 계산이 끝날 때까지 두 프레임 기다린다.
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
@@ -185,6 +189,36 @@ export function ImageResultScreen({
             </div>
           </div>
         )}
+        {format === "receipt" && (
+          <div
+            role="group"
+            aria-labelledby="receipt-theme-label"
+            className="flex flex-col gap-1.5"
+          >
+            <span id="receipt-theme-label" className="text-sm text-white/70">
+              {text.receiptTheme}
+            </span>
+            <div className="flex gap-1.5">
+              {RECEIPT_THEMES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={theme === option}
+                  disabled={rendering}
+                  onClick={() => setTheme(option)}
+                  className={cn(
+                    theme === option
+                      ? SOFT_PRIMARY_BUTTON_CLASS
+                      : SOFT_BUTTON_CLASS,
+                    "flex-1",
+                  )}
+                >
+                  {text.receiptThemes[option]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm text-white/70">{text.nickname}</span>
           <input
@@ -244,6 +278,7 @@ export function ImageResultScreen({
                 lang={lang}
                 nickname={nickname}
                 createdAt={createdAt}
+                theme={theme}
               />
             ) : (
               <ShareImage

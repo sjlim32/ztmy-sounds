@@ -125,6 +125,8 @@ export const attendanceJa: AttendanceDictionary = {
     squareNeedsSongs: "セトリがまだないため、スクエアカードはつくれません。",
     viewSite: "サイトで見る →",
     receiptLang: "レシートの言語",
+    receiptTheme: "レシートの色",
+    receiptThemes: { light: "ライト", dark: "ダーク" },
     nickname: "ニックネーム",
     nicknamePlaceholder: "わたし",
     nicknameReceiptNote: "ニックネームはNAME欄に入ります（空欄なら省略）",

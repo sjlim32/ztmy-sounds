@@ -11,18 +11,14 @@ import {
 } from "./receipt-data";
 import { RECEIPT_LABELS } from "./receipt-labels";
 import { MOJI_FAREWELL, MOJI_TITLE, type MojiLine } from "./ztmy-moji-paths";
+import { receiptPalette, type ReceiptTheme } from "./receipt-theme";
 
 /** 영수증 폭(CSS px) — 저장은 ×SHARE_PIXEL_RATIO(1200px 폭), 높이는 내용만큼. */
 export const RECEIPT_WIDTH = 600;
 
-const PAPER = "#fff";
-const INK = "#1d1b22";
-const PURPLE = "#6f2add";
-const GRAY = "#8a8794";
 const PAD_X = 36;
 /** 픽셀 글꼴(12px 격자)이 흐려지지 않게 글자 크기는 12의 배수만 쓴다. */
 const BODY_PX = 24;
-const LOGO_SRC = "/assets/logo/zutomayo-logo-jp-purple.svg";
 const ZIGZAG_HEIGHT = 12;
 const ZIGZAG_TEETH = 30;
 /** ⑥ 도장 지름(테두리 포함 140) + 간격 */
@@ -54,8 +50,8 @@ function Txt({ children }: { children: string }) {
   );
 }
 
-function Divider() {
-  return <div style={{ borderTop: `2px dashed ${INK}`, margin: "20px 0" }} />;
+function Divider({ color }: { color: string }) {
+  return <div style={{ borderTop: `2px dashed ${color}`, margin: "20px 0" }} />;
 }
 
 function Line({
@@ -80,7 +76,15 @@ function Line({
 }
 
 /** 즛토마요 문자 한 줄(글꼴 대신 path) */
-function Moji({ line, height }: { line: MojiLine; height: number }) {
+function Moji({
+  line,
+  height,
+  color,
+}: {
+  line: MojiLine;
+  height: number;
+  color: string;
+}) {
   return (
     <svg
       viewBox={`0 ${-line.ascender} ${line.width} ${line.upem}`}
@@ -89,7 +93,7 @@ function Moji({ line, height }: { line: MojiLine; height: number }) {
       style={{ display: "block", margin: "0 auto" }}
       aria-hidden
     >
-      <g transform="scale(1,-1)" fill={PURPLE}>
+      <g transform="scale(1,-1)" fill={color}>
         {line.glyphs.map((glyph, index) => (
           <path key={index} transform={`translate(${glyph.x} 0)`} d={glyph.d} />
         ))}
@@ -99,7 +103,15 @@ function Moji({ line, height }: { line: MojiLine; height: number }) {
 }
 
 /** ⑥ 성불 도장 — 보라 원 테두리, 살짝 기울임 */
-function Stamp({ paid, total }: { paid: number; total: number }) {
+function Stamp({
+  paid,
+  total,
+  color,
+}: {
+  paid: number;
+  total: number;
+  color: string;
+}) {
   return (
     <div
       style={{
@@ -109,8 +121,8 @@ function Stamp({ paid, total }: { paid: number; total: number }) {
         width: 132,
         height: 132,
         borderRadius: "50%",
-        border: `4px solid ${PURPLE}`,
-        color: PURPLE,
+        border: `4px solid ${color}`,
+        color,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -141,8 +153,14 @@ export const ReceiptImage = forwardRef<
     /** 비면 NAME 줄을 뺀다 */
     nickname: string;
     createdAt: Date;
+    /** 종이 색(라이트·다크) — 형식 고르기 미리보기는 기본 라이트 */
+    theme?: ReceiptTheme;
   }
->(function ReceiptImage({ receipt, lang, nickname, createdAt }, ref) {
+>(function ReceiptImage(
+  { receipt, lang, nickname, createdAt, theme = "light" },
+  ref,
+) {
+  const palette = receiptPalette(theme);
   // 아래 주소는 영수증 언어가 아니라 페이지 언어(share-url.ts)
   const { lang: pageLang } = useI18n();
   const labels = RECEIPT_LABELS[lang];
@@ -161,21 +179,23 @@ export const ReceiptImage = forwardRef<
         fontFamily: '"ReceiptPixel", "ReceiptHangul", sans-serif',
         fontSize: BODY_PX,
         lineHeight: 1.5,
-        color: INK,
+        color: palette.ink,
       }}
     >
-      <div style={{ background: PAPER, padding: `48px ${PAD_X}px 24px` }}>
+      <div
+        style={{ background: palette.paper, padding: `48px ${PAD_X}px 24px` }}
+      >
         {/* 로고 → ① 즛토마요 문자 → ② 제목 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={LOGO_SRC}
+          src={palette.logo}
           alt=""
           width={300}
           height={(300 * 32.5) / 211}
           style={{ display: "block", margin: "0 auto" }}
         />
         <div style={{ marginTop: 20 }}>
-          <Moji line={MOJI_TITLE} height={30} />
+          <Moji line={MOJI_TITLE} height={30} color={palette.purple} />
         </div>
         <div
           style={{
@@ -188,24 +208,24 @@ export const ReceiptImage = forwardRef<
           MIDNIGHT LIVE RECEIPT
         </div>
 
-        <Divider />
+        <Divider color={palette.ink} />
         <Line
           label={`${labels.no} ${receipt.no}`}
           value={formatIssuedAt(createdAt)}
         />
         {name && <Line label={labels.name} value={name} />}
 
-        <Divider />
+        <Divider color={palette.ink} />
         {/* ④ 총 공연 수 */}
         <div style={row}>
           <span>
             <Txt>{labels.lives}</Txt>
           </span>
-          <span style={{ fontSize: 72, lineHeight: 1, color: PURPLE }}>
+          <span style={{ fontSize: 72, lineHeight: 1, color: palette.purple }}>
             {receipt.lives}
           </span>
         </div>
-        <div style={{ ...row, color: GRAY, marginTop: 8 }}>
+        <div style={{ ...row, color: palette.gray, marginTop: 8 }}>
           <span style={wrap}>
             <Txt>{`${labels.oneMan} ${receipt.oneMan} · ${labels.fesEvent} ${receipt.fesEvent}`}</Txt>
           </span>
@@ -214,19 +234,19 @@ export const ReceiptImage = forwardRef<
           </span>
         </div>
 
-        <Divider />
+        <Divider color={palette.ink} />
         {/* 품목: 처음 간 날 · 투어·공연명 · ×횟수 / 지역 · 마지막 날 */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {receipt.items.map((item) => (
             <div key={item.key}>
               <div style={{ display: "flex", gap: 16, alignItems: "baseline" }}>
-                <span style={{ color: PURPLE }}>{item.firstDate}</span>
+                <span style={{ color: palette.purple }}>{item.firstDate}</span>
                 <span style={wrap}>
                   <Txt>{item.title}</Txt>
                 </span>
                 <span>×{item.count}</span>
               </div>
-              <div style={{ color: GRAY, paddingLeft: 12 * 8 + 16 }}>
+              <div style={{ color: palette.gray, paddingLeft: 12 * 8 + 16 }}>
                 <Txt>
                   {[
                     ...item.regions,
@@ -238,13 +258,13 @@ export const ReceiptImage = forwardRef<
           ))}
         </div>
 
-        <Divider />
+        <Divider color={palette.ink} />
         <Line label={labels.songsHeard} value={receipt.songsHeard} />
         <Line label={labels.firstPlayed} value={receipt.firstPlayed} />
 
         {receipt.mostHeard.length > 0 && (
           <>
-            <Divider />
+            <Divider color={palette.ink} />
             <div>
               <Txt>{labels.mostHeard}</Txt>
             </div>
@@ -255,7 +275,7 @@ export const ReceiptImage = forwardRef<
                   display: "flex",
                   gap: 16,
                   alignItems: "baseline",
-                  color: index === 0 ? PURPLE : undefined,
+                  color: index === 0 ? palette.purple : undefined,
                 }}
               >
                 <span>{index + 1}</span>
@@ -268,7 +288,7 @@ export const ReceiptImage = forwardRef<
           </>
         )}
 
-        <Divider />
+        <Divider color={palette.ink} />
         <Line label={labels.firstLive} value={receipt.firstLive ?? "-"} />
         <Line label={labels.lastLive} value={receipt.lastLive ?? "-"} />
         <Line
@@ -276,12 +296,12 @@ export const ReceiptImage = forwardRef<
           value={`${receipt.days} ${labels.days}`}
         />
 
-        <Divider />
+        <Divider color={palette.ink} />
         {/* ⑤ 성불 정산 + ⑥ 도장 */}
         {/* 오른쪽 STAMP_SPACE는 도장 자리 — 숫자가 도장 밑에 깔리지 않게 세 줄 모두 비운다 */}
         <div style={{ position: "relative", paddingRight: STAMP_SPACE }}>
           <Line label={labels.paid} value={`${receipt.paid} ${labels.songs}`} />
-          <div style={{ color: GRAY }}>
+          <div style={{ color: palette.gray }}>
             <Line
               label={labels.balanceDue}
               value={`${receipt.balanceDue} ${labels.songs}`}
@@ -291,15 +311,15 @@ export const ReceiptImage = forwardRef<
             <span>
               <Txt>{labels.total}</Txt>
             </span>
-            <span style={{ color: PURPLE }}>PRICELESS</span>
+            <span style={{ color: palette.purple }}>PRICELESS</span>
           </div>
-          <Stamp paid={receipt.paid} total={songTotal} />
+          <Stamp paid={receipt.paid} total={songTotal} color={palette.purple} />
         </div>
 
-        <Divider />
+        <Divider color={palette.ink} />
         {/* ⑦ 끝인사 + 바코드 + 주소 */}
-        <Moji line={MOJI_FAREWELL} height={30} />
-        <div style={{ textAlign: "center", color: GRAY, marginTop: 8 }}>
+        <Moji line={MOJI_FAREWELL} height={30} color={palette.purple} />
+        <div style={{ textAlign: "center", color: palette.gray, marginTop: 8 }}>
           <Txt>{labels.seeYou}</Txt>
         </div>
         <div
@@ -312,7 +332,10 @@ export const ReceiptImage = forwardRef<
           }}
         >
           {barcodeBars(receipt.no).map((barWidth, index) => (
-            <div key={index} style={{ width: barWidth * 2, background: INK }} />
+            <div
+              key={index}
+              style={{ width: barWidth * 2, background: palette.ink }}
+            />
           ))}
         </div>
         <div style={{ textAlign: "center", marginTop: 8 }}>
@@ -326,7 +349,7 @@ export const ReceiptImage = forwardRef<
         style={{ display: "block" }}
         aria-hidden
       >
-        <polygon points={teeth} fill={PAPER} />
+        <polygon points={teeth} fill={palette.paper} />
       </svg>
     </div>
   );

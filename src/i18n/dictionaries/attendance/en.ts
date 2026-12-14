@@ -124,6 +124,8 @@ export const attendanceEn: AttendanceDictionary = {
     squareNeedsSongs: "No setlists yet, so the square card can't be made.",
     viewSite: "View on the site →",
     receiptLang: "Receipt language",
+    receiptTheme: "Receipt color",
+    receiptThemes: { light: "Light", dark: "Dark" },
     nickname: "Nickname",
     nicknamePlaceholder: "My",
     nicknameReceiptNote:
