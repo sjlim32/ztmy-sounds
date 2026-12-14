@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { homeDict } from "@/i18n/dictionaries/home";
 import { localizedHref } from "@/i18n/locales";
 import { Header } from "@/features/home/components/Header";
-import { LangButtons } from "@/components/LangSwitcher";
+import { LangSwitcher } from "@/components/LangSwitcher";
 import { NextEventCard } from "@/features/home/components/NextEventCard";
 import { MainNavLink } from "@/features/home/components/MainNavLink";
 import { ConcertQuickPanel } from "@/features/home/components/ConcertQuickPanel";
@@ -167,12 +167,14 @@ export function HomeScreen({
   return (
     <>
       <Header />
-      {/* PC 메인엔 위쪽 메뉴(SiteHeader)가 없어 언어를 여기서 고른다 — 로고(Header)와 같은
-      높이의 오른쪽 위. 모바일은 상단 바(MobileHeader)의 언어 고르기를 쓴다. */}
-      <LangButtons
+      {/* PC 메인의 언어 고르기는 푸터에 있다. 화면이 낮으면(xlow) 푸터가 통째로 숨으니 그때만
+      로고(Header)와 같은 높이의 오른쪽 위에 띄운다. 모바일은 상단 바(MobileHeader)에 있다. */}
+      <LangSwitcher
         className={cn(
           "hidden",
-          "tablet:absolute tablet:top-8 tablet:right-10 tablet:z-20 tablet:block",
+          // 배경 그림 위라 어두운 반투명 면을 깔아 글자가 묻히지 않게
+          "rounded-control border border-white/15 bg-black/45 backdrop-blur-sm",
+          "tablet:xlow:absolute tablet:xlow:top-8 tablet:xlow:right-10 tablet:xlow:z-20 tablet:xlow:block",
         )}
       />
 

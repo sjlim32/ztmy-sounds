@@ -141,7 +141,7 @@ export function MobileHeader() {
               tooltipClassName="top-full bottom-auto mt-2 mb-0"
             />
           )}
-          <LangSwitcher compact />
+          <LangSwitcher />
           {!isHome && (
             <HomeLink
               label={t.common.home}

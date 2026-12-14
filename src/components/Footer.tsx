@@ -9,6 +9,7 @@ import { getFeedbackUrl, TALLY_FORM_ID } from "@/lib/feedback";
 import { NAV_BUTTON_CLASS } from "@/components/button-styles";
 import { InstallButton } from "@/components/InstallButton";
 import { ShareButton } from "@/components/ShareButton";
+import { LangSwitcher } from "@/components/LangSwitcher";
 import { OfficialLinks } from "@/components/OfficialLinks";
 import { useI18n } from "@/i18n/I18nProvider";
 import { isHomePath, localizedHref, stripLangPrefix } from "@/i18n/locales";
@@ -102,6 +103,8 @@ export function Footer({ inline = false }: { inline?: boolean } = {}) {
           >
             <InstallButton className={FOOTER_ICON_BUTTON_CLASS} />
             <ShareButton className={FOOTER_ICON_BUTTON_CLASS} />
+            {/* PC 메인엔 위쪽 메뉴가 없어 언어 고르기를 여기 둔다(번역된 페이지에서만 보임) */}
+            {isHome && <LangSwitcher variant="footer" />}
             <span aria-hidden className="mx-1 h-4 w-px bg-white/20" />
           </div>
 

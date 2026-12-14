@@ -18,7 +18,7 @@ import {
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useSitePath } from "@/i18n/useSitePath";
-import { localizedHref } from "@/i18n/locales";
+import { hasLocalizedPage, localizedHref } from "@/i18n/locales";
 
 // 하위 페이지 전용 내비게이션·검색 버튼 — 메인(/)과 출처(/credits)에선
 // SiteHeader가 null을 반환하므로 초기 홈 번들에 실리지 않게 분리한다.
@@ -149,8 +149,13 @@ export function SiteHeader() {
               </div>
             </>
           )}
-          {/* 일본어·영어판이 있는 페이지에서만 보인다 */}
-          <LangSwitcher className="shrink-0" />
+          {/* 일본어·영어판이 있는 페이지에서만 보인다 — 탭 줄과 구분선으로 떼어 탭처럼 읽히지 않게 */}
+          {hasLocalizedPage(pathname) && (
+            <div className="flex shrink-0 items-center gap-3">
+              {navKind && <span aria-hidden className="h-5 w-px bg-white/20" />}
+              <LangSwitcher />
+            </div>
+          )}
         </div>
       </header>
 
