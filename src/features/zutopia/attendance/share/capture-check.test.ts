@@ -6,6 +6,8 @@ import {
   gridPoints,
   isUniform,
   needsWarmup,
+  PROBE_COLOR,
+  readbackBlocked,
 } from "./capture-check";
 
 const UA = {
@@ -95,5 +97,34 @@ describe("표본 판정", () => {
         [255, 255, 255, 255],
       ]),
     ).toBe(false);
+  });
+});
+
+describe("readbackBlocked", () => {
+  const solid = (count: number, rgba: number[]) =>
+    Array.from({ length: count }, () => rgba).flat();
+  const [r, g, b] = PROBE_COLOR;
+
+  test("칠한 색이 그대로 읽히면 막히지 않은 것", () => {
+    expect(readbackBlocked(solid(256, [r, g, b, 255]))).toBe(false);
+  });
+
+  test("기본 핑거프린팅 보호의 작은 노이즈(몇 픽셀, 1~3)는 막힌 것으로 보지 않는다", () => {
+    const pixels = solid(256, [r, g, b, 255]);
+    pixels[0] += 3;
+    pixels[41] -= 2;
+    pixels[402] += 1;
+    expect(readbackBlocked(pixels)).toBe(false);
+  });
+
+  test("핑거프린팅 저항(RFP)처럼 무작위 값이 오면 막힌 것", () => {
+    // Firefox RFP에서 실제로 읽힌 앞 두 픽셀 — 칠한 색과 상관없는 값.
+    const noise = [43, 16, 54, 162, 198, 91, 119, 211];
+    const pixels = Array.from({ length: 256 * 4 }, (_, i) => noise[i % 8]);
+    expect(readbackBlocked(pixels)).toBe(true);
+  });
+
+  test("빈 결과도 막힌 것", () => {
+    expect(readbackBlocked([])).toBe(true);
   });
 });

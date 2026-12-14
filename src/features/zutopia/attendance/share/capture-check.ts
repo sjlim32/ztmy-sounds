@@ -71,3 +71,31 @@ export function isUniform(samples: number[][], tolerance = 8): boolean {
 export function allTransparent(samples: number[][]): boolean {
   return samples.length > 0 && samples.every((pixel) => pixel[3] === 0);
 }
+
+/**
+ * canvas 읽기 확인용 색 — 작은 canvas에 칠하고 다시 읽어, 브라우저가 canvas 읽기를
+ * 막는지(Firefox 핑거프린팅 저항·강화 설정, Tor·LibreWolf 등) 본다. 막히면 읽은 값이
+ * 무작위라 html-to-image가 만든 PNG도 가짜 줄무늬가 된다(검사도 우연히 통과하거나
+ * 우연히 실패한다). 기본 핑거프린팅 보호는 몇 픽셀만 살짝 바꿔서 통과한다.
+ */
+export const PROBE_COLOR: readonly [number, number, number] = [10, 200, 30];
+
+/** 읽은 RGBA 값에서 확인 색과 다른 픽셀이 절반이 넘으면(또는 비었으면) 막힌 것. */
+export function readbackBlocked(
+  pixels: ArrayLike<number>,
+  tolerance = 8,
+): boolean {
+  const count = Math.floor(pixels.length / 4);
+  if (count === 0) return true;
+  const [r, g, b] = PROBE_COLOR;
+  let off = 0;
+  for (let i = 0; i < count * 4; i += 4)
+    if (
+      Math.abs(pixels[i] - r) > tolerance ||
+      Math.abs(pixels[i + 1] - g) > tolerance ||
+      Math.abs(pixels[i + 2] - b) > tolerance ||
+      pixels[i + 3] < 255 - tolerance
+    )
+      off++;
+  return off > count / 2;
+}

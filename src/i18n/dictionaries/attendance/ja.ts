@@ -134,6 +134,8 @@ export const attendanceJa: AttendanceDictionary = {
     making: "画像をつくっています…",
     remake: "つくり直す",
     failed: "画像をつくれませんでした。少し待ってからもう一度お試しください。",
+    failedBlocked:
+      "ブラウザのフィンガープリント対策の設定により画像をつくれません。アドレスバーからこのサイトのキャンバス利用を許可するか、別のブラウザでお試しください。",
     receiptAlt: "参戦記録のレシート画像",
     squareAlt: "参戦記録の画像",
     saveHintShare:

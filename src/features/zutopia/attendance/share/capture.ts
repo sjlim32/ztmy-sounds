@@ -8,6 +8,8 @@ import {
   gridPoints,
   isUniform,
   needsWarmup,
+  PROBE_COLOR,
+  readbackBlocked,
   type Rect,
 } from "./capture-check";
 
@@ -16,6 +18,34 @@ const RECEIPT_FONTS = ["ReceiptPixel", "ReceiptHangul"];
 
 /** 검사에서 걸리면 다시 그리는 횟수(첫 번째 포함) */
 const MAX_ATTEMPTS = 3;
+
+/**
+ * 브라우저가 canvas 읽기를 막아서(핑거프린팅 저항 등) 이미지를 만들 수 없을 때 —
+ * 화면은 "다시 시도" 대신 설정 안내를 보여준다.
+ */
+export class CanvasBlockedError extends Error {
+  constructor() {
+    super("canvas readback blocked");
+    this.name = "CanvasBlockedError";
+  }
+}
+
+/** 작은 canvas에 확인 색을 칠하고 다시 읽어 canvas 읽기가 막혔는지 본다(capture-check.ts). */
+function isCanvasReadbackBlocked(): boolean {
+  const canvas = document.createElement("canvas");
+  canvas.width = 16;
+  canvas.height = 16;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return false;
+  const [r, g, b] = PROBE_COLOR;
+  context.fillStyle = `rgb(${r}, ${g}, ${b})`;
+  context.fillRect(0, 0, 16, 16);
+  try {
+    return readbackBlocked(context.getImageData(0, 0, 16, 16).data);
+  } catch {
+    return true;
+  }
+}
 
 /** 화면 밖 이미지 안의 그림(로고·커버)이 다 받아질 때까지 기다린다(최대 4초). */
 async function waitForImages(node: HTMLElement, timeoutMs = 4000) {
@@ -41,11 +71,14 @@ async function waitForImages(node: HTMLElement, timeoutMs = 4000) {
  * 그려 버린다. 만든 PNG는 검사해서(capture-check.ts) 텅 비었거나 그림(로고·커버)이
  * 빠졌으면 다시 그리고, MAX_ATTEMPTS번 모두 그러면 실패로 던진다(화면이 "만들지
  * 못했어요"와 다시 만들기를 보여준다 — 빠진 이미지를 그대로 저장하지 않게).
+ * canvas 읽기가 막힌 브라우저는 그리기 전에 CanvasBlockedError로 멈춘다(가짜 무늬
+ * 이미지를 저장하지 않게).
  */
 export async function captureImage(
   node: HTMLElement,
   format: ImageFormat,
 ): Promise<Blob> {
+  if (isCanvasReadbackBlocked()) throw new CanvasBlockedError();
   const receiptMode = format === "receipt";
   if (receiptMode)
     await Promise.all(

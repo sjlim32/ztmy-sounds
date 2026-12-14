@@ -134,6 +134,8 @@ export const attendanceEn: AttendanceDictionary = {
     making: "Making the image…",
     remake: "Make again",
     failed: "Couldn't make the image. Please try again in a moment.",
+    failedBlocked:
+      "Your browser's anti-fingerprinting setting is blocking image creation. Allow canvas access for this site from the address bar, or try another browser.",
     receiptAlt: "Live log receipt image",
     squareAlt: "Live log image",
     saveHintShare:

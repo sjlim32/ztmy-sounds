@@ -131,6 +131,8 @@ export const attendanceKo = {
     making: "이미지 만드는 중…",
     remake: "다시 만들기",
     failed: "이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
+    failedBlocked:
+      "브라우저의 핑거프린팅 방지 설정이 이미지 만들기를 막고 있어요. 주소창에서 이 사이트의 캔버스 사용을 허용하거나 다른 브라우저에서 만들어 주세요.",
     receiptAlt: "참전 기록 영수증 이미지",
     squareAlt: "참전 기록 이미지",
     saveHintShare:

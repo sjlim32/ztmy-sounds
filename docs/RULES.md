@@ -150,6 +150,12 @@
     그래서 `capture.ts`는 WebKit에서 한 번 미리 그려 버리고, 만든 PNG를 표본 픽셀로 검사해(`capture-check.ts` — 전부
     투명이면 빈 그림, 받아진 `<img>` 자리가 한 색이면 빠진 그림) 최대 3번 다시 그린 뒤에도 그러면 실패로 던집니다
     (화면은 "만들지 못했어요" + 다시 만들기). 배율은 기본 2배, iOS canvas 넓이 한도(4096²)를 넘는 긴 영수증은 낮춥니다.
+  - canvas 읽기를 막는 브라우저(Firefox 핑거프린팅 저항 `privacy.resistFingerprinting`·Tor·LibreWolf 등)는
+    읽은 값이 무작위라 PNG가 가짜 줄무늬가 되고 위 검사도 우연히 통과/실패합니다. 그래서 그리기 전에 16px canvas에
+    확인 색을 칠해 다시 읽어 보고(`readbackBlocked`), 절반 넘게 다르면 `CanvasBlockedError` → 설정 안내 문구
+    (`failedBlocked`). Firefox 기본 핑거프린팅 보호(엄격 모드·사생활 보호 창)는 통과합니다.
+  - 로컬에서 Firefox·Chromium으로 확인할 때는 `localhost`가 커버 서버 CORS 허용 목록에 없어 커버가 안 받아집니다 —
+    Playwright `page.route`로 `https://ztmy-sounds.fans/**`를 로컬 `out/`에 이어 실제 도메인으로 띄웁니다.
   - 작은 자리(목록 커버·연혁 카드·공연 체크 목록·`ZoomableImageGroup` 썸네일 줄과 확대 보기 미리보기 등)는 `ThumbImage`(`src/components/ThumbImage.tsx`)로
     Cloudflare 이미지 변환 주소(`/cdn-cgi/image/width=…,quality=90,format=auto/…`, `src/lib/thumb.ts`)를 씁니다.
     ztmy-sounds.fans 존의 Images → Transformations가 켜져 있어야 하고(무료 한 달 서로 다른 변환

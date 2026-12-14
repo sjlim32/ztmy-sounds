@@ -21,7 +21,7 @@ import { pickShareLayout } from "./layout";
 import { saveActions } from "./save-actions";
 import { ShareImage } from "./ShareImage";
 import { imageFileName, makesOnEnter, type ImageFormat } from "./image-format";
-import { captureImage } from "./capture";
+import { CanvasBlockedError, captureImage } from "./capture";
 import { buildReceipt, type ReceiptLang } from "./receipt/receipt-data";
 import { ReceiptImage } from "./receipt/ReceiptImage";
 import { RECEIPT_THEMES, type ReceiptTheme } from "./receipt/receipt-theme";
@@ -125,8 +125,13 @@ export function ImageResultScreen({
       if (!mountedRef.current) return;
       setResult({ blob, url: URL.createObjectURL(blob), format });
       setMadeWith(used);
-    } catch {
-      if (mountedRef.current) setError(text.failed);
+    } catch (error) {
+      if (mountedRef.current)
+        setError(
+          error instanceof CanvasBlockedError
+            ? text.failedBlocked
+            : text.failed,
+        );
     } finally {
       if (mountedRef.current) setCreatedAt(null);
     }
@@ -149,7 +154,7 @@ export function ImageResultScreen({
         (rendering || error || makesOnEnter(format)) && (
           <div
             className={cn(
-              "flex aspect-square items-center justify-center text-sm text-white/70",
+              "flex aspect-square items-center justify-center p-6 text-center text-sm break-keep text-white/70",
               ZUTOPIA_SURFACE_CLASS,
             )}
           >
