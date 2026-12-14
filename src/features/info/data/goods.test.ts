@@ -21,10 +21,14 @@ describe("getGoodsRoundState", () => {
     expect(getGoodsRoundState(general, jst("2026-12-07T20:00:00"))).toBe(
       "open",
     );
-    expect(getGoodsRoundState(general, jst("2026-12-13T23:59:00"))).toBe(
+    // 12/13 마감이 12/20(일) 23:59로 연장됨(공식 공지 news/669).
+    expect(getGoodsRoundState(general, jst("2026-12-14T12:00:00"))).toBe(
       "open",
     );
-    expect(getGoodsRoundState(general, jst("2026-12-14T00:00:00"))).toBe(
+    expect(getGoodsRoundState(general, jst("2026-12-20T23:59:00"))).toBe(
+      "open",
+    );
+    expect(getGoodsRoundState(general, jst("2026-12-21T00:00:00"))).toBe(
       "ended",
     );
   });
