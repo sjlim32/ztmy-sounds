@@ -145,6 +145,11 @@
     전역 `cacheBust`는 글꼴 주소까지 바꿔 캐시를 못 쓰게 하니 쓰지 않습니다.
   - 글꼴은 `buildFontEmbedCss`로 이미지 글자에 필요한 서브셋 woff2만 넘깁니다(안 넘기면
     LINE Seed JP 서브셋 전부, 약 10MB).
+  - WebKit(아이폰의 모든 브라우저·맥 Safari)은 SVG 안 그림을 디코딩하기 전에 canvas에 그리면 그 그림(로고·커버)을
+    빠뜨리거나 통째로 빈 canvas를 내고, 오류 없이 그대로 PNG가 됩니다(그림 빠진 이미지, 투명해서 까맣게 보이는 영수증).
+    그래서 `capture.ts`는 WebKit에서 한 번 미리 그려 버리고, 만든 PNG를 표본 픽셀로 검사해(`capture-check.ts` — 전부
+    투명이면 빈 그림, 받아진 `<img>` 자리가 한 색이면 빠진 그림) 최대 3번 다시 그린 뒤에도 그러면 실패로 던집니다
+    (화면은 "만들지 못했어요" + 다시 만들기). 배율은 기본 2배, iOS canvas 넓이 한도(4096²)를 넘는 긴 영수증은 낮춥니다.
   - 작은 자리(목록 커버·연혁 카드·공연 체크 목록·`ZoomableImageGroup` 썸네일 줄과 확대 보기 미리보기 등)는 `ThumbImage`(`src/components/ThumbImage.tsx`)로
     Cloudflare 이미지 변환 주소(`/cdn-cgi/image/width=…,quality=90,format=auto/…`, `src/lib/thumb.ts`)를 씁니다.
     ztmy-sounds.fans 존의 Images → Transformations가 켜져 있어야 하고(무료 한 달 서로 다른 변환
