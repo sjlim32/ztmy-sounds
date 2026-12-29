@@ -92,7 +92,7 @@ export const INFORMATION: InfoEvent = {
     ],
     goods: [
       {
-        name: "프리오더 (ZUTOMAYO MART)",
+        name: "투어 굿즈 (ZUTOMAYO MART)",
         href: GOODS_PREORDER_URL,
       },
     ],
