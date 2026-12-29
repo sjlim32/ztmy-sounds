@@ -113,6 +113,8 @@ export const statsJa: StatsDictionary = {
     all: "すべて",
     sectionGroup: "統計の区分を選ぶ",
     count: (count: number) => `${count}件`,
+    report: "セトリ・記録の誤りを報告",
+    reportTitle: (title: string) => `統計の誤り報告: ${title}`,
     gapSetlist: (count: number) => `セットリスト不明の公演 ${count}回`,
     coLeaders: (count: number) => `同率1位 ${count}`,
     empty: "まだ記録がありません。",

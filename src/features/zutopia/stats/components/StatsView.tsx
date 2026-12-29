@@ -11,9 +11,12 @@ import {
   ACTIVE_FILTER_CHIP_CLASS,
   FILTER_CHIP_CLASS,
   FOCUS_RING,
+  LINK_BUTTON_CLASS,
 } from "@/components/button-styles";
 import { SearchIcon } from "@/components/icons/SearchIcon";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
+import { SirenIcon } from "@/components/icons/SirenIcon";
+import { getFeedbackUrl } from "@/lib/feedback";
 import { type SortFilterOption } from "@/features/zutopia/components/SortFilterBar";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
@@ -239,6 +242,18 @@ export function StatsView({
         size="wide"
       >
         <div className="mb-3 flex flex-wrap items-center gap-2">
+          {/* 세트리스트·기록이 틀렸을 때 알리는 버튼 — 모든 기록 창에 두고, 건의 폼에 기록 이름을 채운다 */}
+          {shown && (
+            <a
+              href={getFeedbackUrl({ title: text.reportTitle(shown.title) })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LINK_BUTTON_CLASS}
+            >
+              <SirenIcon className="text-ztmy-sun h-4 w-4 shrink-0" />
+              {text.report}
+            </a>
+          )}
           {/* 이 기록 주소(#기록id) 공유 — 복사 안내는 버튼 아래로(창 위쪽에서 잘리지 않게) */}
           <ShareButton tooltipClassName="top-full bottom-auto left-0 right-auto mt-2 mb-0" />
         </div>

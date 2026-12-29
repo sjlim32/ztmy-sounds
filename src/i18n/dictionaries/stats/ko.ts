@@ -128,6 +128,8 @@ export const statsKo = {
     all: "전체",
     sectionGroup: "통계 구역 고르기",
     count: (count: number) => `${count}개`,
+    report: "세트리스트·기록 오류 제보",
+    reportTitle: (title: string) => `통계 오류 제보: ${title}`,
     gapSetlist: (count: number) => `세트리스트를 모르는 공연 ${count}회`,
     coLeaders: (count: number) => `공동 1위 ${count}`,
     empty: "아직 기록이 없어요.",

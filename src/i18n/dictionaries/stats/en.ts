@@ -122,6 +122,8 @@ export const statsEn: StatsDictionary = {
     all: "All",
     sectionGroup: "Choose a stats section",
     count: (count: number) => `${count}`,
+    report: "Report an error",
+    reportTitle: (title: string) => `Stats error report: ${title}`,
     gapSetlist: (count: number) => `Shows with unknown setlists: ${count}`,
     coLeaders: (count: number) => `${count}-way tie for 1st`,
     empty: "No records yet.",

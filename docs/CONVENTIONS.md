@@ -1268,7 +1268,8 @@ src/
   줄 위의 아이콘 줄. 계정 구분은 대체 텍스트·마우스 설명(title)의 계정 이름으로.
 - 건의 폼(Tally) 주소는 `lib/feedback.ts`의 `getFeedbackUrl()`로 만듭니다. 곡 가사
   맨 끝의 "이 곡 싱크·가사 오류 제보"는 `title`(곡 한국어 제목)·`mode`(cheer/slam)를 넘기는데,
-  Tally 폼에 같은 이름의 숨김 필드(Hidden fields)가 있어야 값이 채워집니다.
+  Tally 폼에 같은 이름의 숨김 필드(Hidden fields)가 있어야 값이 채워집니다. 통계 기록 창(옆 창)의
+  "세트리스트·기록 오류 제보"는 `title`에 기록 이름을 넣어 넘기며, 데이터가 다 채워져 있어도 늘 보입니다.
 
 - 메인에서 들어올 때 내용이 서서히 나타나게 하려면 `src/components/EntranceFade.tsx`로
   감쌉니다(/info, /zutopia). /guide의 패널과 같은 훅(`src/lib/use-entrance-visible.ts`)을
