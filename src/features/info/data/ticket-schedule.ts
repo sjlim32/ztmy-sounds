@@ -110,6 +110,16 @@ export const TICKET_PRESALE_SCHEDULE: TicketScheduleRound[] = [
         href: "https://w.pia.jp/v/zutomayo27hall-ogfp-en/",
       },
     ],
+    resultLinks: [
+      {
+        name: "당락 확인 (국내)",
+        href: "https://w.pia.jp/v/zutomayo27hall-is/",
+      },
+      {
+        name: "당락 확인 (해외)",
+        href: "https://w.pia.jp/v/zutomayo27hall-ogfp-en/",
+      },
+    ],
   },
   {
     id: "premium-upgrade",
@@ -132,11 +142,21 @@ export const TICKET_PRESALE_SCHEDULE: TicketScheduleRound[] = [
         href: "https://w.pia.jp/v/zutomayo27hall-fcupen/",
       },
     ],
+    resultLinks: [
+      {
+        name: "당락 확인 (국내)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcup/",
+      },
+      {
+        name: "당락 확인 (해외)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcupen/",
+      },
+    ],
   },
   {
     // 2026.12.11 공지 — Upgrade 취소분·추가 추첨. 공식 페이지엔 당락 발표(12/19 20:00경
-    // 예정)만 있고 입금 기간은 아직 없어서, 발표 시각에 끝나는 것으로 둔다(입금 기간을
-    // 지어내지 않게). 입금 기간이 공지되면 paymentEnd·paymentLabel을 고친다.
+    // 예정)만 있고 입금 기간은 끝내 적히지 않아서, 발표 시각에 끝나는 것으로 둔다(입금
+    // 기간을 지어내지 않게).
     id: "premium-upgrade-extra",
     name: "프리미엄석 Upgrade 추가 추첨",
     applyStart: "2026-12-12T20:00:00+09:00",
@@ -144,7 +164,7 @@ export const TICKET_PRESALE_SCHEDULE: TicketScheduleRound[] = [
     applyLabel: "12/12(토) 20:00 ~ 12/13(일) 23:59",
     paymentStart: "2026-12-19T20:00:00+09:00",
     paymentEnd: "2026-12-19T20:00:00+09:00",
-    paymentLabel: "12/19(토) 20:00경 발표 (입금 기간은 추후 공지)",
+    paymentLabel: "12/19(토) 20:00경 발표",
     limit:
       "Upgrade 취소분 추가 추첨 — 대상·조건은 프리미엄석 Upgrade와 같음 (PREMIUM 선행 지정석 구매 회원, 1회 신청에 1공연, 구매한 매수 전부)",
     links: [
@@ -157,8 +177,30 @@ export const TICKET_PRESALE_SCHEDULE: TicketScheduleRound[] = [
         href: "https://w.pia.jp/v/zutomayo27hall-fcup2en/",
       },
     ],
+    resultLinks: [
+      {
+        name: "당락 확인 (국내)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcup2/",
+      },
+      {
+        name: "당락 확인 (해외)",
+        href: "https://w.pia.jp/v/zutomayo27hall-fcup2en/",
+      },
+    ],
   },
 ];
+
+/**
+ * 일반 발매(선착순) — 추첨·입금 기간이 없어 위 선행 회차와 따로 둔다. 12/26 10:00에
+ * 시작해 같은 날 전 36공연 매진이 공지됐다(공식 투어 페이지 2026.12.26).
+ */
+export const TICKET_GENERAL_SALE = {
+  name: "일반 발매 (선착순)",
+  statusLabel: "전 공연 매진",
+  startLabel: "12/26(토) 10:00",
+  resultLabel: "전 36공연 매진 (12/26 공지)",
+  limit: "지정석만 9,900엔 (소비세 포함), 1인 1공연당 4매까지",
+};
 
 /**
  * 현지(JST/KST) 기준 티켓 회차의 현재 상태를 계산한다.

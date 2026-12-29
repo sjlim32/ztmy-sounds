@@ -17,6 +17,8 @@ export type InfoEvent = {
     main: string;
     place: string;
     ticket?: Url[];
+    /** 티켓 판매 상황 한 줄(매진 등) — 있으면 "티켓" 줄로, 뒤에 안내 링크 */
+    ticketStatus?: { text: string; links?: Url[] };
     /** 끝난 선행의 당락 확인 페이지(상세 정보 "당락 확인" 줄) */
     result?: Url[];
     /** 굿즈 주문 페이지(상세 정보 "굿즈 구매" 줄) */

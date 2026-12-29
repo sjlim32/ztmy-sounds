@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getDaysRemaining,
   getTicketRoundState,
+  isTicketScheduleOngoing,
   TICKET_PRESALE_SCHEDULE,
 } from "@/features/info/data/ticket-schedule";
 
@@ -42,6 +43,13 @@ describe("TICKET_PRESALE_SCHEDULE", () => {
     expect(getTicketRoundState(extra, kst("2026-12-19T21:00:00"))).toBe(
       "ended",
     );
+  });
+
+  it("일반 발매 매진 뒤엔 진행 중인 회차가 없고, 모든 회차에 당락 확인 링크가 남는다", () => {
+    expect(isTicketScheduleOngoing(kst("2026-12-26T12:00:00"))).toBe(false);
+    for (const item of TICKET_PRESALE_SCHEDULE) {
+      expect(item.resultLinks).toHaveLength(2);
+    }
   });
 
   it("Upgrade 회차는 일본 국내·해외 티켓 페이지 링크가 있다", () => {

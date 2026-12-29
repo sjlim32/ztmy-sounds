@@ -55,16 +55,15 @@ export const INFORMATION: InfoEvent = {
   url: {
     main: "https://zutomayo.net/apicula/",
     place: "https://maps.app.goo.gl/6JdViGdHH1Vwn6hX9",
-    ticket: [
-      {
-        name: "일반 최속 선행 (국내)",
-        href: "https://w.pia.jp/v/zutomayo27hall-is/",
-      },
-      {
-        name: "일반 최속 선행 (해외)",
-        href: "https://w.pia.jp/v/zutomayo27hall-ogfp-en/",
-      },
-    ],
+    ticketStatus: {
+      text: "전 36공연 매진 (12/26)",
+      links: [
+        {
+          name: "공식 리세일·전자 티켓 FAQ",
+          href: "https://w.pia.jp/t/zutomayo-tour27-faq/",
+        },
+      ],
+    },
     result: [
       {
         name: "1차 선행 (국내)",
@@ -81,6 +80,14 @@ export const INFORMATION: InfoEvent = {
       {
         name: "2차 선행 (해외)",
         href: "https://zutomayo.net/apicula-denki_apply_pre_en_2nd/",
+      },
+      {
+        name: "일반 선행 (국내)",
+        href: "https://w.pia.jp/v/zutomayo27hall-is/",
+      },
+      {
+        name: "일반 선행 (해외)",
+        href: "https://w.pia.jp/v/zutomayo27hall-ogfp-en/",
       },
     ],
     goods: [

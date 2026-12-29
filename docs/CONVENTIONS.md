@@ -218,6 +218,8 @@ src/
                              # 참고용인 당락 확인(끝난 선행, url.result)·공식 링크는 밑줄 글자 링크(글자 + ↗, 앞 아이콘 없음). "1차 선행 (국내)"
                              # 처럼 이름 끝 괄호 앞이 같은 연달은 링크는 묶음 이름 한 번 + 괄호 안 글자 링크로(lib/group-links.ts).
                              # 티켓 탭 접수 일정(TicketSchedule)은 끝난 회차를 흐리게 하되 당락 확인 버튼(round.resultLinks)은 또렷하게 남긴다.
+                             # 일반 발매(선착순·매진)는 추첨 회차와 모양이 달라 TICKET_GENERAL_SALE로 따로 두고 목록 맨 아래에. 신청할
+                             # 티켓이 없으면 url.ticket 대신 url.ticketStatus("전 36공연 매진" + 리세일 FAQ 링크)로 "티켓" 줄을 보여준다.
                              # 굿즈 탭 데이터(판매 일정·라인업·유의사항·룩북)는
                              # data/goods.ts 한 곳(출처: 공식 공지 news/669). 판매
                              # 일정(GoodsSchedule)은 회차마다 구분선 줄 — 시각으로

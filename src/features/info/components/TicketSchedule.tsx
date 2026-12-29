@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { SiteLink } from "@/components/SiteLink";
 import {
+  TICKET_GENERAL_SALE,
   TICKET_PRESALE_SCHEDULE,
   TICKET_SCHEDULE_NOTE,
   getTicketRoundState,
@@ -36,12 +37,18 @@ export function TicketSchedule() {
         <div>
           <h3 className="tablet:text-lg flex items-center gap-2 text-base font-bold text-white">
             <span className="bg-ztmy-pink h-2.5 w-2.5 rounded-full" />
-            티켓 선행 접수 일정
+            티켓 판매 일정
           </h3>
           <p className="mt-0.5 text-xs text-white/60">
-            공식 팬클럽 PREMIUM 선행 및 일반 선행 추첨 일정 안내
+            PREMIUM 선행·일반 선행 추첨과 일반 발매 안내
           </p>
         </div>
+
+        {!activeRound && (
+          <span className="border-ztmy-sun/40 bg-ztmy-sun/15 text-ztmy-sun rounded-tag tablet:self-auto self-start border px-3 py-1 text-sm font-bold">
+            {TICKET_GENERAL_SALE.statusLabel}
+          </span>
+        )}
 
         {activeRound && (
           <div className="tablet:self-auto flex items-center gap-2 self-start">
@@ -231,6 +238,35 @@ export function TicketSchedule() {
             </div>
           );
         })}
+
+        {/* 일반 발매 — 선착순이라 추첨·입금 기간이 없다. 매진이라 판매 링크는 두지 않는다. */}
+        <div className="tablet:p-4 rounded-card flex flex-col gap-2.5 border border-white/10 bg-black/25 p-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="tablet:text-base text-sm font-bold text-white/90">
+              {TICKET_GENERAL_SALE.name}
+            </span>
+            <span className="border-ztmy-sun/40 bg-ztmy-sun/15 text-ztmy-sun rounded-tag border px-2 py-0.5 text-sm font-bold">
+              {TICKET_GENERAL_SALE.statusLabel}
+            </span>
+          </div>
+          <dl className="flex flex-col gap-1.5 text-sm">
+            {[
+              { label: "판매 시작", value: TICKET_GENERAL_SALE.startLabel },
+              { label: "판매 상황", value: TICKET_GENERAL_SALE.resultLabel },
+              { label: "좌석·매수", value: TICKET_GENERAL_SALE.limit },
+            ].map((row) => (
+              <div
+                key={row.label}
+                className="tablet:flex-row tablet:items-baseline tablet:gap-2 flex flex-col gap-0.5"
+              >
+                <dt className="tablet:min-w-20 shrink-0 font-medium text-white/55">
+                  {row.label} :
+                </dt>
+                <dd className="text-white/90">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
 
       {/* 유의사항 안내 문구 */}

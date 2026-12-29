@@ -38,6 +38,23 @@ export function EventDetails({ event }: { event: InfoEvent }) {
       label: "티켓 신청",
       content: <Links items={event.url.ticket} className={BUTTON_CLASS} />,
     },
+    event.url.ticketStatus && {
+      label: "티켓",
+      text: true,
+      content: (
+        <>
+          <span className="text-ztmy-sun text-sm font-bold">
+            {event.url.ticketStatus.text}
+          </span>
+          {event.url.ticketStatus.links && (
+            <Links
+              items={event.url.ticketStatus.links}
+              className={TEXT_LINK_CLASS}
+            />
+          )}
+        </>
+      ),
+    },
     event.url.result && {
       label: "당락 확인",
       text: true,
