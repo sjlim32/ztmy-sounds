@@ -62,7 +62,6 @@ export const attendanceJa: AttendanceDictionary = {
     done: "完了",
     groupAll: (days: number) => `このツアーをすべて（${days}日）`,
     setlistPending: "セトリ準備中",
-    pickNeeded: "日替わり曲の情報募集中",
   },
   result: {
     empty:

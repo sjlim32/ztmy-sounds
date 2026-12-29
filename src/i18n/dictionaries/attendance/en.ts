@@ -62,7 +62,6 @@ export const attendanceEn: AttendanceDictionary = {
     done: "Done",
     groupAll: (days: number) => `All of this tour (${days} days)`,
     setlistPending: "Setlist coming soon",
-    pickNeeded: "Rotating song unknown",
   },
   result: {
     empty:

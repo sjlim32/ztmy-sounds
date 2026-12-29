@@ -65,15 +65,7 @@ export const statsKo = {
   missing: {
     title: "세트리스트를 아직 모르는 공연",
     description: "곡 기록에서 빠지는 공연일",
-    detail:
-      "곡 기록에서 빠지는 공연일(최신 먼저) — 그날 세트리스트를 알면 제보해 주세요",
-    columns: ["종류"],
-  },
-  selectedMissing: {
-    title: "선택곡 제보가 필요한 공연",
-    description: "투어 세트리스트는 있지만 그날 선택곡을 모르는 공연일",
-    detail:
-      "투어 세트리스트는 있지만 그날 선택곡을 몰라 곡 기록에서 빠지는 공연일(최신 먼저) — 그날 선택곡을 알면 제보해 주세요",
+    detail: "곡 기록에서 빠지는 공연일(최신 먼저)",
     columns: ["종류"],
   },
   /** 1위 카드 설명 줄 */
@@ -136,13 +128,7 @@ export const statsKo = {
     all: "전체",
     sectionGroup: "통계 구역 고르기",
     count: (count: number) => `${count}개`,
-    feedbackSetlist: "세트리스트 제보",
-    reportSetlist: "세트리스트 제보하기",
-    feedbackSelected: "선택곡 제보",
-    reportSelected: "선택곡 제보하기",
-    gapSetlist: "세트리스트를 모르는 공연",
-    gapSelected: "선택곡 제보 필요",
-    gapCount: (label: string, count: number) => `${label} ${count}회`,
+    gapSetlist: (count: number) => `세트리스트를 모르는 공연 ${count}회`,
     coLeaders: (count: number) => `공동 1위 ${count}`,
     empty: "아직 기록이 없어요.",
     openFull: "전체 순위 보기",

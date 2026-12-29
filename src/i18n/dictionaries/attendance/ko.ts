@@ -60,7 +60,6 @@ export const attendanceKo = {
     done: "완료",
     groupAll: (days: number) => `이 묶음 전부 (${days}일)`,
     setlistPending: "세트리스트 준비 중",
-    pickNeeded: "선택곡 제보 필요",
   },
   result: {
     empty:

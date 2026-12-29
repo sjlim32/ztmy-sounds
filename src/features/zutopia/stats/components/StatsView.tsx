@@ -11,11 +11,9 @@ import {
   ACTIVE_FILTER_CHIP_CLASS,
   FILTER_CHIP_CLASS,
   FOCUS_RING,
-  LINK_BUTTON_CLASS,
 } from "@/components/button-styles";
 import { SearchIcon } from "@/components/icons/SearchIcon";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
-import { getFeedbackUrl } from "@/lib/feedback";
 import { type SortFilterOption } from "@/features/zutopia/components/SortFilterBar";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ZUTOPIA_SURFACE_CLASS } from "@/features/zutopia/surface";
@@ -32,8 +30,6 @@ import {
   type SortState,
 } from "../table-sort";
 import {
-  MISSING_SELECTED_RECORD_ID,
-  MISSING_SETLIST_RECORD_ID,
   statsJsonPath,
   type StatCell,
   type StatRecord,
@@ -145,7 +141,6 @@ export function StatsView({
     const records = [
       ...sections.flatMap((section) => section.records),
       summary.missing,
-      summary.selectedMissing,
     ];
     // 기록 id는 ASCII라 디코딩하지 않는다(잘못된 %인코딩 주소에서 오류가 나지 않게).
     const recordFromHash = () =>
@@ -168,7 +163,7 @@ export function StatsView({
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, [sections, summary.missing, summary.selectedMissing]);
+  }, [sections, summary.missing]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -244,26 +239,6 @@ export function StatsView({
         size="wide"
       >
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          {shown?.id === MISSING_SETLIST_RECORD_ID && (
-            <a
-              href={getFeedbackUrl({ title: text.feedbackSetlist })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LINK_BUTTON_CLASS}
-            >
-              {text.reportSetlist}
-            </a>
-          )}
-          {shown?.id === MISSING_SELECTED_RECORD_ID && (
-            <a
-              href={getFeedbackUrl({ title: text.feedbackSelected })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LINK_BUTTON_CLASS}
-            >
-              {text.reportSelected}
-            </a>
-          )}
           {/* 이 기록 주소(#기록id) 공유 — 복사 안내는 버튼 아래로(창 위쪽에서 잘리지 않게) */}
           <ShareButton tooltipClassName="top-full bottom-auto left-0 right-auto mt-2 mb-0" />
         </div>
@@ -282,8 +257,8 @@ export function StatsView({
 /**
  * 맨 위 요약 — 공연일 수·세트리스트 확보율·라이브로 부른 곡·해외 공연을 카드 한 장의 칸으로.
  * 확보율 타일엔 얇은 막대(같은 색 계열의 옅은 바탕 위 채움)와, 세트리스트가 없는
- * 공연·선택곡을 모르는 공연 목록을 옆 창으로 여는 버튼(있는 것만)을 둔다 — 곡 기록을
- * 얼마나 믿을 수 있는지 보이게.
+ * 공연 목록을 옆 창으로 여는 버튼(있을 때만)을 둔다 — 곡 기록을 얼마나 믿을 수 있는지
+ * 보이게.
  */
 function SummaryRow({
   summary,
@@ -293,10 +268,7 @@ function SummaryRow({
   onOpenRecord: (record: StatRecord) => void;
 }) {
   const text = useI18n({ stats: statsDict }).t.stats.view;
-  const gaps = [
-    { record: summary.missing, label: text.gapSetlist },
-    { record: summary.selectedMissing, label: text.gapSelected },
-  ].filter((gap) => gap.record.total > 0);
+  const { missing } = summary;
   return (
     // 숫자마다 카드 대신 카드 한 장에 칸 — 칸 사이 가는 선(기록 격자와 같은 방법).
     <div className="surface overflow-hidden">
@@ -354,21 +326,18 @@ function SummaryRow({
                 </ul>
               </div>
             )}
-            {item.gapLinks && gaps.length > 0 && (
-              <div className="mt-auto flex flex-col items-start gap-0.5 pt-1">
-                {gaps.map(({ record, label }) => (
-                  <button
-                    key={record.id}
-                    type="button"
-                    onClick={() => onOpenRecord(record)}
-                    className={cn(
-                      "rounded-control text-left text-sm text-white/75 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white",
-                      FOCUS_RING,
-                    )}
-                  >
-                    {text.gapCount(label, record.total)}
-                  </button>
-                ))}
+            {item.gapLink && missing.total > 0 && (
+              <div className="mt-auto flex flex-col items-start pt-1">
+                <button
+                  type="button"
+                  onClick={() => onOpenRecord(missing)}
+                  className={cn(
+                    "rounded-control text-left text-sm text-white/75 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white",
+                    FOCUS_RING,
+                  )}
+                >
+                  {text.gapSetlist(missing.total)}
+                </button>
               </div>
             )}
           </li>

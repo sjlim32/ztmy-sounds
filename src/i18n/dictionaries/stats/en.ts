@@ -61,16 +61,7 @@ export const statsEn: StatsDictionary = {
   missing: {
     title: "Shows with unknown setlists",
     description: "Show dates left out of song records",
-    detail:
-      "Show dates left out of song records (newest first) — if you know the setlist, please let us know",
-    columns: ["Type"],
-  },
-  selectedMissing: {
-    title: "Shows missing rotating songs",
-    description:
-      "Show dates with a tour setlist but unknown rotating songs that day",
-    detail:
-      "Show dates with a tour setlist but unknown rotating songs that day, left out of song records (newest first) — if you know them, please let us know",
+    detail: "Show dates left out of song records (newest first)",
     columns: ["Type"],
   },
   note: {
@@ -131,13 +122,7 @@ export const statsEn: StatsDictionary = {
     all: "All",
     sectionGroup: "Choose a stats section",
     count: (count: number) => `${count}`,
-    feedbackSetlist: "Setlist report",
-    reportSetlist: "Report a setlist",
-    feedbackSelected: "Rotating song report",
-    reportSelected: "Report rotating songs",
-    gapSetlist: "Shows with unknown setlists",
-    gapSelected: "Shows missing rotating songs",
-    gapCount: (label: string, count: number) => `${label}: ${count}`,
+    gapSetlist: (count: number) => `Shows with unknown setlists: ${count}`,
     coLeaders: (count: number) => `${count}-way tie for 1st`,
     empty: "No records yet.",
     openFull: "Full ranking",

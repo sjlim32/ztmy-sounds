@@ -29,6 +29,5 @@ export async function GET(
   return Response.json({
     ...fullTables(sections),
     [summary.missing.id]: summary.missing.rows,
-    [summary.selectedMissing.id]: summary.selectedMissing.rows,
   });
 }

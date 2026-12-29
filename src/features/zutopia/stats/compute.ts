@@ -34,7 +34,7 @@ import type {
   StatTour,
   StatTrend,
 } from "./types";
-import { MISSING_SELECTED_RECORD_ID, MISSING_SETLIST_RECORD_ID } from "./types";
+import { MISSING_SETLIST_RECORD_ID } from "./types";
 import { hasSetlist, knowsSong, wilsonLowerBound } from "./has-setlist";
 import { PREFECTURES } from "./prefectures";
 
@@ -184,9 +184,8 @@ export function buildStatSections(
  * 통계 맨 위 요약 — 공연일 수, 세트리스트 확보율, 라이브로 부른 곡 수, 해외 공연 수,
  * 공연한 일본 도도부현 수.
  * 투어 공통 곡만 있고 그날 선택곡을 모르는 날(commonOnly)은 세트리스트는 아는 날로
- * 확보율에 넣고, "선택곡 제보 필요" 목록으로 따로 모은다(곡 기록에선 여전히 빠진다 —
- * hasSetlist). 세트리스트가 아예 없는 날·선택곡을 모르는 날은 각각 최신 먼저 목록으로
- * (옆 창에서 보고 제보할 수 있게).
+ * 확보율에 넣는다(곡 기록에선 빠진다 — hasSetlist). 세트리스트가 아예 없는 날은 최신
+ * 먼저 목록으로(옆 창에서 본다).
  */
 export function buildStatSummary(
   input: {
@@ -202,9 +201,6 @@ export function buildStatSummary(
   // 다 아는 날(hasSetlist)만.
   const known = all.filter((unit) => unit.songIds.length > 0);
   const missing = all.filter((unit) => unit.songIds.length === 0).reverse();
-  const selectedMissing = all
-    .filter((unit) => unit.songIds.length > 0 && unit.commonOnly)
-    .reverse();
   const playedIds = new Set(
     all.filter(hasSetlist).flatMap((unit) => unit.songIds),
   );
@@ -237,7 +233,7 @@ export function buildStatSummary(
       },
       {
         id: "setlists",
-        gapLinks: true,
+        gapLink: true,
         label: t.summary.setlists,
         value: percent(known.length, all.length),
         note: t.summary.setlistsNote(known.length, all.length),
@@ -287,16 +283,6 @@ export function buildStatSummary(
       })),
       total: missing.length,
       leaderCount: missing.length ? 1 : 0,
-    },
-    selectedMissing: {
-      id: MISSING_SELECTED_RECORD_ID,
-      ...t.selectedMissing,
-      rows: selectedMissing.map((unit, index) => ({
-        ...text.unitRow(unit, [text.entryType(unit)]),
-        rank: index + 1,
-      })),
-      total: selectedMissing.length,
-      leaderCount: selectedMissing.length ? 1 : 0,
     },
   };
 }

@@ -27,11 +27,10 @@ export async function StatsPage({ lang }: { lang: Lang }) {
       <h1 className="sr-only">{getDictionary(lang).pages.stats.h1}</h1>
       <StatsView
         sections={previewSections(sections)}
-        // 세트리스트가 없는·선택곡을 모르는 공연 목록은 옆 창을 열 때 stats.json에서 받는다.
+        // 세트리스트가 없는 공연 목록은 옆 창을 열 때 stats.json에서 받는다.
         summary={{
           ...summary,
           missing: { ...summary.missing, rows: [] },
-          selectedMissing: { ...summary.selectedMissing, rows: [] },
         }}
       />
     </div>

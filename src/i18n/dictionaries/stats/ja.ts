@@ -57,16 +57,7 @@ export const statsJa: StatsDictionary = {
   missing: {
     title: "セットリストが未判明の公演",
     description: "曲の記録から除外される公演日",
-    detail:
-      "曲の記録から除外される公演日(新しい順) — その日のセットリストをご存じでしたら情報提供をお願いします",
-    columns: ["種類"],
-  },
-  selectedMissing: {
-    title: "日替わり曲の情報が必要な公演",
-    description:
-      "ツアーのセットリストはあるが、その日の日替わり曲が不明な公演日",
-    detail:
-      "ツアーのセットリストはあるが、その日の日替わり曲が不明で曲の記録から除外される公演日(新しい順) — 日替わり曲をご存じでしたら情報提供をお願いします",
+    detail: "曲の記録から除外される公演日(新しい順)",
     columns: ["種類"],
   },
   note: {
@@ -122,13 +113,7 @@ export const statsJa: StatsDictionary = {
     all: "すべて",
     sectionGroup: "統計の区分を選ぶ",
     count: (count: number) => `${count}件`,
-    feedbackSetlist: "セットリスト情報提供",
-    reportSetlist: "セットリストを情報提供",
-    feedbackSelected: "日替わり曲の情報提供",
-    reportSelected: "日替わり曲を情報提供",
-    gapSetlist: "セットリスト不明の公演",
-    gapSelected: "日替わり曲の情報が必要",
-    gapCount: (label: string, count: number) => `${label} ${count}回`,
+    gapSetlist: (count: number) => `セットリスト不明の公演 ${count}回`,
     coLeaders: (count: number) => `同率1位 ${count}`,
     empty: "まだ記録がありません。",
     openFull: "全順位を見る",

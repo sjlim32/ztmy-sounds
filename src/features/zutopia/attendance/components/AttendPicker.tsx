@@ -300,13 +300,9 @@ function GroupCard({
                       {unitDetail(unit, lang, " · ")}
                     </span>
                   </span>
-                  {/* 세트리스트가 아예 없으면 "준비 중", 투어 공통 곡만 있고 그날
-                  선택곡을 모르면(commonOnly) 제보를 부탁한다. */}
-                  {(unit.songIds.length === 0 || unit.commonOnly) && (
+                  {unit.songIds.length === 0 && (
                     <span className="shrink-0 text-sm text-white/55">
-                      {unit.songIds.length === 0
-                        ? text.setlistPending
-                        : text.pickNeeded}
+                      {text.setlistPending}
                     </span>
                   )}
                 </label>

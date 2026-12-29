@@ -685,12 +685,9 @@ describe("1차 검토 반영", () => {
       ],
       songs: [song("a", "2020-01-01")],
     });
-    // 투어 공통 곡만 있는 날은 세트리스트는 아는 날(확보율) — "선택곡 제보 필요" 목록으로.
+    // 투어 공통 곡만 있는 날은 세트리스트는 아는 날(확보율).
     expect(summary.items[1].note).toBe("2 / 2회");
     expect(summary.missing.total).toBe(0);
-    expect(
-      summary.selectedMissing.rows.map((row) => [row.key, row.cells]),
-    ).toEqual([["c2", ["콘서트"]]]);
   });
 
   test("같은 날 다른 회차의 모르는 세트리스트도 사이에 있는 것으로 본다", () => {
@@ -914,7 +911,7 @@ describe("도도부현", () => {
 
   test("세트리스트 빈 공연 링크는 세트리스트 확보 칸에만", () => {
     expect(
-      summary.items.filter((entry) => entry.gapLinks).map((entry) => entry.id),
+      summary.items.filter((entry) => entry.gapLink).map((entry) => entry.id),
     ).toEqual(["setlists"]);
   });
 });
